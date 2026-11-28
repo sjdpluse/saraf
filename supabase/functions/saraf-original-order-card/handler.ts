@@ -210,7 +210,7 @@ export async function handleCustomer(req:Request, websiteUser?:WebsiteUser) {
    .select('first_name,last_name,phone').eq('chat_id',user.id).maybeSingle();
   if(profile.error)return json(origin,503,{error:'PROFILE_UNAVAILABLE'});
   const caption=captions(row,profile.data);
-  const customer=await deliver(db,id,user.id,'customer',TOKEN,png,caption.customer);
+  const customer=websiteUser?.websiteOnly ? {state:'stored'} : await deliver(db,id,user.id,'customer',TOKEN,png,caption.customer);
   const admins=await Promise.all(ADMINS.map(chat=>deliver(
    db,id,Number(chat),'admin',ADMIN_TOKEN,png,caption.admin)));
   return json(origin,200,{

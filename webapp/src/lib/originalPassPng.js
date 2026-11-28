@@ -1,3 +1,4 @@
+import {IS_WEBSITE} from './runtime';
 // Railway-free PNG rendering of the ORIGINAL in-person Saraf pass.
 // Mirrors main:services/in_person_pass_service.py dimensions, content,
 // action labels and positioning. No customer data or pass code is uploaded.
@@ -21,7 +22,7 @@ function rr(ctx,x,y,w,h,r,color,stroke=null){
  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
 }
 function write(ctx,text,x,y,size=24,color=fill,options={}){
- ctx.fillStyle=color;ctx.font=`${options.bold?'700':'500'} ${size}px Vazirmatn, Tahoma, sans-serif`;
+ ctx.fillStyle=color;ctx.font=`${options.bold?'700':'500'} ${size}px ${IS_WEBSITE?"Peyda":"Vazirmatn"}, Tahoma, sans-serif`;
  ctx.direction=options.rtl===false?'ltr':'rtl';
  ctx.textAlign=options.align||'center';
  ctx.textBaseline='middle';

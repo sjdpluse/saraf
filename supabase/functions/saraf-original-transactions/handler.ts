@@ -773,7 +773,7 @@ export async function handleCustomer(req:Request, websiteUser?:WebsiteUser) {
       const messages=buildOriginalOrderReports(saved.data,profile.data||{});
       await Promise.allSettled([
        notifyAdmin(messages.admin,true),
-       notifyCustomer(user.id,messages.customer,true),
+       websiteUser?.websiteOnly ? Promise.resolve() : notifyCustomer(user.id,messages.customer,true),
       ]);
       // Original Railway also forwarded the customer's receipt to admin.
       // Fetch only the short-lived signed image hosted on OUR private bucket.

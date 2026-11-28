@@ -24,17 +24,17 @@ export default function Customer({page,navigate,asset,setAsset,resume,setResume,
   let view;
   if(page==='buy'||page==='sell') {
     const Form=page==='buy'?Buy:Sell;
-    view=<Form key={page+asset} asset={asset} onSelectAsset={setAsset} navigate={navigate} showError={showError}
+    view=<Form website key={page+asset} asset={asset} onSelectAsset={setAsset} navigate={navigate} showError={showError}
       resumeState={resume?.target===page?resume.state:null} onResumeConsumed={()=>setResume(null)}
       onNeedProfile={s=>kyc('profile',s)} onNeedVerification={(s,t)=>kyc('verify',s,t)}/>;
   } else if(page==='kyc') {
     view=<Kyc mode={resume?.mode||'profile'} thresholdUsd={resume?.threshold||250} showError={showError}
       onComplete={()=>navigate(resume?.target||'market')} onCancel={()=>{const target=resume?.target;setResume(null);navigate(target||'market')}}/>;
   } else if(page==='about') {
-    view=<article className="sw-about"><h1>دربارهٔ karaex</h1><p><bdi>karaex</bdi>، وب‌سایت صراف از SJDVerse، نرخ‌های بازار افغانستان را گردآوری می‌کند و خرید و فروش USDT و USDC را با افغانی فراهم می‌سازد.</p><p>هنگام ثبت سفارش، نرخ، کارمزد و روش پرداخت یا دریافت را می‌بینید. بعد از ثبت می‌توانید وضعیت آن را از حساب خود پیگیری کنید.</p><a href="#orders">سفارش‌های من</a></article>;
+    view=<article className="sw-about"><h1>دربارهٔ karaex</h1><p><bdi>karaex</bdi>، وب‌سایت صراف از SJDplus، نرخ‌های بازار افغانستان را گردآوری می‌کند و خرید و فروش USDT و USDC را با افغانی فراهم می‌سازد.</p><p>هنگام ثبت سفارش، نرخ، کارمزد و روش پرداخت یا دریافت را می‌بینید. بعد از ثبت می‌توانید وضعیت آن را از حساب خود پیگیری کنید.</p><a href="#orders">سفارش‌های من</a></article>;
   } else {
     const Page=pages[page];
-    view=Page?<Page {...{navigate,showError,startTransaction}}/>:null;
+    view=Page?<Page website {...{navigate,showError,startTransaction}}/>:null;
   }
   return <div className="sw-customer">{view}<Toast message={error} onClose={()=>showError(null)}/></div>;
 }

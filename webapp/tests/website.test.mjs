@@ -8,3 +8,12 @@ test('website accounts use the signed Telegram profile id, never the OIDC subjec
   for(const invalid of [{...claims,id:null},{...claims,id:-1},{...claims,nonce:''},{...claims,sub:''}])
     assert.equal(websiteIdentity(invalid),null);
 });
+
+import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
+
+test('Kabul midnight crosses the Afghan solar year, including the local month names',()=>{
+  assert.equal(formatAfghanDate('2026-03-20T19:29:00Z'),'۲۹ حوت ۱۴۰۴، ۲۳:۵۹');
+  assert.equal(formatAfghanDate('2026-03-20T19:30:00Z'),'۱ حمل ۱۴۰۵، ۰۰:۰۰');
+  assert.match(formatAfghanDate('2026-06-29T10:30:00Z'), /سرطان ۱۴۰۵، ۱۵:۰۰/);
+  assert.equal(formatAfghanDate('unavailable'),'');
+});

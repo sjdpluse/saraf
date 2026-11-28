@@ -56,7 +56,7 @@ function resolveNetwork(input, networks) {
   return networks.find((item) => item.code.toLowerCase() === q || item.label.toLowerCase() === q) || null;
 }
 
-export default function Buy({ asset = "USDT", onSelectAsset, navigate, showError, resumeState, onResumeConsumed, onNeedProfile, onNeedVerification }) {
+export default function Buy({website=false, asset = "USDT", onSelectAsset, navigate, showError, resumeState, onResumeConsumed, onNeedProfile, onNeedVerification }) {
   const selectedAsset = normalizeAsset(asset);
   const coinLogo = assetLogo(selectedAsset);
   const coinName = ASSET_NAMES_FA[selectedAsset];
@@ -417,11 +417,11 @@ export default function Buy({ asset = "USDT", onSelectAsset, navigate, showError
           </div>
           {showOnlineProviders && <div style={{ marginTop: 16 }}><label className="field-label">روش پرداخت آنلاین را انتخاب کنید</label><div className="choice-row" style={{ marginTop: 6 }}>{canUseAzizi && <button className={`choice-btn ${paymentMethod === "online_azizi" ? "selected" : ""}`} onClick={() => chooseOnlineProvider("azizi")} disabled={loadingPaymentInfo}>{loadingPaymentInfo ? <span className="spinner" /> : <img src={AZIZI_LOGO_URL} alt="Azizi Bank" style={providerLogoStyle} />} عزیزی بانک</button>}<button className={`choice-btn ${paymentMethod === "online_hesabpay" ? "selected" : ""}`} onClick={() => chooseOnlineProvider("hesabpay")} disabled={loadingPaymentInfo}><img src={HESABPAY_LOGO_URL} alt="HesabPay" style={providerLogoStyle} /> حساب‌پی</button></div>{!canUseAzizi && <div className="notice" style={{ marginTop: 10 }}>برای معاملات تا ۵۰۰ {selectedAsset}، پرداخت آنلاین فقط از طریق حساب‌پی انجام می‌شود. عزیزی بانک برای مبالغ بیشتر از ۵۰۰ {selectedAsset} فعال است.</div>}</div>}
           {showInPersonPass && <div style={{ marginTop: 16 }}><InPersonPass action="buy" asset={selectedAsset} code={inPersonCode} buttonClass="btn-buy" showError={showError} onContinue={async () => { setShowInPersonPass(false); await prepareReview(); }} /></div>}
-          <div className="help-actions-grid" style={{ marginTop: 16 }}>
+          {!website && <div className="help-actions-grid" style={{ marginTop: 16 }}>
             <button className="btn btn-outline" onClick={() => openTelegramChat("SJDPLUS", `سلام، در مورد خرید و فروش ${selectedAsset} در صراف معلومات بیشتر می‌خواهم.`)}><ChatCircleDots size={17} /> اطلاعات بیشتر</button>
             <button className="btn btn-outline" onClick={() => openTelegramChat("SJDPLUS", `سلام، برای خرید و فروش ${selectedAsset} در صراف به پشتیبانی نیاز دارم.`)}><Headset size={17} /> پشتیبانی</button>
             <WhatsAppActionButton mode="support" asset={selectedAsset} />
-          </div>
+          </div>}
         </div>
       )}
 
@@ -441,7 +441,7 @@ export default function Buy({ asset = "USDT", onSelectAsset, navigate, showError
       {step === "done" && (
         <div className="card success-screen animate-in"><div className="success-icon"><CheckCircle size={36} weight="fill" /></div><div style={{ fontWeight: 700, fontSize: 16 }}>سفارش خرید {selectedAsset} ثبت شد</div><div className="code num">{orderCode}</div>
         <div className="notice" role="status" style={{textAlign:"right",marginTop:10}}>
-          {cardDelivery==='sending'?'🪪 در حال ارسال گزارش و کارت به تلگرام مشتری و مدیر…':
+          {website?'وضعیت و کارت این معامله را در «سفارش‌های من» ببینید.':cardDelivery==='sending'?'🪪 در حال ارسال گزارش و کارت به تلگرام مشتری و مدیر…':
            cardDelivery==='sent'?'✅ گزارش و کارت دیجیتال به تلگرام مشتری و مدیر ارسال شد.':
            cardDelivery==='uncertain'?'⚠️ وضعیت ارسال برخی کارت‌ها نامشخص است؛ برای جلوگیری از پیام تکراری با پشتیبانی بررسی کنید.':
            cardDelivery==='failed'?'⚠️ سفارش ثبت شد، ولی ارسال کارت به تلگرام کامل نشد.'+(cardDeliveryReason?' ('+cardDeliveryReason+')':''):'🪪 کارت سفارش پس از ثبت به تلگرام ارسال می‌شود.'}

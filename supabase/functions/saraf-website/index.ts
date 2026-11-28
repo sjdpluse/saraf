@@ -1,11 +1,12 @@
-// The independent website uses Telegram Login. The Mini App keeps its own signed identity.
-import {createRemoteJWKSet, jwtVerify} from 'npm:jose@6.1.3';
+// Browser sessions support both independent Karaex accounts and existing Telegram customers.
+import {createRemoteJWKSet, decodeJwt, jwtVerify} from 'npm:jose@6.1.3';
 import {handleCustomer as finance} from '../saraf-original-transactions/handler.ts';
 import {handleCustomer as account} from '../saraf-telegram-bridge/handler.ts';
 import {handleCustomer as receipt} from '../saraf-legacy-uploads/handler.ts';
 import {handleCustomer as kyc} from '../saraf-legacy-kyc/handler.ts';
 import {handleCustomer as card} from '../saraf-original-order-card/handler.ts';
 import {handleCustomer as notifications} from '../saraf-original-notifications/handler.ts';
+import {createClient} from 'npm:@supabase/supabase-js@2.57.0';
 import {websiteIdentity} from './identity.mjs';
 
 const handlers = {finance, account, receipt, kyc, card, notifications};
@@ -30,19 +31,39 @@ Deno.serve(async request => {
   if(request.method !== 'POST') return error(405,'METHOD_NOT_ALLOWED');
   if(route !== 'session' && !Object.hasOwn(handlers,route)) return error(404,'UNKNOWN_SERVICE');
   const token = request.headers.get('Authorization')?.match(/^Bearer ([\w.-]{1,8192})$/)?.[1];
-  if(!audience || !token) return error(401,'INVALID_TELEGRAM_AUTH');
-  let user, verifiedNonce, expires;
-  try {
-    const {payload} = await jwtVerify(token,keys,{issuer,audience,
-      algorithms:['RS256','EdDSA','ES256'],maxTokenAge:'1h',requiredClaims:['iat','exp','sub','id','nonce']});
-    user = websiteIdentity(payload);
-    verifiedNonce = payload.nonce;
-    expires = Math.min(Number(payload.exp), Number(payload.iat) + 3600);
-  } catch { return error(401,'INVALID_TELEGRAM_AUTH'); }
-  if(!user) return error(401,'INVALID_TELEGRAM_AUTH');
+  if(!token) return error(401,'INVALID_SESSION');
+  let user, expires;
+  if(token.startsWith('web.')) {
+    const accessToken = token.slice(4);
+    const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      {auth:{persistSession:false,autoRefreshToken:false}});
+    const verified = await db.auth.getUser(accessToken);
+    const identity = verified.data.user;
+    if(verified.error || !identity?.email || identity.is_anonymous || identity.role !== 'authenticated')
+      return error(401,'INVALID_SESSION');
+    // getUser has verified this exact token against the project's Auth API.
+    expires = decodeJwt(accessToken).exp;
+    if(!expires || expires <= Date.now()/1000) return error(401,'INVALID_SESSION');
+    const mapping = await db.rpc('saraf_website_customer_id',{account_uuid:identity.id});
+    if(mapping.error || !Number.isSafeInteger(mapping.data) || mapping.data < 2**52)
+      return error(503,'ACCOUNT_UNAVAILABLE');
+    user = {id:mapping.data,first_name:'',last_name:'',username:'',websiteOnly:true};
+    if(route === 'notifications') return error(403,'TELEGRAM_ACCOUNT_REQUIRED');
+  } else {
+    if(!audience) return error(401,'INVALID_TELEGRAM_AUTH');
+    try {
+      const {payload} = await jwtVerify(token,keys,{issuer,audience,
+        algorithms:['RS256','EdDSA','ES256'],maxTokenAge:'1h',requiredClaims:['iat','exp','sub','id','nonce']});
+      user = websiteIdentity(payload);
+      if(!user || user.id >= 2**52) return error(401,'INVALID_TELEGRAM_AUTH');
+      expires = Math.min(Number(payload.exp), Number(payload.iat) + 3600);
+      if(route === 'session') {
+        const body = await request.json().catch(() => null);
+        if(body?.nonce !== payload.nonce) return error(401,'LOGIN_NONCE_MISMATCH');
+      }
+    } catch { return error(401,'INVALID_TELEGRAM_AUTH'); }
+  }
   if(route === 'session') {
-    const body = await request.json().catch(() => null);
-    if(body?.nonce !== verifiedNonce) return error(401,'LOGIN_NONCE_MISMATCH');
     return Response.json({user,expires},{headers});
   }
   // Forward only the body and its representation. Never forward release-proof,

@@ -66,7 +66,7 @@ function publicOrder(row:DbRow) {
   return {id:row.id,asset:row.asset||'USDT',order_type:row.order_type,
     usdt_amount:row.usdt_amount,total_afn:row.total_afn,usd_rate:row.usd_rate,
     network:row.network,status:row.status,rating:row.rating,
-    created_at:row.created_at,completed_at:row.completed_at};
+    created_at:row.created_at,confirmed_at:row.confirmed_at,cancelled_at:row.cancelled_at,completed_at:row.completed_at};
 }
 // Match services/remittance_service.py:remittance_code and
 // services/remittance_api_router.py:_client_order. Never expose pickup codes
@@ -105,7 +105,7 @@ async function handler(db:ReturnType<typeof client>,user:TelegramUser,action:str
   }
   if(action==='orders.me'){
     const {data,error}=await db.from('usdt_orders')
-      .select('id,asset,order_type,usdt_amount,total_afn,usd_rate,network,status,rating,created_at,completed_at')
+      .select('id,asset,order_type,usdt_amount,total_afn,usd_rate,network,status,rating,created_at,confirmed_at,cancelled_at,completed_at')
       .eq('chat_id',user.id).order('created_at',{ascending:false}).limit(50);
     check(error);
     return (data||[]).map(publicOrder);

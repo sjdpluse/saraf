@@ -1,10 +1,12 @@
 import React,{lazy,Suspense,useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowsClockwise,ArrowsLeftRight,Clock,Headset,UserCircle,Wallet,ClipboardText,ChatCircleDots,SignOut,Bell} from '@phosphor-icons/react';
+import MarketMotion from './MarketMotion';
 import Markets,{tabs} from './Markets';
 import {readMarket} from './market';
-import {signIn} from './login';
-import {setWebsiteLogin,websiteClientId} from '../src/lib/customerTransport';
+import AccountGate from './AccountGate';
+import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
+import {setWebsiteLogin,restoreWebsiteAccount} from '../src/lib/customerTransport';
 import {resumeOriginalOrderCards} from '../src/lib/originalAutoOrderCard';
 import {api} from '../src/lib/api';
 import afghanistanMap from '../src/assets/map(1).webp';
@@ -25,11 +27,10 @@ const menu=[['orders','سفارش‌های من',ClipboardText],['reviews','نظ
   ['notifications','تنظیم پیام‌ها',Bell],['justmarkets','JustMarkets',Wallet]];
 function Website() {
   const [page,setPage]=useState(currentPage),[data,setData]=useState(null),[busy,setBusy]=useState(false),[marketError,setMarketError]=useState('');
-  const [refresh,setRefresh]=useState(0),[account,setAccount]=useState(null),[signing,setSigning]=useState(false),[loginError,setLoginError]=useState('');
-  const [clientId,setClientId]=useState(null),[configAttempt,setConfigAttempt]=useState(0);
+  const [refresh,setRefresh]=useState(0),[account,setAccount]=useState(restoreWebsiteAccount),[loginError,setLoginError]=useState('');
   const [asset,setAsset]=useState('USDT'),[resume,setResume]=useState(null);
   const atMarket=tabs.some(t=>t[0]===page);
-  useEffect(()=>{const change=()=>{setPage(currentPage());setLoginError('');window.scrollTo(0,0)};
+  useEffect(()=>{const change=()=>{setPage(currentPage());setLoginError('');window.scrollTo({top:0,behavior:'instant'})};
     window.addEventListener('hashchange',change);return ()=>window.removeEventListener('hashchange',change);},[]);
   useEffect(()=>{const controller=new AbortController();setBusy(true);setMarketError('');
     readMarket(null,controller.signal).then(r=>{if(!controller.signal.aborted)setData(r)}).catch(()=>{
@@ -43,12 +44,6 @@ function Website() {
     const timer=setTimeout(()=>{setWebsiteLogin(null);setAccount(null);setResume(null);setLoginError('مدت ورود پایان یافت. دوباره وارد شوید.')},Math.max(0,account.expires*1000-Date.now()));
     return ()=>{clearTimeout(timer);window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',retry)};
   },[account]);
-  useEffect(()=>{let active=true;
-    websiteClientId().then(id=>{if(active)setClientId(id)}).catch(()=>{if(active)setClientId(0)});
-    return ()=>{active=false};
-  },[configAttempt]);
-  async function login() {if(signing)return;setSigning(true);setLoginError('');
-    try {setAccount(await signIn(clientId))}catch(e){setLoginError(e.message)}finally{setSigning(false)}}
   function startTransaction(side,token='USDT'){setResume(null);setAsset(token);navigate(side)}
   const gate=customerPages.has(page)&&!account;
   return <div className="sw">
@@ -59,36 +54,33 @@ function Website() {
         <button aria-label="خروج از حساب" onClick={()=>{setWebsiteLogin(null);setAccount(null);setResume(null);navigate('market')}}><SignOut/></button></>:
         <a href="#orders"><UserCircle/> حساب من</a>}</div>
     </div></header>
-    {atMarket ? <main className="sw-wrap">
+    {atMarket ? <main className="sw-wrap"><MarketMotion key={page}/>
       <section className="sw-hero"><div>
         <h1>بازار ارز <span>افغانستان</span></h1>
         <p>نرخ سرای شهزاده، صرافی‌های محلی و بازار جهانی را در یک‌جا ببینید.</p>
-        <a className="sw-hero-link" href="#buy"><ArrowsLeftRight/> خرید و فروش تتر</a>
+        <div className="sw-hero-actions"><ArrowsLeftRight aria-hidden="true"/><a className="sw-hero-link" href="#buy" onClick={()=>startTransaction('buy')}>خرید تتر</a><a className="sw-hero-link" href="#sell" onClick={()=>startTransaction('sell')}>فروش تتر</a></div>
       </div><img src={afghanistanMap} alt="نقشهٔ افغانستان"/></section>
       <div className="sw-layout"><section className="sw-board">
         <div className="sw-board-title"><div><div className="sw-kicker">بازار کابل</div><h2>{tabs.find(t=>t[0]===page)[1]}</h2></div>
         <button className="sw-refresh" disabled={busy} onClick={()=>setRefresh(v=>v+1)}><ArrowsClockwise size={18}/> تازه‌سازی</button></div>
         <nav className="sw-tabs" aria-label="بازارها و ابزارها">{tabs.map(([id,name,Icon])=><a key={id} href={'#'+id} aria-current={page===id?'page':undefined}><Icon/>{name}</a>)}</nav>
-        <div className="sw-market-content">
+        <div key={page} className="sw-market-content">
           {busy&&!data&&<p role="status">در حال دریافت نرخ‌ها…</p>}
           {marketError&&<p role="status" className="sw-alert">{marketError}{data?' آخرین نرخ دریافت‌شده نمایش داده می‌شود.':''}</p>}
           <Markets page={page} data={data}/>
         </div>
-        {data?.fetchedAt&&<div className="sw-time"><Clock/>آخرین دریافت به وقت کابل <bdi>{new Intl.DateTimeFormat('fa-AF',{timeZone:'Asia/Kabul',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.fetchedAt))}</bdi></div>}
+        {data?.fetchedAt&&<div className="sw-time"><Clock/>آخرین دریافت به وقت کابل <bdi>{formatAfghanDate(data.fetchedAt)}</bdi></div>}
       </section>
       <aside className="sw-sidebar"><div className="sw-trade"><span className="sw-coin" aria-hidden="true">₮</span>
         <h2>معاملهٔ تتر</h2><p>پرداخت و دریافت به افغانی</p>
         <button onClick={()=>startTransaction('buy')}>خرید تتر</button><button onClick={()=>startTransaction('sell')}>فروش تتر</button>
         <small>نرخ نهایی و کارمزد را پیش از ثبت سفارش می‌بینید.</small></div>
-        <div className="sw-services"><h3>خدمات karaex</h3>{menu.map(([id,name,Icon])=><a key={id} href={'#'+id}><Icon/>{name}</a>)}
+        <div className="sw-services"><h3>خدمات karaex</h3>{menu.filter(([id])=>id!=='notifications'||!account?.user.websiteOnly).map(([id,name,Icon])=><a key={id} href={'#'+id}><Icon/>{name}</a>)}
           <a href="https://t.me/SJDPLUS"><Headset/>پشتیبانی</a></div>
       </aside></div>
-    </main> : gate ? <main className="sw-wrap sw-gate"><div className="sw-services"><UserCircle size={40}/><h1>{page==='buy'?'خرید تتر و USDC':page==='sell'?'فروش تتر و USDC':'حساب karaex'}</h1>
-      <p>با همان حساب تلگرام خود وارد شوید تا سفارش‌ها، سوابق و تأیید هویت شما در سایت و ربات یکسان باشند.</p>
-      <button className="sw-primary" onClick={clientId===0?()=>setConfigAttempt(v=>v+1):login} disabled={signing || clientId===null}>{clientId===0?'تلاش دوباره برای اتصال':signing?'در انتظار تأیید تلگرام…':'ورود با تلگرام'}</button>
-      {loginError&&<p role="alert">{loginError}</p>}<a href="https://t.me/sarafiaf_bot">باز کردن ربات صراف</a></div></main> :
+    </main> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="#orders">سفارش‌های من</a></main> : gate ? <AccountGate page={page} onLogin={setAccount} notice={loginError}/> :
       <Suspense fallback={<p className="sw-wrap">در حال بارگذاری…</p>}><Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/></Suspense>}
-    <footer className="sw-wrap sw-footer"><span><bdi>karaex · SJDVerse</bdi></span><div><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ karaex</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></footer>
+    <footer className="sw-wrap sw-footer"><span><bdi>karaex · SJDplus</bdi></span><div><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ karaex</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></footer>
   </div>;
 }
 createRoot(document.getElementById('root')).render(<Website/>);

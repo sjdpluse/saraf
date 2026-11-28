@@ -1,3 +1,4 @@
+import {formatAfghanDate} from '../lib/afghanDate.mjs';
 import { useEffect, useMemo, useState } from "react";
 import {
   CaretRight,
@@ -16,35 +17,6 @@ import Skeleton from "../components/Skeleton";
 const MAX_REVIEW_LENGTH = 800;
 const INITIAL_VISIBLE_REVIEWS = 7;
 const REVIEWS_COVER_URL = "https://i.postimg.cc/x1cssCXT/sa-2.jpg";
-const AFGHAN_MONTHS = ["حمل", "ثور", "جوزا", "سرطان", "اسد", "سنبله", "میزان", "عقرب", "قوس", "جدی", "دلو", "حوت"];
-const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-
-function toFaDigits(value) {
-  return String(value ?? "").replace(/\d/g, (digit) => FA_DIGITS[Number(digit)]);
-}
-
-function formatAfghanDate(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  try {
-    const parts = new Intl.DateTimeFormat("en-u-ca-persian", {
-      timeZone: "Asia/Kabul",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(date);
-    const get = (type) => parts.find((part) => part.type === type)?.value || "";
-    const month = AFGHAN_MONTHS[Math.max(0, Number(get("month")) - 1)] || "";
-    return `${toFaDigits(get("day"))} ${month} ${toFaDigits(get("year"))}، ${toFaDigits(get("hour"))}:${toFaDigits(get("minute"))}`;
-  } catch (_) {
-    return "";
-  }
-}
-
 function initials(name) {
   const parts = String(name || "کاربر").trim().split(/\s+/).filter(Boolean);
   return parts.slice(0, 2).map((part) => part[0]).join("") || "ک";

@@ -38,7 +38,7 @@ const update=(id,patch,remove=false)=>{
   else items[index]={...items[index],...patch};
   save(items);
 };
-const isComplete=result=>result?.customer==='sent'&&
+const isComplete=result=>['sent','stored'].includes(result?.customer)&&
   Array.isArray(result?.admins)&&result.admins.length>0&&
   result.admins.every(r=>r.state==='sent');
 export async function dispatchOriginalOrderCard(order,send){
