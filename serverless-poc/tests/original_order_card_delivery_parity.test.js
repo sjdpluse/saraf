@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
-const edge=read('supabase/functions/saraf-original-order-card/index.ts');
+const edge=read('supabase/functions/saraf-original-order-card/handler.ts');
 const admin=read('supabase/functions/saraf-original-admin/index.ts');
 const bridge=read('webapp/src/lib/originalOrderDelivery.js');
 const api=read('webapp/src/lib/api.js');

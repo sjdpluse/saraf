@@ -2,7 +2,7 @@
 // Matches main:api.py + services/usdt_api_guard.py request/return contracts.
 // The same canonical Supabase and ORIGINAL Telegram identity are used.
 // OFF by default; no Railway fallback and no alternate financial ledger.
-import {getInitData} from './telegram';
+import {customerCredential,customerFetch} from './customerTransport';
 const ENDPOINT='https://cvernmhpnsgdtegvblyc.supabase.co/functions/v1/saraf-original-transactions';
 export class OriginalFinanceBridgeError extends Error {
  constructor(message,code='NOT_MIGRATED',status=503){
@@ -19,13 +19,13 @@ export async function originalFinanceCall(action,input={}){
   'این عملیات هنوز به سرور اصلی صراف منتقل نشده است.');
  if(!originalFinanceBridgeEnabled())throw new OriginalFinanceBridgeError(
   'خدمات مالی هنوز در سرور جدید صراف فعال نشده‌اند؛ سفارش جدید ثبت نشد.');
- const initData=getInitData();
+ const initData=customerCredential();
  if(!initData)throw new OriginalFinanceBridgeError(
   'لطفاً Mini App را از ربات اصلی باز کنید.','INVALID_TELEGRAM_AUTH',401);
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),18000);
  try{
-  const response=await fetch(ENDPOINT,{
+  const response=await customerFetch('finance',ENDPOINT,{
    method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
    headers:{'Content-Type':'application/json',
     'X-Telegram-Init-Data':initData},

@@ -20,7 +20,7 @@ test('original Python risk engine: pending KYC and new-user large trade',()=>{
  }).level,'low');
 });
 test('original signed selfie preview never exposes private storage paths or fetches images cross-provider',()=>{
- const edge=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/index.ts',import.meta.url),'utf8');
+ const edge=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/handler.ts',import.meta.url),'utf8');
  const card=readFileSync(new URL('../../webapp/src/lib/originalOrderCardPng.js',import.meta.url),'utf8');
  assert.match(edge,/\.eq\('chat_id',user\.id\)\.maybeSingle\(\)/);
  assert.match(edge,/\.createSignedUrl\(/);

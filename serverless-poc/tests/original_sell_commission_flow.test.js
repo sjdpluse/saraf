@@ -50,7 +50,7 @@ test('old 2%-quoted SELL remains unchanged, no-fee USDC history stays no-fee',()
  assert.equal(originalSellPricingNoFee('100','65').total_afn,6500);
 });
 test('server owns market-margin quote; finance RPC persists agreed immutable USDT payout',()=>{
- const index=source('supabase/functions/saraf-original-transactions/index.ts');
+ const index=source('supabase/functions/saraf-original-transactions/handler.ts');
  const rpc=source('supabase/sql/saraf_original_usdt_order_rpc_STAGED.sql');
  const api=source('webapp/src/lib/api.js');
  const sell=source('webapp/src/pages/Sell.jsx');
@@ -74,7 +74,7 @@ test('server owns market-margin quote; finance RPC persists agreed immutable USD
  assert.match(review,/<DetailRow label="کارمزد صراف"/);
  const png=source('webapp/src/lib/originalOrderCardPng.js');
  assert.match(png,/مبلغ پس از کارمزد/);
- const card=source('supabase/functions/saraf-original-order-card/index.ts');
+ const card=source('supabase/functions/saraf-original-order-card/handler.ts');
  assert.match(card,/marketMarginSell/);
  assert.match(card,/supplier_profit_afn/);
 });

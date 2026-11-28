@@ -1,0 +1,25 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --prefix webapp",
+  "buildCommand": "npm --prefix webapp run build:website",
+  "outputDirectory": "website-dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const edge=readFileSync(
- new URL('../../supabase/functions/saraf-original-transactions/index.ts',import.meta.url),'utf8');
+ new URL('../../supabase/functions/saraf-original-transactions/handler.ts',import.meta.url),'utf8');
 const check=readFileSync(
  new URL('../../scripts/verify_original_finance_prerequisites.mjs',import.meta.url),'utf8');
 

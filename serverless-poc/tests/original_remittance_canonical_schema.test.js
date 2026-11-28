@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const sql=readFileSync(new URL('../../supabase/sql/saraf_original_remittance_rpc_STAGED.sql',import.meta.url),'utf8');
-const edge=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/index.ts',import.meta.url),'utf8');
+const edge=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/handler.ts',import.meta.url),'utf8');
 
 test('staged original remittance RPC keeps the existing schema V2 USD valuation columns',()=>{
   assert.match(sql,/status,verification_status,asset_price_usd,usd_value/);

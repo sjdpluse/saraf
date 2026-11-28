@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=(path)=>readFileSync(new URL('../../'+path,import.meta.url),'utf8');
-const edge=read('supabase/functions/saraf-original-transactions/index.ts');
+const edge=read('supabase/functions/saraf-original-transactions/handler.ts');
 const api=read('webapp/src/lib/api.js');
 const render=read('webapp/src/lib/originalOrderCardPng.js');
 const qr=read('webapp/src/lib/vendor/qrcodegen.ts');
