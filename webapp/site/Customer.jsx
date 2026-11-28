@@ -31,7 +31,7 @@ export default function Customer({page,navigate,asset,setAsset,resume,setResume,
     view=<Kyc mode={resume?.mode||'profile'} thresholdUsd={resume?.threshold||250} showError={showError}
       onComplete={()=>navigate(resume?.target||'market')} onCancel={()=>{const target=resume?.target;setResume(null);navigate(target||'market')}}/>;
   } else if(page==='about') {
-    view=<article className="sw-about"><h1>دربارهٔ صراف</h1><p>صراف، ساختهٔ SJDVerse، نرخ‌های بازار افغانستان را گردآوری می‌کند و خرید و فروش USDT و USDC را با افغانی فراهم می‌سازد.</p><p>هنگام ثبت سفارش، نرخ، کارمزد و روش پرداخت یا دریافت را می‌بینید. بعد از ثبت می‌توانید وضعیت آن را از حساب خود پیگیری کنید.</p><a href="#orders">سفارش‌های من</a></article>;
+    view=<article className="sw-about"><h1>دربارهٔ karaex</h1><p><bdi>karaex</bdi>، وب‌سایت صراف از SJDVerse، نرخ‌های بازار افغانستان را گردآوری می‌کند و خرید و فروش USDT و USDC را با افغانی فراهم می‌سازد.</p><p>هنگام ثبت سفارش، نرخ، کارمزد و روش پرداخت یا دریافت را می‌بینید. بعد از ثبت می‌توانید وضعیت آن را از حساب خود پیگیری کنید.</p><a href="#orders">سفارش‌های من</a></article>;
   } else {
     const Page=pages[page];
     view=Page?<Page {...{navigate,showError,startTransaction}}/>:null;

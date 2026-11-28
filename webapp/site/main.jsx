@@ -7,8 +7,7 @@ import {signIn} from './login';
 import {setWebsiteLogin,websiteClientId} from '../src/lib/customerTransport';
 import {resumeOriginalOrderCards} from '../src/lib/originalAutoOrderCard';
 import {api} from '../src/lib/api';
-import brand from '../../logosaraf.png';
-import banner from '../src/assets/cards/04.webp';
+import afghanistanMap from '../src/assets/map(1).webp';
 import './site.css';
 
 const Customer = lazy(()=>import('./Customer'));
@@ -54,18 +53,18 @@ function Website() {
   const gate=customerPages.has(page)&&!account;
   return <div className="sw">
     <header className="sw-header"><div className="sw-wrap sw-header-row">
-      <a href="#market" aria-label="صراف، صفحهٔ نخست"><img src={brand} alt="صراف" className="sw-logo"/></a>
-      <nav aria-label="منوی اصلی"><a href="#market">بازار ارز</a><a href="#metals">طلا و نقره</a><a href="#convert">ابزارهای مالی</a><a href="#about">دربارهٔ صراف</a></nav>
+      <a className="sw-wordmark" href="#market" aria-label="karaex، صفحهٔ نخست" dir="ltr">karaex</a>
+      <nav aria-label="منوی اصلی"><a href="#market">بازار ارز</a><a href="#metals">طلا و نقره</a><a href="#convert">ابزارهای مالی</a><a href="#about">دربارهٔ karaex</a></nav>
       <div className="sw-header-account">{account?<><a href="#orders"><UserCircle/>{account.user.first_name || 'حساب من'}</a>
         <button aria-label="خروج از حساب" onClick={()=>{setWebsiteLogin(null);setAccount(null);setResume(null);navigate('market')}}><SignOut/></button></>:
         <a href="#orders"><UserCircle/> حساب من</a>}</div>
     </div></header>
     {atMarket ? <main className="sw-wrap">
-      <section className="sw-hero"><div><div className="sw-kicker">صراف افغانستان</div>
+      <section className="sw-hero"><div>
         <h1>بازار ارز <span>افغانستان</span></h1>
         <p>نرخ سرای شهزاده، صرافی‌های محلی و بازار جهانی را در یک‌جا ببینید.</p>
         <a className="sw-hero-link" href="#buy"><ArrowsLeftRight/> خرید و فروش تتر</a>
-      </div><img src={banner} alt="اسکناس‌های افغانی و دالر با نشان صراف"/></section>
+      </div><img src={afghanistanMap} alt="نقشهٔ افغانستان"/></section>
       <div className="sw-layout"><section className="sw-board">
         <div className="sw-board-title"><div><div className="sw-kicker">بازار کابل</div><h2>{tabs.find(t=>t[0]===page)[1]}</h2></div>
         <button className="sw-refresh" disabled={busy} onClick={()=>setRefresh(v=>v+1)}><ArrowsClockwise size={18}/> تازه‌سازی</button></div>
@@ -81,15 +80,15 @@ function Website() {
         <h2>معاملهٔ تتر</h2><p>پرداخت و دریافت به افغانی</p>
         <button onClick={()=>startTransaction('buy')}>خرید تتر</button><button onClick={()=>startTransaction('sell')}>فروش تتر</button>
         <small>نرخ نهایی و کارمزد را پیش از ثبت سفارش می‌بینید.</small></div>
-        <div className="sw-services"><h3>خدمات صراف</h3>{menu.map(([id,name,Icon])=><a key={id} href={'#'+id}><Icon/>{name}</a>)}
+        <div className="sw-services"><h3>خدمات karaex</h3>{menu.map(([id,name,Icon])=><a key={id} href={'#'+id}><Icon/>{name}</a>)}
           <a href="https://t.me/SJDPLUS"><Headset/>پشتیبانی</a></div>
       </aside></div>
-    </main> : gate ? <main className="sw-wrap sw-gate"><div className="sw-services"><UserCircle size={40}/><h1>{page==='buy'?'خرید تتر و USDC':page==='sell'?'فروش تتر و USDC':'حساب صراف'}</h1>
+    </main> : gate ? <main className="sw-wrap sw-gate"><div className="sw-services"><UserCircle size={40}/><h1>{page==='buy'?'خرید تتر و USDC':page==='sell'?'فروش تتر و USDC':'حساب karaex'}</h1>
       <p>با همان حساب تلگرام خود وارد شوید تا سفارش‌ها، سوابق و تأیید هویت شما در سایت و ربات یکسان باشند.</p>
       <button className="sw-primary" onClick={clientId===0?()=>setConfigAttempt(v=>v+1):login} disabled={signing || clientId===null}>{clientId===0?'تلاش دوباره برای اتصال':signing?'در انتظار تأیید تلگرام…':'ورود با تلگرام'}</button>
       {loginError&&<p role="alert">{loginError}</p>}<a href="https://t.me/sarafiaf_bot">باز کردن ربات صراف</a></div></main> :
       <Suspense fallback={<p className="sw-wrap">در حال بارگذاری…</p>}><Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/></Suspense>}
-    <footer className="sw-wrap sw-footer"><span>صراف افغانستان · SJDVerse</span><div><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ صراف</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></footer>
+    <footer className="sw-wrap sw-footer"><span><bdi>karaex · SJDVerse</bdi></span><div><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ karaex</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></footer>
   </div>;
 }
 createRoot(document.getElementById('root')).render(<Website/>);

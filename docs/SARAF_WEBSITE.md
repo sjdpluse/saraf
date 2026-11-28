@@ -1,6 +1,6 @@
-# Saraf public website
+# karaex
 
-Vercel runs the website from the **repository root** on the website branch. The root `vercel.json` installs the existing webapp dependencies, runs `npm --prefix webapp run build:website` and serves `website-dist`. The Telegram Mini App has its own entrypoint and release workflow.
+The Vercel project name is `karaex`. Vercel builds the website from the **repository root** on the website branch. The root `vercel.json` installs the existing webapp dependencies, runs `npm --prefix webapp run build:website` and serves `website-dist`. The Telegram Mini App has its own entrypoint and release workflow.
 
 Public markets use the read-only `saraf-website-market` Edge Function. The website displays retrieval time in Asia/Kabul. Each unavailable source is identified separately. The reference rate, the Sarai Shahzada buy/sell pair and Saraf's local quote use the existing unit and spread rules.
 
