@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {TelegramLogo,UserCircle} from '@phosphor-icons/react';
+import {TelegramLogo,UserCircle} from './icons';
 import {emailLogin} from './account';
 import {prepareTelegramLogin,signIn} from './login';
 

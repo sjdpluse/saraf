@@ -6,6 +6,11 @@ const categories = new Set(['goods','vehicles','property','jobs','services','oth
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const pageSize = 24;
 
+function validJpeg(value:unknown, limit:number) {
+  if(typeof value!=='string' || value.length>limit || !/^\/9j\/[A-Za-z0-9+/]+=*$/u.test(value))return false;
+  try {return atob(value).endsWith('\xff\xd9')} catch {return false}
+}
+
 export async function handleListings(request:Request, db:SupabaseClient, headers:Record<string,string>, owner?:number) {
   const reply = (body:unknown,status=200) => Response.json(body,{status,headers});
   const invalid = () => reply({error:'INVALID_LISTING'},400);
@@ -16,12 +21,23 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   if(request.method === 'GET' && params.has('id')){
     const id = params.get('id')!;
     if(!uuid.test(id)) return missing();
-    const photo = params.get('view') === 'photo';
-    const {data,error} = await table().select(photo?'photo':detail).eq('id',id).maybeSingle();
-    if(error) return unavailable();
-    if(!data) return missing();
-    if(!photo) return reply(data);
-    const bytes = (data as unknown as {photo:string|null}).photo;
+    const view=params.get('view');
+    if(view!=='photo' && view!=='thumbnail'){
+      const {data,error}=await table().select(detail).eq('id',id).maybeSingle();
+      return error?unavailable():data?reply(data):missing();
+    }
+    let bytes:string|null=null;
+    if(view==='thumbnail'){
+      const {data,error}=await table().select('thumbnail').eq('id',id).maybeSingle();
+      if(error)return unavailable();
+      if(!data)return missing();
+      bytes=data.thumbnail;
+    }
+    if(!bytes){
+      const {data,error}=await table().select('photo').eq('id',id).maybeSingle();
+      if(error)return unavailable();
+      bytes=data?.photo;
+    }
     if(!bytes) return missing();
     return new Response(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)),{headers:{
       ...headers,'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff',
@@ -30,9 +46,9 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   let body;
   if(request.method === 'POST'){
     if(!owner) return reply({error:'INVALID_SESSION'},401);
-    if(Number(request.headers.get('content-length'))>425000) return invalid();
+    if(Number(request.headers.get('content-length'))>480000) return invalid();
     const raw = await request.text();
-    if(raw.length>415000) return invalid();
+    if(raw.length>476000) return invalid();
     try {body=JSON.parse(raw)} catch {return invalid()}
     if(!body || typeof body!=='object') return invalid();
     if(body.action==='owned'){
@@ -54,11 +70,10 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
          text('description').length<10 || text('description').length>3000 ||
          !(body.price===null || Number.isSafeInteger(body.price)&&body.price>=0&&body.price<=999999999999)) return invalid();
       if('photo' in body){
-        if(body.photo!==null){
-          if(typeof body.photo!=='string' || body.photo.length>400000 || !/^\/9j\/[A-Za-z0-9+/]+=*$/u.test(body.photo)) return invalid();
-          try {if(!atob(body.photo).endsWith('\xff\xd9')) return invalid()} catch {return invalid()}
-        }
+        if(body.photo!==null && !validJpeg(body.photo,400000))return invalid();
+        if(body.thumbnail!=null && (!body.photo || !validJpeg(body.thumbnail,56000)))return invalid();
         fields.photo=body.photo;
+        fields.thumbnail=body.thumbnail??null;
       }
       if(body.action==='edit'){
         const {data,error}=await table().update(fields).eq('id',body.id).eq('owner_id',owner).select('id').maybeSingle();

@@ -6,5 +6,5 @@ export default defineConfig({
   root:path('./site'),envDir:path('./'),publicDir:path('../assets'),
   plugins:[react()],
   define:{__SARAF_NATIVE__:'true',__SARAF_WEBSITE__:'true'},
-  build:{outDir:path('../website-dist'),emptyOutDir:true},
+  build:{assetsInlineLimit:0,outDir:path('../website-dist'),emptyOutDir:true},
 });

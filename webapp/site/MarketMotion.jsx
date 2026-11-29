@@ -1,18 +1,21 @@
 import {useEffect} from 'react';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
 
 export default function MarketMotion() {
   useEffect(()=>{
-    const preference=window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
-    let scroll;
-    function configure(){
+    const preference=matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)');
+    let scroll, revision=0;
+    async function configure() {
+      const current=++revision;
       scroll?.destroy();
-      scroll=preference.matches ? new Lenis({autoRaf:true,lerp:0.14,allowNestedScroll:true}) : null;
+      if (!preference.matches || navigator.connection?.saveData) return;
+      try {
+        const {default:Lenis}=await import('lenis');
+        if(current===revision) scroll=new Lenis({autoRaf:true,lerp:0.14,allowNestedScroll:true});
+      } catch { /* Native scrolling is always available. */ }
     }
     configure();
     preference.addEventListener('change',configure);
-    return ()=>{preference.removeEventListener('change',configure);scroll?.destroy()};
+    return ()=>{revision++;preference.removeEventListener('change',configure);scroll?.destroy()};
   },[]);
   return null;
 }

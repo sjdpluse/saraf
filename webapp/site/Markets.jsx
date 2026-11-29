@@ -1,15 +1,11 @@
 import {latinDigits} from '../src/lib/digits.mjs';
 import {useEffect,useState} from 'react';
-import {ArrowsLeftRight, Coins, CurrencyCircleDollar, Scales, ChartLine, MagnifyingGlass} from '@phosphor-icons/react';
+import {ArrowsLeftRight, MagnifyingGlass} from './icons';
 import {CURRENCIES,VALID_CODES} from '../../serverless-poc/tgcloud/lib/currencies';
 import {currencyUnit} from '../../serverless-poc/tgcloud/lib/legacy_display';
 import {originalMetalCalculation,originalCurrencyCalculation} from '../../serverless-poc/tgcloud/lib/legacy_calculators';
 import {format,readMarket} from './market';
 
-export const tabs = [
-  ['market','نرخ ارزها',CurrencyCircleDollar],['metals','طلا و نقره',Scales],
-  ['crypto','رمزارزها',Coins],['convert','مبدل ارز',ArrowsLeftRight],['history','مقایسه با گذشته',ChartLine],
-];
 const inputNumber = text => Number(latinDigits(text).replace(/٫/g,'.').replace(/٬/g,''));
 const amountValid = n => n > 0 && Number.isFinite(n) && n <= 1e9;
 function Amount({value,onChange,label}) {

@@ -1,0 +1,56 @@
+import {useEffect,useState} from 'react';
+import {Tag,MapPin,Plus,MagnifyingGlass,Storefront,SquaresFour} from './icons';
+import {categories,priceLabel,photoUrl,request} from './listings';
+import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
+import {latinDigits} from '../src/lib/digits.mjs';
+import Skeleton from './Skeleton';
+
+const emptyFilters={q:'',city:'',category:''};
+function Photo({ad}){
+  const Icon=categories[ad.category]?.[1]||Tag;
+  return ad.has_photo?<img className="ad-thumb" src={photoUrl(ad.id,'thumbnail')} alt="" width="96" height="96" loading="lazy" decoding="async"/>:
+    <div className="ad-thumb ad-placeholder"><Icon size={36} aria-hidden="true"/></div>;
+}
+export default function AdMarket({mine}){
+  const [draft,setDraft]=useState(emptyFilters),[filters,setFilters]=useState(emptyFilters);
+  const [rows,setRows]=useState([]),[next,setNext]=useState(null),[before,setBefore]=useState('');
+  const [busy,setBusy]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setBusy(true);setError('');
+    request({...filters,...before&&{before}},mine?{action:'mine'}:null,controller.signal).then(result=>{
+      if(controller.signal.aborted)return;
+      setRows(previous=>before?[...previous,...result.items]:result.items);setNext(result.next);
+    }).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+    return ()=>controller.abort();
+  },[mine,filters,before,retry]);
+  function applyFilters(values){
+    setBefore('');setNext(null);setRows([]);setBusy(true);setDraft(values);setFilters({...values});
+  }
+  function search(e){e.preventDefault();applyFilters(draft)}
+  return <main className="sw-wrap ad-market">
+    <div className="ad-heading">
+      <h1>{mine?'اعلانات من':'بازار اعلانات'}</h1>
+      <div className="ad-actions"><a className="ad-account-link" href={mine?'#ads':'#my-ads'}>{mine?'بازار اعلانات':'اعلانات من'}</a>
+        <a className="ad-cta" href="#ad-new"><Plus size={17}/>ثبت اعلان</a></div>
+    </div>
+    <form className="ad-filters" onSubmit={search}>
+      <label className="sw-field">جست‌وجو<input type="search" placeholder="دنبال چه می‌گردید؟" maxLength={100} value={draft.q} onChange={e=>setDraft({...draft,q:latinDigits(e.target.value)})}/></label>
+      <label className="sw-field">شهر یا ولایت<input placeholder="همهٔ شهرها" maxLength={60} value={draft.city} onChange={e=>setDraft({...draft,city:latinDigits(e.target.value)})}/></label>
+      <button className="sw-primary"><MagnifyingGlass/> جست‌وجو</button>
+    </form>
+    <div className="ad-layout"><aside className="ad-categories"><h2>دسته‌بندی‌ها</h2>
+    <nav className="pk-categories" aria-label="دسته‌بندی اعلانات">{[['','همهٔ اعلانات',SquaresFour],...Object.entries(categories).map(([id,[label,Icon]])=>[id,label,Icon])].map(([id,label,Icon])=>
+      <button key={id} type="button" aria-pressed={filters.category===id} onClick={()=>applyFilters({...draft,category:id})}><Icon size={18}/>{label}</button>)}</nav></aside>
+    <section className="ad-results" aria-label="نتایج اعلانات">
+    <h2>{mine?'اعلانات ثبت‌شده':Object.values(filters).some(Boolean)?'نتیجهٔ جست‌وجو':'تازه‌ترین اعلانات'}</h2>
+    <div className="ad-grid">{rows.map(ad=><article className="ad-card" key={ad.id}><a href={'#ad/'+ad.id}>
+      <Photo ad={ad}/><div><small>{categories[ad.category]?.[0]}</small><h3>{ad.title}</h3><strong>{priceLabel(ad.price)}</strong><div><MapPin/> {ad.city}</div><small>{formatAfghanDate(ad.created_at)}</small></div>
+    </a>{mine&&<a className="ad-manage" href={'#ad-edit/'+ad.id}>ویرایش یا برداشتن اعلان</a>}</article>)}</div>
+    {busy&&<Skeleton cards label="در حال دریافت اعلانات…"/>}
+    {error&&<p role="alert">{error} <button className="sw-text-button" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button></p>}
+    {!busy&&!error&&!rows.length&&<p className="ad-empty"><Storefront size={36} aria-hidden="true"/>{Object.values(filters).some(Boolean)?'اعلانی با این مشخصات پیدا نشد.':mine?'هنوز اعلان ثبت نکرده‌اید.':'هنوز اعلانی منتشر نشده است.'}</p>}
+    {!busy&&!error&&next&&<button className="sw-text-button" onClick={()=>{setBusy(true);setBefore(String(next))}}>اعلانات بیشتر</button>}
+    </section></div>
+  </main>;
+}

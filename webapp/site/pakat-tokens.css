@@ -12,19 +12,11 @@
   --pk-text:#102A43;
   --pk-muted:#64748B;
 
-  --pk-line:color-mix(in srgb,var(--pk-navy) 15%,var(--pk-surface));
-  --pk-line-strong:color-mix(in srgb,var(--pk-navy) 48%,var(--pk-surface));
-  --pk-soft:color-mix(in srgb,var(--pk-navy) 5%,var(--pk-surface));
-  --pk-blue-wash:color-mix(in srgb,var(--pk-blue) 11%,var(--pk-surface));
-  --pk-green-wash:color-mix(in srgb,var(--pk-green) 15%,var(--pk-surface));
-  --pk-aqua-wash:color-mix(in srgb,var(--pk-turquoise) 12%,var(--pk-surface));
-  --pk-sand:#F3DFC0;
-  --pk-action:color-mix(in srgb,var(--pk-primary) 93%,#000);
-  --pk-focus:#005BBA;
-  --pk-shadow:rgba(16,42,67,.12);
-  --pk-on-dark:rgba(255,255,255,.82);
-  --pk-dark-line:rgba(255,255,255,.26);
-  --pk-dark-tint:rgba(255,255,255,.08);
+  --pk-line:#e2e5e9;
+  --pk-line-strong:#a6acb4;
+  --pk-soft:#f5f6f7;
+  --pk-action:#b92e14;
+  --pk-focus:var(--pk-muted);
   --pk-success:#14613E; --pk-success-bg:#E8F6EE;
   --pk-error:#A12B32; --pk-error-bg:#FFF1F1;
   --pk-warning:#75500A; --pk-warning-bg:#FFF5D9;

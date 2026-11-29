@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-import {TelegramLogo} from '@phosphor-icons/react';
+import BrandMark from './BrandMark';
+import {TelegramLogo} from './icons';
 import {approvalClients} from './telegramApproval.mjs';
 import {requestTelegramToken} from './telegramPopup.mjs';
 
@@ -27,7 +28,7 @@ export default function TelegramApproval(){
     }catch(e){setError(e.message);setBusy(false)}
   }
   return <div className="sw"><main className="sw-wrap sw-gate"><section className="sw-services">
-    <img src="/pakat/icon-64.png" width="46" height="46" alt="پاکت"/><h1>تأیید ورود با تلگرام</h1>
+    <BrandMark alt="پاکت"/><h1>تأیید ورود با تلگرام</h1>
     {flow&&<p>پس از تأیید به <bdi>{new URL(flow.origin).host}</bdi> برمی‌گردید.</p>}
     <button className="sw-telegram" onClick={confirm} disabled={!flow||busy}><TelegramLogo/>{busy?'در انتظار تلگرام…':'ادامه در تلگرام'}</button>
     {error&&<p role="alert">{error}</p>}

@@ -1,5 +1,6 @@
+import './directory.css';
 import {useState} from 'react';
-import {ArrowsLeftRight,ChartLine,ClipboardText,Coins,CurrencyCircleDollar,MagnifyingGlass,Scales,TrendUp,TrendDown,ChatCircleDots,Wallet} from '@phosphor-icons/react';
+import {ArrowsLeftRight,ChartLine,ClipboardText,Coins,CurrencyCircleDollar,MagnifyingGlass,Scales,TrendUp,TrendDown,ChatCircleDots,Wallet} from './icons';
 import {services,searchServices} from './serviceDirectory.mjs';
 
 const icons={ads:MagnifyingGlass,market:CurrencyCircleDollar,metals:Scales,crypto:Coins,buy:TrendUp,sell:TrendDown,
