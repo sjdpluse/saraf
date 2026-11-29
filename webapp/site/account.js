@@ -1,7 +1,6 @@
 import {authenticateWebsite} from '../src/lib/customerTransport';
 
-const authUrl = 'https://cvernmhpnsgdtegvblyc.supabase.co/auth/v1';
-const publicKey = 'sb_publishable_0EYTiPLlfUk84VyE7D0JqA_5XpgHYCq';
+import {authUrl,publishableKey as publicKey} from '../src/lib/websiteSession.mjs';
 export async function emailLogin(email, password, register) {
   const path = register ? '/signup' : '/token?grant_type=password';
   const response = await fetch(authUrl + path, {
@@ -24,7 +23,7 @@ export async function emailLogin(email, password, register) {
     throw Error('ورود انجام نشد. ایمیل و رمز عبور را بررسی کنید.');
   }
   if (!result.access_token) throw Error('ایمیل تأیید را باز کنید و سپس از همین صفحه وارد شوید.');
-  try {return await authenticateWebsite('web.' + result.access_token)}
+  try {return await authenticateWebsite('web.' + result.access_token,undefined,undefined,result.refresh_token)}
   catch(error){
     if(register) throw Error('حساب ساخته شد، اما اتصال به خدمات پاکت تکمیل نشد. «ورود» را انتخاب کنید و با همین ایمیل و رمز وارد شوید.');
     throw error;

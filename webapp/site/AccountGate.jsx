@@ -27,15 +27,15 @@ export default function AccountGate({page,onLogin,notice}) {
     <UserCircle size={40}/><h1>{title}</h1>
     <div className="sw-segments">{[[false,'ورود'],[true,'ساخت حساب']].map(([value,label])=>
       <button key={label} disabled={!!busy} onClick={()=>select(value)} aria-pressed={register===value}>{label}</button>)}</div>
+    <button className="sw-telegram" disabled={!!busy||!telegramLogin} onClick={()=>submit('telegram')}><TelegramLogo size={20}/>{busy==='telegram'?'در انتظار تأیید تلگرام…':register?'ساخت حساب با تلگرام':'ورود با تلگرام'}</button>
+    {configFailed&&<p role="status">اتصال به تلگرام برقرار نشد. <button className="sw-text-button" onClick={()=>{setConfigFailed(false);setRetry(n=>n+1)}}>تلاش دوباره</button></p>}
+    <details className="pk-email-method" open={configFailed||undefined}><summary>ادامه با ایمیل</summary>
     <form className="sw-login-form" onSubmit={e=>{e.preventDefault();void submit('email')}}>
       <label className="sw-field">ایمیل<input type="email" dir="ltr" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
       <label className="sw-field">رمز عبور<input type="password" dir="ltr" autoComplete={register?'new-password':'current-password'} required minLength={register?8:1} value={password} onChange={e=>setPassword(e.target.value)}/></label>
       {register&&<small>رمز عبور باید دست‌کم 8 نویسه داشته باشد.</small>}
       <button className="sw-primary" disabled={!!busy}>{busy==='email'?'لطفاً منتظر بمانید…':register?'ساخت حساب با ایمیل':'ورود با ایمیل'}</button>
-    </form>
-    <div className="sw-auth-or">یا</div>
-    <button className="sw-telegram" disabled={!!busy||!telegramLogin} onClick={()=>submit('telegram')}><TelegramLogo size={20}/>{busy==='telegram'?'در انتظار تأیید تلگرام…':register?'ساخت حساب با تلگرام':'ورود با تلگرام'}</button>
-    {configFailed&&<p role="status">اتصال به تلگرام برقرار نشد. <button className="sw-text-button" onClick={()=>{setConfigFailed(false);setRetry(n=>n+1)}}>تلاش دوباره</button></p>}
+    </form></details>
     {(error||notice)&&<p role="alert">{error||notice}</p>}
   </section></main>;
 }

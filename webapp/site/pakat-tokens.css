@@ -1,6 +1,9 @@
 :root{
   --pk-navy:#153B80;
-  --pk-red:#EA3815;
+  --pk-primary:#EA3815;
+  --pk-on-primary:#160C08;
+  --pk-red:var(--pk-primary);
+  --pk-primary-wash:color-mix(in srgb,var(--pk-primary) 9%,var(--pk-surface));
   --pk-blue:#0898F8;
   --pk-green:#58B808;
   --pk-turquoise:#088898;
@@ -16,7 +19,7 @@
   --pk-green-wash:color-mix(in srgb,var(--pk-green) 15%,var(--pk-surface));
   --pk-aqua-wash:color-mix(in srgb,var(--pk-turquoise) 12%,var(--pk-surface));
   --pk-sand:#F3DFC0;
-  --pk-action:color-mix(in srgb,var(--pk-red) 85%,#000);
+  --pk-action:color-mix(in srgb,var(--pk-primary) 93%,#000);
   --pk-focus:#005BBA;
   --pk-shadow:rgba(16,42,67,.12);
   --pk-on-dark:rgba(255,255,255,.82);
@@ -33,8 +36,8 @@
   --color-card:var(--pk-surface);--color-card-hover:var(--pk-soft);
   --color-border:var(--pk-line);--color-border-strong:var(--pk-line-strong);
   --color-text:var(--pk-text);--color-text-muted:var(--pk-muted);--color-text-faint:var(--pk-muted);
-  --color-primary:var(--pk-navy);--color-primary-light:var(--pk-info);--color-primary-dark:var(--pk-text);
-  --color-on-primary:var(--pk-surface);--gradient-primary:var(--pk-navy);
+  --color-primary:var(--pk-action);--color-primary-light:var(--pk-primary);--color-primary-dark:var(--pk-action);
+  --color-on-primary:var(--pk-surface);--gradient-primary:var(--pk-action);
   --color-buy:var(--pk-success);--color-buy-bg:var(--pk-success-bg);--color-buy-border:var(--pk-success);
   --color-sell:var(--pk-error);--color-sell-bg:var(--pk-error-bg);--color-sell-border:var(--pk-error);
   --color-warn:var(--pk-warning);--color-warn-bg:var(--pk-warning-bg);

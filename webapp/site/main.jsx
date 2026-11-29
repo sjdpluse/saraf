@@ -1,13 +1,16 @@
 import React,{lazy,Suspense,useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {ArrowsClockwise,ArrowsLeftRight,Clock,UserCircle,Wallet,ClipboardText,ChatCircleDots,SignOut,Bell} from '@phosphor-icons/react';
+import {ArrowsClockwise,ArrowsLeftRight,Clock,UserCircle,SignOut} from '@phosphor-icons/react';
 import MarketMotion from './MarketMotion';
 import Markets,{tabs} from './Markets';
 import {readMarket} from './market';
 import Directory from './Directory';
 import AccountGate from './AccountGate';
+import TelegramApproval from './TelegramApproval';
+import {approvalOrigin,approvalHash} from './telegramApproval.mjs';
 import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
-import {setWebsiteLogin,restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransport';
+import {restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransport';
+import {readWebsiteSession,maintainWebsiteSession,sessionKey} from '../src/lib/websiteSession.mjs';
 import {resumeOriginalOrderCards} from '../src/lib/originalAutoOrderCard';
 import {api} from '../src/lib/api';
 import afghanistanMap from '../src/assets/map(1).webp';
@@ -27,8 +30,6 @@ function navigate(name) {
   const page = name==='home' || name==='menu' ? 'ads' : name;
   window.location.hash = knownPage(page)?page:'ads';
 }
-const menu=[['orders','سفارش‌های من',ClipboardText],['reviews','نظر مشتریان',ChatCircleDots],
-  ['notifications','تنظیم پیام‌ها',Bell],['justmarkets','JustMarkets',Wallet]];
 function Website() {
   const [page,setPage]=useState(currentPage),[data,setData]=useState(null),[busy,setBusy]=useState(false),[marketError,setMarketError]=useState('');
   const [refresh,setRefresh]=useState(0),[account,setAccount]=useState(restoreWebsiteAccount),[loginError,setLoginError]=useState('');
@@ -42,12 +43,35 @@ function Website() {
     }).finally(()=>{if(!controller.signal.aborted)setBusy(false)});return ()=>controller.abort();
   },[refresh,atMarket]);
   useEffect(()=>{const timer=setInterval(()=>{if(!document.hidden)setRefresh(v=>v+1)},300000);return ()=>clearInterval(timer)},[]);
+  const [checking,setChecking]=useState(()=>!account&&!!readWebsiteSession()?.refreshToken);
+  useEffect(()=>{
+    let active=true,timer;
+    async function sync(){
+      clearTimeout(timer);
+      let delay=30000;
+      try{
+        const next=await maintainWebsiteSession();
+        if(!active)return;
+        setAccount(old=>old?.user.id===next?.user.id && old?.expires===next?.expires?old:next);
+        if(!next)setResume(null);
+        const saved=readWebsiteSession();
+        if(next)delay=Math.max(1000,next.expires*1000-Date.now()-(saved?.refreshToken?55000:0));
+        if(!next&&!saved?.refreshToken)delay=0;
+      }catch{if(active)setLoginError('اتصال برای تمدید نشست برقرار نشد. دوباره تلاش می‌کنیم.')}
+      finally{if(active){setChecking(false);clearTimeout(timer);if(delay)timer=setTimeout(sync,delay)}}
+    }
+    const visible=()=>{if(!document.hidden)void sync()};
+    const changed=e=>{if(!e.key||e.key===sessionKey)void sync()};
+    void sync();window.addEventListener('storage',changed);window.addEventListener('online',visible);
+    document.addEventListener('visibilitychange',visible);
+    return ()=>{active=false;clearTimeout(timer);window.removeEventListener('storage',changed);
+      window.removeEventListener('online',visible);document.removeEventListener('visibilitychange',visible)};
+  },[account?.user.id,account?.expires]);
   useEffect(()=>{if(!account)return;
     const retry=()=>{if(!document.hidden)void resumeOriginalOrderCards(row=>api.deliverOriginalOrderCard(row))};
     retry();window.addEventListener('online',retry);document.addEventListener('visibilitychange',retry);
-    const timer=setTimeout(()=>{setWebsiteLogin(null);setAccount(null);setResume(null);setLoginError('مدت ورود پایان یافت. دوباره وارد شوید.')},Math.max(0,account.expires*1000-Date.now()));
-    return ()=>{clearTimeout(timer);window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',retry)};
-  },[account]);
+    return ()=>{window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',retry)};
+  },[account?.user.id]);
   function startTransaction(side,token='USDT'){setResume(null);setAsset(token);navigate(side)}
   useEffect(()=>{if((page==='register'||page==='login')&&account)navigate('ads')},[page,account]);
   useEffect(()=>{
@@ -82,12 +106,9 @@ function Website() {
         </div>
         {data?.fetchedAt&&<div className="sw-time"><Clock/>آخرین دریافت به وقت کابل <bdi>{formatAfghanDate(data.fetchedAt)}</bdi></div>}
       </section>
-    </main> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="#orders">سفارش‌های من</a></main> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);navigate('ads')}} notice={loginError}/> :
+    </main> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="#orders">سفارش‌های من</a></main> : gate && checking ? <p className="sw-wrap" role="status">در حال بازیابی حساب…</p> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);navigate('ads')}} notice={loginError}/> :
       <Suspense fallback={<p className="sw-wrap">در حال بارگذاری…</p>}>{classifieds?<Classifieds key={page} page={page}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}</Suspense>}
-    <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="#ads" lang="en" dir="ltr">Pakat<span>.</span></a><span lang="en" dir="ltr">Your Digital Showcase</span></div><section><h3>خدمات پاکت</h3><nav aria-label="خدمات پاکت">
-      <a href="#ads">بازار اعلانات</a><a href="#ad-new">ثبت اعلان</a><a href="#directory">فهرست و جست‌وجوی خدمات</a><a href="#buy" onClick={()=>startTransaction('buy')}>خرید تتر</a><a href="#sell" onClick={()=>startTransaction('sell')}>فروش تتر</a>
-      {menu.filter(([id])=>id!=='notifications'||!account?.user.websiteOnly).map(([id,name,Icon])=><a key={id} href={'#'+id}><Icon/>{name}</a>)}
-    </nav></section><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>
+    <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="#ads" lang="en" dir="ltr">Pakat<span>.</span></a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>
   </div>;
 }
-createRoot(document.getElementById('root')).render(<Website/>);
+createRoot(document.getElementById('root')).render(window.location.origin===approvalOrigin && window.location.hash===approvalHash?<TelegramApproval/>:<Website/>);
