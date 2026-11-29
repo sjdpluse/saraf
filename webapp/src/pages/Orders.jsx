@@ -109,8 +109,8 @@ function OrderDetail({ website, order, onBack, onRated, showError }) {
         </div>
         <div className="info-box">
           <div className="row"><span className="label">نوع</span><span className="value">{order.order_type === "buy" ? "خرید" : "فروش"} {ASSET_NAMES_FA[asset]} ({asset})</span></div>
-          <div className="row"><span className="label">مقدار</span><span className="value num" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><img src={logo} alt={asset} className="asset-inline-logo" />{Number(order.usdt_amount).toLocaleString()} {asset}</span></div>
-          <div className="row"><span className="label">مبلغ</span><span className="value num">{Number(order.total_afn).toLocaleString()} افغانی</span></div>
+          <div className="row"><span className="label">مقدار</span><span className="value num" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><img src={logo} alt={asset} className="asset-inline-logo" />{Number(order.usdt_amount).toLocaleString('en-US')} {asset}</span></div>
+          <div className="row"><span className="label">مبلغ</span><span className="value num">{Number(order.total_afn).toLocaleString('en-US')} افغانی</span></div>
           {order.network && <div className="row"><span className="label">شبکه</span><span className="value">{order.network}</span></div>}
         </div>
       </div>
@@ -191,8 +191,8 @@ export default function Orders({website=false, navigate, showError }) {
               <StatusBadge status={o.status} />
             </div>
             <div className="amount-row">
-              <span className="usdt-amount num"><img src={assetLogo(asset)} alt={asset} className="asset-inline-logo" />{Number(o.usdt_amount).toLocaleString()} {asset}</span>
-              <span className="afn-amount num">{Number(o.total_afn).toLocaleString()} افغانی</span>
+              <span className="usdt-amount num"><img src={assetLogo(asset)} alt={asset} className="asset-inline-logo" />{Number(o.usdt_amount).toLocaleString('en-US')} {asset}</span>
+              <span className="afn-amount num">{Number(o.total_afn).toLocaleString('en-US')} افغانی</span>
             </div>
             {!website && canTrackOrder(o) && <TrackingActions order={o} stopPropagation />}
           </div>

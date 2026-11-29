@@ -1,3 +1,4 @@
+import {latinDigits} from '../lib/digits.mjs';
 import {formatAfghanDate} from '../lib/afghanDate.mjs';
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -30,7 +31,7 @@ function ReviewCard({ review, isAdmin, onReply, onVote, showError }) {
 
   async function submitReply() {
     const value = reply.trim();
-    if (value.length < 3) return showError("پاسخ باید حداقل ۳ حرف باشد.");
+    if (value.length < 3) return showError("پاسخ باید حداقل 3 حرف باشد.");
     setSaving(true);
     try {
       await onReply(review.id, value);
@@ -57,13 +58,13 @@ function ReviewCard({ review, isAdmin, onReply, onVote, showError }) {
       <div className="review-head">
         <div className="review-avatar">{initials(review.display_name)}</div>
         <div className="review-author">
-          <div className="review-author-name">{review.display_name}</div>
+          <div className="review-author-name">{latinDigits(review.display_name)}</div>
           <div className="review-date">{formatAfghanDate(review.created_at)}</div>
         </div>
         <div className="review-verified"><CheckCircle size={17} weight="fill" /></div>
       </div>
 
-      <div className="review-body">{review.body}</div>
+      <div className="review-body">{latinDigits(review.body)}</div>
 
       <div className="review-votes" aria-label="لایک یا دیس‌لایک نظر">
         <button
@@ -74,7 +75,7 @@ function ReviewCard({ review, isAdmin, onReply, onVote, showError }) {
           disabled={voting}
         >
           <ThumbsUp size={16} weight={Number(review.user_vote) === 1 ? "fill" : "regular"} />
-          <span className="num">{Number(review.likes || 0).toLocaleString()}</span>
+          <span className="num">{Number(review.likes || 0).toLocaleString('en-US')}</span>
         </button>
         <button
           type="button"
@@ -84,7 +85,7 @@ function ReviewCard({ review, isAdmin, onReply, onVote, showError }) {
           disabled={voting}
         >
           <ThumbsDown size={16} weight={Number(review.user_vote) === -1 ? "fill" : "regular"} />
-          <span className="num">{Number(review.dislikes || 0).toLocaleString()}</span>
+          <span className="num">{Number(review.dislikes || 0).toLocaleString('en-US')}</span>
         </button>
       </div>
 
@@ -97,7 +98,7 @@ function ReviewCard({ review, isAdmin, onReply, onVote, showError }) {
               <div className="review-date">{formatAfghanDate(review.admin_replied_at)}</div>
             </div>
           </div>
-          <div className="official-reply-body">{review.admin_reply}</div>
+          <div className="official-reply-body">{latinDigits(review.admin_reply)}</div>
         </div>
       )}
 
@@ -216,7 +217,7 @@ export default function Reviews({ navigate, showError }) {
       </div>
 
       <div className="reviews-list-head">
-        <div className="reviews-list-title">همهٔ نظرات <span className="reviews-count num">{total.toLocaleString()}</span></div>
+        <div className="reviews-list-title">همهٔ نظرات <span className="reviews-count num">{total.toLocaleString('en-US')}</span></div>
         {isAdmin && <span className="admin-mode-badge"><ShieldCheck size={14} weight="fill" /> مدیریت</span>}
       </div>
 
@@ -241,7 +242,7 @@ export default function Reviews({ navigate, showError }) {
 
       {!loading && !showAll && hiddenCount > 0 && (
         <button type="button" className="reviews-show-more" onClick={() => setShowAll(true)}>
-          نمایش بیشتر <span className="num">({hiddenCount.toLocaleString()})</span>
+          نمایش بیشتر <span className="num">({hiddenCount.toLocaleString('en-US')})</span>
         </button>
       )}
 

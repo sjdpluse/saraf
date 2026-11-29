@@ -8,6 +8,5 @@ export function formatAfghanDate(value) {
   const date = new Date(value);
   if(!Number.isFinite(date.getTime())) return '';
   const parts = Object.fromEntries(formatter.formatToParts(date).map(({type,value})=>[type,value]));
-  return `${parts.day} ${months[Number(parts.month)-1]} ${parts.year}، ${parts.hour}:${parts.minute}`
-    .replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  return `${parts.day} ${months[Number(parts.month)-1]} ${parts.year}، ${parts.hour}:${parts.minute}`;
 }

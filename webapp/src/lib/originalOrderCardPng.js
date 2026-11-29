@@ -44,7 +44,7 @@ function rect(ctx,x,y,w,h,r,fill,border=''){
  if(border){ctx.lineWidth=2;ctx.strokeStyle=border;ctx.stroke();}
 }
 function text(ctx,value,x,y,size=20,opt={}){
- ctx.font=`${opt.bold?'700':'500'} ${size}px ${IS_WEBSITE?"Peyda":"Vazirmatn"}, Tahoma, Arial, sans-serif`;
+ ctx.font=`${opt.bold?'700':'500'} ${size}px ${IS_WEBSITE?"'Google Sans', Peyda":"Vazirmatn"}, Tahoma, Arial, sans-serif`;
  ctx.fillStyle=opt.color||PAL.ink;
  ctx.direction=opt.ltr?'ltr':'rtl';
  ctx.textAlign=opt.align||'right';

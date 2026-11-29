@@ -1,3 +1,4 @@
+import {latinDigits} from '../src/lib/digits.mjs';
 import {useEffect,useState} from 'react';
 import {ArrowsLeftRight, Coins, CurrencyCircleDollar, Scales, ChartLine, MagnifyingGlass} from '@phosphor-icons/react';
 import {CURRENCIES,VALID_CODES} from '../../serverless-poc/tgcloud/lib/currencies';
@@ -9,17 +10,16 @@ export const tabs = [
   ['market','نرخ ارزها',CurrencyCircleDollar],['metals','طلا و نقره',Scales],
   ['crypto','رمزارزها',Coins],['convert','مبدل ارز',ArrowsLeftRight],['history','مقایسه با گذشته',ChartLine],
 ];
-const inputNumber = text => Number(String(text).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/٬/g,''));
+const inputNumber = text => Number(latinDigits(text).replace(/٫/g,'.').replace(/٬/g,''));
 const amountValid = n => n > 0 && Number.isFinite(n) && n <= 1e9;
 function Amount({value,onChange,label}) {
-  return <label className="sw-field">{label}<input inputMode="decimal" dir="ltr" value={value} onChange={e=>onChange(e.target.value)}/></label>;
+  return <label className="sw-field">{label}<input inputMode="decimal" dir="ltr" value={value} onChange={e=>onChange(latinDigits(e.target.value))}/></label>;
 }
 function Currency({value,onChange,label,afn=false,gold=false}) {
   return <label className="sw-field">{label}<select value={value} onChange={e=>onChange(e.target.value)}>
     {afn && <option value="afn">افغانی</option>}
     {VALID_CODES.map(c=><option key={c} value={c}>{CURRENCIES[c][1]}</option>)}
-    {gold && <option value="gold">طلای ۲۴ عیار</option>}
+    {gold && <option value="gold">طلای 24 عیار</option>}
   </select></label>;
 }
 const sources = [['saraf_quote','صرافی‌های محلی'],['local','سرای شهزاده'],['reference_rate','بازار جهانی']];

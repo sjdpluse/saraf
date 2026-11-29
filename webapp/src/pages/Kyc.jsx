@@ -1,3 +1,4 @@
+import {latinDigits} from '../lib/digits.mjs';
 import { useState } from "react";
 import {
   CaretLeft,
@@ -149,7 +150,7 @@ export default function Kyc({ mode = "profile", thresholdUsd, onComplete, onCanc
           </div>
           <div className="field">
             <label className="field-label"><Phone size={14} style={{ verticalAlign: "-2px", marginLeft: 4 }} />شمارهٔ تماس</label>
-            <input className="input num" type="tel" placeholder="+93 7XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input className="input num" type="tel" placeholder="+93 7XX XXX XXX" value={phone} onChange={(e) => setPhone(latinDigits(e.target.value))} />
           </div>
           <button className="btn btn-primary" disabled={submitting} onClick={submitBasicProfile}>
             {submitting ? <span className="spinner" /> : "ثبت پروفایل"}

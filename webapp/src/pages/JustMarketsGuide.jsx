@@ -38,10 +38,10 @@ export default function JustMarketsGuide({ navigate }) {
       <section className="jm-section">
         <JMSectionTitle eyebrow="مسیر پیشنهادی" title="شروع کار در چهار مرحله" />
         <div className="jm-steps">
-          <JMStep number="۱" title="ثبت‌نام از مسیر Saraf IB">از لینک معرفی یا Partner Code صراف برای ایجاد حساب استفاده کنید.</JMStep>
-          <JMStep number="۲" title="تکمیل پروفایل و وریفیکیشن">معلومات واقعی خود را وارد کنید و دقیقاً درخواست‌های بخش Verification را دنبال کنید.</JMStep>
-          <JMStep number="۳" title="شناخت حساب و MT5">نوع حساب، Login، Server و پلتفرم مناسب را قبل از شروع معامله بشناسید.</JMStep>
-          <JMStep number="۴" title="دیپازیت طبق روش مجاز">روش‌های موجود در Personal Area خودتان را بررسی و سپس انتقال را انجام دهید.</JMStep>
+          <JMStep number="1" title="ثبت‌نام از مسیر Saraf IB">از لینک معرفی یا Partner Code صراف برای ایجاد حساب استفاده کنید.</JMStep>
+          <JMStep number="2" title="تکمیل پروفایل و وریفیکیشن">معلومات واقعی خود را وارد کنید و دقیقاً درخواست‌های بخش Verification را دنبال کنید.</JMStep>
+          <JMStep number="3" title="شناخت حساب و MT5">نوع حساب، Login، Server و پلتفرم مناسب را قبل از شروع معامله بشناسید.</JMStep>
+          <JMStep number="4" title="دیپازیت طبق روش مجاز">روش‌های موجود در Personal Area خودتان را بررسی و سپس انتقال را انجام دهید.</JMStep>
         </div>
       </section>
 

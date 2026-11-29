@@ -5,4 +5,4 @@ export async function readMarket(params,signal) {
   return response.json();
 }
 export const format = (n, digits=2) => Number.isFinite(n) ?
-  n.toLocaleString('fa-AF',{maximumFractionDigits:digits}) : '—';
+  n.toLocaleString('en-US',{maximumFractionDigits:digits}) : '—';
