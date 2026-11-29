@@ -1,5 +1,5 @@
 // Only the verified OIDC subject identifies the website membership. A Telegram chat ID
-// would identify the bot's customer ledger and must never be used for website access.
+// is a separate read-only identity for this customer's bot order history.
 export function websiteIdentity(claims) {
   if(typeof claims.sub !== 'string' || !claims.sub.trim() || claims.sub.length > 255 ||
      typeof claims.nonce !== 'string' || !claims.nonce) return null;

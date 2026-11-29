@@ -7,7 +7,7 @@ import {readMarket} from './market';
 import Directory from './Directory';
 import AccountGate from './AccountGate';
 import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
-import {setWebsiteLogin,restoreWebsiteAccount} from '../src/lib/customerTransport';
+import {setWebsiteLogin,restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransport';
 import {resumeOriginalOrderCards} from '../src/lib/originalAutoOrderCard';
 import {api} from '../src/lib/api';
 import afghanistanMap from '../src/assets/map(1).webp';
@@ -16,16 +16,16 @@ import './site.css';
 const Customer = lazy(()=>import('./Customer'));
 const Classifieds = lazy(()=>import('./Classifieds'));
 const publicPages = new Set([...tabs.map(t=>t[0]),'ads','directory','about','terms','justmarkets','justmarkets-guide','justmarkets-verification','justmarkets-deposit']);
-const customerPages = new Set(['ad-new','my-ads','register','buy','sell','orders','kyc','reviews','notifications']);
+const customerPages = new Set(['login','ad-new','my-ads','register','buy','sell','orders','kyc','reviews','notifications']);
 const adPath = /^(ad|ad-edit)\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function knownPage(page){return publicPages.has(page)||customerPages.has(page)||adPath.test(page)}
 function currentPage() {
   const name=window.location.hash.slice(1);
-  return knownPage(name) ? name : 'market';
+  return knownPage(name) ? name : 'ads';
 }
 function navigate(name) {
-  const page = name==='home' || name==='menu' ? 'market' : name;
-  window.location.hash = knownPage(page)?page:'market';
+  const page = name==='home' || name==='menu' ? 'ads' : name;
+  window.location.hash = knownPage(page)?page:'ads';
 }
 const menu=[['orders','سفارش‌های من',ClipboardText],['reviews','نظر مشتریان',ChatCircleDots],
   ['notifications','تنظیم پیام‌ها',Bell],['justmarkets','JustMarkets',Wallet]];
@@ -36,11 +36,11 @@ function Website() {
   const atMarket=tabs.some(t=>t[0]===page);
   useEffect(()=>{const change=()=>{setPage(currentPage());setLoginError('');window.scrollTo({top:0,behavior:'instant'})};
     window.addEventListener('hashchange',change);return ()=>window.removeEventListener('hashchange',change);},[]);
-  useEffect(()=>{const controller=new AbortController();setBusy(true);setMarketError('');
+  useEffect(()=>{if(!atMarket)return; const controller=new AbortController();setBusy(true);setMarketError('');
     readMarket(null,controller.signal).then(r=>{if(!controller.signal.aborted)setData(r)}).catch(()=>{
       if(!controller.signal.aborted)setMarketError('دریافت نرخ‌های تازه ممکن نشد.');
     }).finally(()=>{if(!controller.signal.aborted)setBusy(false)});return ()=>controller.abort();
-  },[refresh]);
+  },[refresh,atMarket]);
   useEffect(()=>{const timer=setInterval(()=>{if(!document.hidden)setRefresh(v=>v+1)},300000);return ()=>clearInterval(timer)},[]);
   useEffect(()=>{if(!account)return;
     const retry=()=>{if(!document.hidden)void resumeOriginalOrderCards(row=>api.deliverOriginalOrderCard(row))};
@@ -49,16 +49,21 @@ function Website() {
     return ()=>{clearTimeout(timer);window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',retry)};
   },[account]);
   function startTransaction(side,token='USDT'){setResume(null);setAsset(token);navigate(side)}
-  useEffect(()=>{if(page==='register'&&account)navigate('orders')},[page,account]);
+  useEffect(()=>{if((page==='register'||page==='login')&&account)navigate('ads')},[page,account]);
+  useEffect(()=>{
+    const titles={ads:'بازار اعلانات افغانستان','my-ads':'اعلانات من','ad-new':'ثبت اعلان',login:'ورود',register:'ساخت حساب',directory:'فهرست خدمات',orders:'سفارش‌های من',about:'دربارهٔ پاکت',terms:'شرایط استفاده',buy:'خرید تتر',sell:'فروش تتر',kyc:'تأیید هویت',reviews:'نظر مشتریان',notifications:'تنظیم پیام‌ها',justmarkets:'JustMarkets','justmarkets-guide':'راهنمای JustMarkets','justmarkets-verification':'تأیید حساب JustMarkets','justmarkets-deposit':'واریز به JustMarkets'};
+    const name=titles[page]||tabs.find(t=>t[0]===page)?.[1]||(page.startsWith('ad-edit/')?'ویرایش اعلان':'جزئیات اعلان');
+    document.title=name+' | پاکت';
+  },[page]);
   const gate=(customerPages.has(page)||page.startsWith('ad-edit/'))&&!account;
   const classifieds=['ads','ad-new','my-ads'].includes(page)||adPath.test(page);
   return <div className="sw">
     <header className="sw-header"><div className="sw-wrap sw-header-row">
-      <a className="sw-wordmark" href="#market" aria-label="کارایکس، صفحهٔ نخست" dir="ltr">karaex</a>
-      <nav aria-label="منوی اصلی"><a href="#market">بازار ارز</a><a href="#ads">بازار آگهی</a><a href="#metals">طلا و نقره</a><a href="#directory">فهرست خدمات</a><a href="#about">دربارهٔ کارایکس</a></nav>
-      <a className="sw-mobile-ads" href="#ads">بازار آگهی</a><div className="sw-header-account">{account?<><a href="#orders"><UserCircle/>{account.user.first_name || 'حساب من'}</a>
-        <button aria-label="خروج از حساب" onClick={()=>{setWebsiteLogin(null);setAccount(null);setResume(null);navigate('market')}}><SignOut/></button></>:
-        <><a href="#orders"><UserCircle/> ورود</a><a href="#register">ساخت حساب</a></>}</div>
+      <a className="sw-wordmark" href="#ads" aria-label="پاکت، صفحهٔ نخست"><img src="/pakat/icon-64.png" alt="" width="48" height="48"/><span>پاکت</span></a>
+      <nav aria-label="منوی اصلی"><a href="#ads" aria-current={page==='ads'?'page':undefined}>بازار اعلانات</a><a href="#market" aria-current={page==='market'?'page':undefined}>بازار ارز</a><a href="#metals" aria-current={page==='metals'?'page':undefined}>طلا و نقره</a><a href="#directory" aria-current={page==='directory'?'page':undefined}>فهرست خدمات</a><a href="#about" aria-current={page==='about'?'page':undefined}>دربارهٔ پاکت</a></nav>
+      <div className="sw-header-account">{account?<><a href="#orders"><UserCircle/>{account.user.first_name || 'حساب من'}</a>
+        <button aria-label="خروج از حساب" onClick={()=>{void endWebsiteSession();setAccount(null);setResume(null);navigate('ads')}}><SignOut/></button></>:
+        <><a href="#login"><UserCircle/> ورود</a><a href="#register">ساخت حساب</a></>}</div>
     </div></header>
     {atMarket ? <main className="sw-wrap"><MarketMotion key={page}/>
       {page==='market'&&<section className="sw-hero"><div>
@@ -77,12 +82,12 @@ function Website() {
         </div>
         {data?.fetchedAt&&<div className="sw-time"><Clock/>آخرین دریافت به وقت کابل <bdi>{formatAfghanDate(data.fetchedAt)}</bdi></div>}
       </section>
-    </main> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="#orders">سفارش‌های من</a></main> : gate ? <AccountGate key={page} page={page} onLogin={setAccount} notice={loginError}/> :
+    </main> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="#orders">سفارش‌های من</a></main> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);navigate('ads')}} notice={loginError}/> :
       <Suspense fallback={<p className="sw-wrap">در حال بارگذاری…</p>}>{classifieds?<Classifieds key={page} page={page}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}</Suspense>}
-    <footer className="sw-wrap sw-footer"><section><h3>خدمات کارایکس</h3><nav aria-label="خدمات کارایکس">
-      <a href="#ads">بازار آگهی</a><a href="#ad-new">ثبت آگهی</a><a href="#directory">فهرست و جست‌وجوی خدمات</a><a href="#buy" onClick={()=>startTransaction('buy')}>خرید تتر</a><a href="#sell" onClick={()=>startTransaction('sell')}>فروش تتر</a>
+    <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="#ads" lang="en" dir="ltr">Pakat<span>.</span></a><span lang="en" dir="ltr">Your Digital Showcase</span></div><section><h3>خدمات پاکت</h3><nav aria-label="خدمات پاکت">
+      <a href="#ads">بازار اعلانات</a><a href="#ad-new">ثبت اعلان</a><a href="#directory">فهرست و جست‌وجوی خدمات</a><a href="#buy" onClick={()=>startTransaction('buy')}>خرید تتر</a><a href="#sell" onClick={()=>startTransaction('sell')}>فروش تتر</a>
       {menu.filter(([id])=>id!=='notifications'||!account?.user.websiteOnly).map(([id,name,Icon])=><a key={id} href={'#'+id}><Icon/>{name}</a>)}
-    </nav></section><div className="sw-footer-meta"><bdi>karaex · SJDplus</bdi><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ کارایکس</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></footer>
+    </nav></section><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>
   </div>;
 }
 createRoot(document.getElementById('root')).render(<Website/>);

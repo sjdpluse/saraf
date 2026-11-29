@@ -246,6 +246,7 @@ export const api = {
     return sendOriginalOrderCard(order.order_id,await api.issuedOrderCard(order));
   },
   getMyOrders: () => request("/usdt/orders/me"),
+  getWebsiteOrderPage: before => canonicalCall('orders.me',before?{before}:{}),
   getStats: () => request("/usdt/stats"),
   getReviews: (limit = 20, offset = 0) => request(`/reviews?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`),
   createReview: (body) => request("/reviews", { method: "POST", body: { body } }),

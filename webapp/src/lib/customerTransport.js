@@ -34,14 +34,19 @@ export function customerCredential() {
   if (!website) return getInitData();
   return login && Date.now() < login.expires * 1000 ? login.token : '';
 }
-export async function authenticateWebsite(token, nonce) {
+export async function authenticateWebsite(token, nonce, verifier) {
   const response = await fetch(gateway + 'session', {
     method:'POST',headers:{Authorization:'Bearer ' + token, 'Content-Type':'application/json'},
-    body:JSON.stringify({nonce}),credentials:'omit',cache:'no-store',
+    body:JSON.stringify({nonce,verifier}),credentials:'omit',cache:'no-store',
   });
-  if (!response.ok) throw Error('ورود به حساب صراف تأیید نشد. دوباره تلاش کنید.');
-  const {user,expires} = await response.json();
-  setWebsiteLogin({token,expires,user});
+  if (!response.ok) throw Error('ورود به حساب پاکت تأیید نشد. دوباره تلاش کنید.');
+  const result=await response.json();
+  if(verifier && !result.sessionToken)throw Error('نشست پاکت ایجاد نشد. دوباره وارد شوید.');
+  const user=result.user;
+  // Local clocks can differ from the server enforcing the actual deadline.
+  const expires=Number.isFinite(result.expiresIn)?Date.now()/1000+result.expiresIn:result.expires;
+  if(!user || !Number.isFinite(expires) || expires*1000<=Date.now())throw Error('نشست ورود معتبر نیست.');
+  setWebsiteLogin({token:result.sessionToken||token,expires,user});
   return {user,expires};
 }
 export function customerFetch(service, url, options) {
@@ -54,4 +59,11 @@ export function customerFetch(service, url, options) {
 
 export function listingsUrl(params={}) {
   return gateway + 'listings?' + new URLSearchParams(params);
+}
+
+export function endWebsiteSession() {
+  const token=login?.token;
+  setWebsiteLogin(null);
+  if(token?.startsWith('kt.'))return fetch(gateway+'logout',{method:'POST',headers:{Authorization:'Bearer '+token},
+    credentials:'omit',cache:'no-store',keepalive:true}).catch(()=>{});
 }

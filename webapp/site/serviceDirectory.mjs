@@ -1,5 +1,5 @@
 export const services = [
-  {page:'ads', category:'بازار', title:'بازار آگهی', keywords:'ثبت آگهی جست‌وجو خرید فروش کالا موتر خانه خدمات'},
+  {page:'ads', category:'بازار', title:'بازار اعلانات', keywords:'ثبت اعلان جست‌وجو خرید فروش کالا موتر خانه خدمات'},
   {page:'market', category:'بازار', title:'نرخ ارزها', keywords:'دالر دلار کلدار روپیه تومان افغانی سرای شهزاده صرافی نرخ جهانی usd'},
   {page:'metals', category:'بازار', title:'طلا و نقره', keywords:'عیار فلزات هر گرم مثقال اونس gold silver'},
   {page:'crypto', category:'بازار', title:'نرخ رمزارزها', keywords:'بیت کوین اتریوم ارز دیجیتال btc eth'},

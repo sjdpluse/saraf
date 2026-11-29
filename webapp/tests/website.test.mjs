@@ -40,3 +40,21 @@ test('service search intersects category and text, supporting both Dari and Lati
   assert.deepEqual(searchServices('پيگيري سفارش','').map(x=>x.page),['orders']);
   assert.equal(searchServices('usdt','بازار').length,0);
 });
+
+import {matchesLoginProof,newSessionToken,sha256Hex,verifiedChatId} from '../../supabase/functions/saraf-website/session.mjs';
+test('site sessions exchange only with the original browser verifier and use fresh random credentials',async()=>{
+  const verifier='1a'.repeat(32);
+  const nonce=await sha256Hex(verifier);
+  assert.ok(await matchesLoginProof(verifier,nonce));
+  assert.equal(await matchesLoginProof(nonce,nonce),false);
+  assert.equal(await matchesLoginProof(undefined,nonce),false);
+  const issued=newSessionToken();
+  assert.match(issued,/^kt\.[a-f0-9]{64}$/);
+  assert.notEqual(issued,newSessionToken());
+});
+test('only signed Bot API IDs in the chat-ID range can identify historical orders',()=>{
+  assert.equal(verifiedChatId(987654321),987654321);
+  assert.equal(verifiedChatId('987654321'),987654321);
+  for(const id of [0,-5,null,undefined,'@username','1.5',2**52,'987654321987654321'])
+    assert.equal(verifiedChatId(id),null);
+});

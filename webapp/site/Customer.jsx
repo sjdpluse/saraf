@@ -31,7 +31,7 @@ export default function Customer({page,navigate,asset,setAsset,resume,setResume,
     view=<Kyc mode={resume?.mode||'profile'} thresholdUsd={resume?.threshold||250} showError={showError}
       onComplete={()=>navigate(resume?.target||'market')} onCancel={()=>{const target=resume?.target;setResume(null);navigate(target||'market')}}/>;
   } else if(page==='about') {
-    view=<article className="sw-about"><h1>دربارهٔ کارایکس</h1><p>کارایکس، وب‌سایت صراف از SJDplus، نرخ‌های بازار افغانستان را گردآوری می‌کند و خرید و فروش USDT و USDC را با افغانی فراهم می‌سازد.</p><p>هنگام ثبت سفارش، نرخ، کارمزد و روش پرداخت یا دریافت را می‌بینید. بعد از ثبت می‌توانید وضعیت آن را از حساب خود پیگیری کنید.</p><a href="#orders">سفارش‌های من</a></article>;
+    view=<article className="sw-about"><h1>دربارهٔ پاکت</h1><p>پاکت بازار دیجیتال افغانستان است. در آن می‌توانید کالا، موتر، ملک، فرصت کاری یا خدمات خود را معرفی کنید و بر اساس شهر و دسته‌بندی دنبال اعلان بگردید.</p><p>در بخش بازار ارز، نرخ‌ها و خدمات خرید و فروش تتر به افغانی در دسترس شماست. بعد از ثبت می‌توانید وضعیت آن را از حساب خود پیگیری کنید.</p><a href="#orders">سفارش‌های من</a></article>;
   } else {
     const Page=pages[page];
     view=Page?<Page website {...{navigate,showError,startTransaction}}/>:null;

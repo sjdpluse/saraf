@@ -26,7 +26,7 @@ export async function emailLogin(email, password, register) {
   if (!result.access_token) throw Error('ایمیل تأیید را باز کنید و سپس از همین صفحه وارد شوید.');
   try {return await authenticateWebsite('web.' + result.access_token)}
   catch(error){
-    if(register) throw Error('حساب ساخته شد، اما اتصال به خدمات کارایکس تکمیل نشد. «ورود» را انتخاب کنید و با همین ایمیل و رمز وارد شوید.');
+    if(register) throw Error('حساب ساخته شد، اما اتصال به خدمات پاکت تکمیل نشد. «ورود» را انتخاب کنید و با همین ایمیل و رمز وارد شوید.');
     throw error;
   }
 }

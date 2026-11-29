@@ -9,7 +9,7 @@ export default function Directory({startTransaction}){
   const [query,setQuery]=useState(''),[category,setCategory]=useState('');
   const results=searchServices(query,category);
   return <main className="sw-wrap sw-directory">
-    <h1>فهرست خدمات کارایکس</h1>
+    <h1>فهرست خدمات پاکت</h1>
     <label className="sw-directory-search"><MagnifyingGlass aria-hidden="true"/>
       <input type="search" aria-label="جست‌وجوی خدمات" placeholder="جست‌وجوی خدمت، ارز یا بازار" value={query} onChange={e=>setQuery(e.target.value)}/>
     </label>

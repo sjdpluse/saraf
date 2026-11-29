@@ -6,7 +6,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.57.0';
 import { verifyTelegramInitData } from './telegram-auth.mjs';
 
 type DbRow=Record<string,any>; // Supabase legacy tables have dynamic historic columns.
-type TelegramUser={id:number;first_name?:string;last_name?:string;username?:string};
+type TelegramUser={id:number;first_name?:string;last_name?:string;username?:string;websiteOnly?:boolean;linkedOrderChatId?:number};
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -104,11 +104,14 @@ async function handler(db:ReturnType<typeof client>,user:TelegramUser,action:str
     return {ok:true};
   }
   if(action==='orders.me'){
-    const {data,error}=await db.from('usdt_orders')
-      .select('id,asset,order_type,usdt_amount,total_afn,usd_rate,network,status,rating,created_at,confirmed_at,cancelled_at,completed_at')
-      .eq('chat_id',user.id).order('created_at',{ascending:false}).limit(50);
+    const ids=user.linkedOrderChatId?[user.id,user.linkedOrderChatId]:[user.id];
+    let query=db.from('usdt_orders')
+      .select('id,chat_id,asset,order_type,usdt_amount,total_afn,usd_rate,network,status,rating,created_at,confirmed_at,cancelled_at,completed_at')
+      .in('chat_id',ids);
+    if(user.websiteOnly && input.before!=null)query=query.lt('id',validId(input.before));
+    const {data,error}=await query.order(user.websiteOnly?'id':'created_at',{ascending:false}).limit(50);
     check(error);
-    return (data||[]).map(publicOrder);
+    return (data||[]).map(row=>({...publicOrder(row),...(user.linkedOrderChatId && row.chat_id===user.linkedOrderChatId?{from_telegram:true}:{})}));
   }
   if(action==='orders.rate'){
     const id=validId(input?.order_id);
