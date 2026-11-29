@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {ArrowsLeftRight,ChartLine,ClipboardText,Coins,CurrencyCircleDollar,MagnifyingGlass,Scales,TrendUp,TrendDown,ChatCircleDots,Wallet} from '@phosphor-icons/react';
 import {services,searchServices} from './serviceDirectory.mjs';
 
-const icons={market:CurrencyCircleDollar,metals:Scales,crypto:Coins,buy:TrendUp,sell:TrendDown,
+const icons={ads:MagnifyingGlass,market:CurrencyCircleDollar,metals:Scales,crypto:Coins,buy:TrendUp,sell:TrendDown,
   convert:ArrowsLeftRight,history:ChartLine,orders:ClipboardText,reviews:ChatCircleDots,justmarkets:Wallet};
 const categories=['',...new Set(services.map(service=>service.category))];
 export default function Directory({startTransaction}){

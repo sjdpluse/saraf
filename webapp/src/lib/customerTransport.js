@@ -22,7 +22,7 @@ export function setWebsiteLogin(value) {
 export function restoreWebsiteAccount() {
   try {
     const session=JSON.parse(sessionStorage.getItem(sessionKey));
-    if(session?.user && session.token && session.expires*1000>Date.now()) {
+    if(session?.user?.websiteOnly && session.token && session.expires*1000>Date.now()) {
       login=session;
       return {user:session.user,expires:session.expires};
     }
@@ -50,4 +50,8 @@ export function customerFetch(service, url, options) {
   headers.delete('X-Telegram-Init-Data');
   headers.set('Authorization','Bearer ' + customerCredential());
   return fetch(gateway + service,{...options,headers});
+}
+
+export function listingsUrl(params={}) {
+  return gateway + 'listings?' + new URLSearchParams(params);
 }

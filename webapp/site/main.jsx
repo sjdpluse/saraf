@@ -14,15 +14,18 @@ import afghanistanMap from '../src/assets/map(1).webp';
 import './site.css';
 
 const Customer = lazy(()=>import('./Customer'));
-const publicPages = new Set([...tabs.map(t=>t[0]),'directory','about','terms','justmarkets','justmarkets-guide','justmarkets-verification','justmarkets-deposit']);
-const customerPages = new Set(['register','buy','sell','orders','kyc','reviews','notifications']);
+const Classifieds = lazy(()=>import('./Classifieds'));
+const publicPages = new Set([...tabs.map(t=>t[0]),'ads','directory','about','terms','justmarkets','justmarkets-guide','justmarkets-verification','justmarkets-deposit']);
+const customerPages = new Set(['ad-new','my-ads','register','buy','sell','orders','kyc','reviews','notifications']);
+const adPath = /^(ad|ad-edit)\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function knownPage(page){return publicPages.has(page)||customerPages.has(page)||adPath.test(page)}
 function currentPage() {
   const name=window.location.hash.slice(1);
-  return publicPages.has(name) || customerPages.has(name) ? name : 'market';
+  return knownPage(name) ? name : 'market';
 }
 function navigate(name) {
   const page = name==='home' || name==='menu' ? 'market' : name;
-  window.location.hash = publicPages.has(page)||customerPages.has(page)?page:'market';
+  window.location.hash = knownPage(page)?page:'market';
 }
 const menu=[['orders','سفارش‌های من',ClipboardText],['reviews','نظر مشتریان',ChatCircleDots],
   ['notifications','تنظیم پیام‌ها',Bell],['justmarkets','JustMarkets',Wallet]];
@@ -47,12 +50,13 @@ function Website() {
   },[account]);
   function startTransaction(side,token='USDT'){setResume(null);setAsset(token);navigate(side)}
   useEffect(()=>{if(page==='register'&&account)navigate('orders')},[page,account]);
-  const gate=customerPages.has(page)&&!account;
+  const gate=(customerPages.has(page)||page.startsWith('ad-edit/'))&&!account;
+  const classifieds=['ads','ad-new','my-ads'].includes(page)||adPath.test(page);
   return <div className="sw">
     <header className="sw-header"><div className="sw-wrap sw-header-row">
       <a className="sw-wordmark" href="#market" aria-label="کارایکس، صفحهٔ نخست" dir="ltr">karaex</a>
-      <nav aria-label="منوی اصلی"><a href="#market">بازار ارز</a><a href="#metals">طلا و نقره</a><a href="#directory">فهرست خدمات</a><a href="#about">دربارهٔ کارایکس</a></nav>
-      <div className="sw-header-account">{account?<><a href="#orders"><UserCircle/>{account.user.first_name || 'حساب من'}</a>
+      <nav aria-label="منوی اصلی"><a href="#market">بازار ارز</a><a href="#ads">بازار آگهی</a><a href="#metals">طلا و نقره</a><a href="#directory">فهرست خدمات</a><a href="#about">دربارهٔ کارایکس</a></nav>
+      <a className="sw-mobile-ads" href="#ads">بازار آگهی</a><div className="sw-header-account">{account?<><a href="#orders"><UserCircle/>{account.user.first_name || 'حساب من'}</a>
         <button aria-label="خروج از حساب" onClick={()=>{setWebsiteLogin(null);setAccount(null);setResume(null);navigate('market')}}><SignOut/></button></>:
         <><a href="#orders"><UserCircle/> ورود</a><a href="#register">ساخت حساب</a></>}</div>
     </div></header>
@@ -74,9 +78,9 @@ function Website() {
         {data?.fetchedAt&&<div className="sw-time"><Clock/>آخرین دریافت به وقت کابل <bdi>{formatAfghanDate(data.fetchedAt)}</bdi></div>}
       </section>
     </main> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="#orders">سفارش‌های من</a></main> : gate ? <AccountGate key={page} page={page} onLogin={setAccount} notice={loginError}/> :
-      <Suspense fallback={<p className="sw-wrap">در حال بارگذاری…</p>}><Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/></Suspense>}
+      <Suspense fallback={<p className="sw-wrap">در حال بارگذاری…</p>}>{classifieds?<Classifieds key={page} page={page}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}</Suspense>}
     <footer className="sw-wrap sw-footer"><section><h3>خدمات کارایکس</h3><nav aria-label="خدمات کارایکس">
-      <a href="#directory">فهرست و جست‌وجوی خدمات</a><a href="#buy" onClick={()=>startTransaction('buy')}>خرید تتر</a><a href="#sell" onClick={()=>startTransaction('sell')}>فروش تتر</a>
+      <a href="#ads">بازار آگهی</a><a href="#ad-new">ثبت آگهی</a><a href="#directory">فهرست و جست‌وجوی خدمات</a><a href="#buy" onClick={()=>startTransaction('buy')}>خرید تتر</a><a href="#sell" onClick={()=>startTransaction('sell')}>فروش تتر</a>
       {menu.filter(([id])=>id!=='notifications'||!account?.user.websiteOnly).map(([id,name,Icon])=><a key={id} href={'#'+id}><Icon/>{name}</a>)}
     </nav></section><div className="sw-footer-meta"><bdi>karaex · SJDplus</bdi><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ کارایکس</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></footer>
   </div>;

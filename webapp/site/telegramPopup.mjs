@@ -4,7 +4,7 @@ export function telegramLoginUrl(clientId, origin, nonce) {
   const url = new URL('/auth', telegramOrigin);
   url.search = new URLSearchParams({
     response_type:'post_message', client_id:String(clientId), origin,
-    redirect_uri:origin+'/', scope:'openid profile telegram:bot_access', nonce, lang:'fa',
+    redirect_uri:origin+'/', scope:'openid profile', nonce, lang:'fa',
   }).toString();
   return url.href;
 }

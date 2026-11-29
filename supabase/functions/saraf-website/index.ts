@@ -7,6 +7,7 @@ import {handleCustomer as kyc} from '../saraf-legacy-kyc/handler.ts';
 import {handleCustomer as card} from '../saraf-original-order-card/handler.ts';
 import {handleCustomer as notifications} from '../saraf-original-notifications/handler.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2.57.0';
+import {handleListings} from './listings.ts';
 import {websiteIdentity} from './identity.mjs';
 
 const handlers = {finance, account, receipt, kyc, card, notifications};
@@ -17,9 +18,11 @@ const audience = Deno.env.get('SARAF_WEBSITE_CLIENT_ID') ||
 const headers = {
   'Access-Control-Allow-Origin':'*', // bearer only; no ambient cookies or credentials
   'Access-Control-Allow-Headers':'Authorization,Content-Type',
-  'Access-Control-Allow-Methods':'POST,OPTIONS',
+  'Access-Control-Allow-Methods':'GET,POST,OPTIONS',
   'Cache-Control':'no-store',
 };
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  {auth:{persistSession:false,autoRefreshToken:false}});
 function error(status:number, message:string) {
   return Response.json({error:message},{status,headers});
 }
@@ -28,15 +31,14 @@ Deno.serve(async request => {
   const route = new URL(request.url).pathname.split('/').pop() || '';
   if(request.method === 'GET' && route === 'config' && /^[1-9][0-9]{4,15}$/.test(audience))
     return Response.json({clientId:audience},{headers});
+  if(request.method === 'GET' && route === 'listings') return handleListings(request, db, headers);
   if(request.method !== 'POST') return error(405,'METHOD_NOT_ALLOWED');
-  if(route !== 'session' && !Object.hasOwn(handlers,route)) return error(404,'UNKNOWN_SERVICE');
+  if(route !== 'session' && route !== 'listings' && !Object.hasOwn(handlers,route)) return error(404,'UNKNOWN_SERVICE');
   const token = request.headers.get('Authorization')?.match(/^Bearer ([\w.-]{1,8192})$/)?.[1];
   if(!token) return error(401,'INVALID_SESSION');
   let user, expires;
   if(token.startsWith('web.')) {
     const accessToken = token.slice(4);
-    const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-      {auth:{persistSession:false,autoRefreshToken:false}});
     const verified = await db.auth.getUser(accessToken);
     const identity = verified.data.user;
     if(verified.error || !identity?.email || identity.is_anonymous || identity.role !== 'authenticated')
@@ -48,24 +50,30 @@ Deno.serve(async request => {
     if(mapping.error || !Number.isSafeInteger(mapping.data) || mapping.data < 2**52)
       return error(503,'ACCOUNT_UNAVAILABLE');
     user = {id:mapping.data,first_name:'',last_name:'',username:'',websiteOnly:true};
-    if(route === 'notifications') return error(403,'TELEGRAM_ACCOUNT_REQUIRED');
   } else {
     if(!audience) return error(401,'INVALID_TELEGRAM_AUTH');
     try {
       const {payload} = await jwtVerify(token,keys,{issuer,audience,
-        algorithms:['RS256','EdDSA','ES256'],maxTokenAge:'1h',requiredClaims:['iat','exp','sub','id','nonce']});
-      user = websiteIdentity(payload);
-      if(!user || user.id >= 2**52) return error(401,'INVALID_TELEGRAM_AUTH');
+        algorithms:['RS256','EdDSA','ES256'],maxTokenAge:'1h',requiredClaims:['iat','exp','sub','nonce']});
+      const profile = websiteIdentity(payload);
+      if(!profile) return error(401,'INVALID_TELEGRAM_AUTH');
       expires = Math.min(Number(payload.exp), Number(payload.iat) + 3600);
       if(route === 'session') {
         const body = await request.json().catch(() => null);
         if(body?.nonce !== payload.nonce) return error(401,'LOGIN_NONCE_MISMATCH');
       }
+      const {subject,...display} = profile;
+      const mapping = await db.rpc('karaex_telegram_customer_id',{telegram_subject:subject});
+      if(mapping.error || !Number.isSafeInteger(mapping.data) || mapping.data < 2**52)
+        return error(503,'ACCOUNT_UNAVAILABLE');
+      user = {id:mapping.data,...display,websiteOnly:true};
     } catch { return error(401,'INVALID_TELEGRAM_AUTH'); }
   }
   if(route === 'session') {
     return Response.json({user,expires},{headers});
   }
+  if(route === 'listings') return handleListings(request,db,headers,user.id);
+  if(route === 'notifications') return error(403,'TELEGRAM_ACCOUNT_REQUIRED');
   // Forward only the body and its representation. Never forward release-proof,
   // admin, identity or caller-supplied forwarding headers into customer handlers.
   const internalHeaders = new Headers({Origin:'https://app8533795882.tgcloud.ai'});
