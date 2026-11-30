@@ -93,7 +93,7 @@ function Website() {
     </div></header>
     <div className="pk-route"><RouteBoundary page={page}><Suspense fallback={<Skeleton/>}>
     {atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh,startTransaction}}/> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="#orders">سفارش‌های من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);navigate('ads')}} notice={loginError}/> :
-      (page==='ads'||page==='my-ads')?<AdMarket key={page} mine={page==='my-ads'}/>:classifieds?<Classifieds key={page} page={page}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}
+      (page==='ads'||page==='my-ads')?<AdMarket key={page+'-'+(account?.user.id||'guest')} viewer={account?.user.id} mine={page==='my-ads'}/>:classifieds?<Classifieds key={page} page={page}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}
     </Suspense></RouteBoundary></div>
     <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="#ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="#terms">شرایط استفاده</a><a href="#about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>
   </div>;

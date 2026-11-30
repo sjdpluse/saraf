@@ -14,3 +14,24 @@
 .pk-gallery-rail {gap:6px;overflow-x:auto;margin:0 0 18px}.pk-gallery-rail button {padding:2px;border:1px solid transparent;background:transparent;border-radius:7px;flex:none}
 .pk-gallery-rail button[aria-pressed=true] {border-color:var(--pk-primary)}.pk-gallery-rail img {display:block;border-radius:4px;object-fit:cover}
 .pk-challenge {min-width:0}.pk-challenge iframe {max-width:100%}
+
+.pk-editor-page {max-width:1220px}
+.ad-editor.pk-editor {padding:0;border:0}
+.pk-editor-grid {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);align-items:start;gap:20px}
+.pk-form-info {display:grid;gap:14px}
+.pk-form-info>section,.pk-form-media,.pk-publish {min-width:0;padding:clamp(14px,2vw,22px);border:1px solid var(--pk-line);border-radius:12px;background:var(--pk-surface)}
+.pk-form-info>section,.pk-map-section {display:grid;gap:12px}
+.pk-editor h2,.pk-map-section h2 {font-size:1rem;margin:0;color:var(--pk-text)}
+.pk-editor :is(.sw-segments,.pk-outline) {justify-self:start}
+.pk-editor small,.pk-map-section small {font-size:.8125rem;color:var(--pk-muted)}
+.pk-editor .pk-photo-drop {min-height:150px;align-content:center}
+.pk-publish {display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pk-challenge {max-width:100%;width:min(100%,310px)}
+.pk-challenge p {margin:0 0 6px;font-size:.875rem}
+.pk-outline,.pk-map-tools button,.pk-contacts a {display:inline-flex;align-items:center;gap:8px;justify-content:center;border:1px solid var(--pk-line-strong);border-radius:8px;min-height:42px;padding:8px 12px;background:var(--pk-surface)}
+.pk-map-box {min-width:0}.pk-map {height:290px;width:100%;isolation:isolate;background:var(--pk-soft);border-radius:9px}
+.pk-map-tools,.pk-contacts {display:flex;flex-wrap:wrap;gap:8px;margin-block:10px}
+.pk-map-pin i {display:block;width:24px;height:24px;background:var(--pk-primary);border:2px solid var(--pk-surface);border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 4px var(--pk-muted)}
+.ad-detail .pk-map-section {margin-top:16px}
+@media(max-width:760px){.pk-editor-grid {grid-template-columns:minmax(0,1fr);gap:14px}.pk-publish{align-items:stretch;flex-direction:column}.pk-map {height:250px}}
+@media(max-width:460px){.pk-editor .ad-pair{grid-template-columns:minmax(0,1fr)}}

@@ -98,7 +98,7 @@ export async function onRequestPost({request,env,waitUntil}){
       display:await imagePart(form.get(k+'-display'),500000,1600)
     });
   }catch{return failure('IMAGE_FORMAT',400)}
-  const {id,mutation,operation,revision,title,city,price,description,category,contact}=meta;
+  const {id,mutation,operation,revision,title,city,price,description,category,contact,whatsapp,telegram,currency,negotiable,latitude,longitude}=meta;
   const info={id,operation,revision,mutation};
   const prepare=await api({...info,action:'prepare',count:newKeys.length});
   if(!prepare.ok)return prepare;
@@ -113,7 +113,7 @@ export async function onRequestPost({request,env,waitUntil}){
       }
     }catch{return failure('STORAGE',503)}
     const gallery=order.map(k=>newKeys.includes(k)?reservation.ids[newKeys.indexOf(k)]:k);
-    return await api({...info,title,city,price,description,category,contact,gallery,action:'commit'});
+    return await api({...info,title,city,price,description,category,contact,whatsapp,telegram,currency,negotiable,latitude,longitude,gallery,action:'commit'});
   }finally{
     if(env.PAKAT_IMAGES)waitUntil(collect(env.PAKAT_IMAGES,api).catch(()=>{}));
   }

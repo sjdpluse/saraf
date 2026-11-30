@@ -3,7 +3,10 @@ import {listingsUrl,customerCredential} from '../src/lib/customerTransport';
 const categories={goods:['لوازم و وسایل',Armchair],vehicles:['وسایط نقلیه',Car],property:['ملک و خانه',Buildings],
   jobs:['کار و استخدام',Briefcase],services:['خدمات',Wrench],other:['سایر',Tag]};
 const afn=new Intl.NumberFormat('en-US');
-const priceLabel=value=>value===null?'قیمت توافقی':afn.format(value)+' افغانی';
+export function priceLabel(value,currency='AFN',negotiable=false){
+  if(value==null)return 'توافقی';
+  return afn.format(value)+(currency==='USD'?' دالر':' افغانی')+(negotiable?' · قابل جورآمد':'');
+}
 const photoUrl=(id,view='photo')=>listingsUrl({id,view});
 
 async function request(params,body,signal){
@@ -25,4 +28,4 @@ async function request(params,body,signal){
   return response.json();
 }
 
-export {categories,priceLabel,photoUrl,request};
+export {categories,photoUrl,request};

@@ -1,4 +1,5 @@
 import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
+import {listingDetails} from './listingDetails.mjs';
 import {sha256Hex} from './session.mjs';
 
 export const photoId=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -21,7 +22,7 @@ export async function galleryWrite(db:SupabaseClient, owner:number, body:Record<
   }
   if(!photoId.test(body.id)||!photoId.test(body.mutation)||!['create','edit','remove'].includes(body.operation))return fail(400);
   const table=()=>db.from('karaex_listings');
-  const current=await table().select('gallery,revision,last_mutation,owner_id').eq('id',body.id).maybeSingle();
+  const current=await table().select('gallery,revision,last_mutation,owner_id,currency,negotiable,whatsapp,telegram,latitude,longitude').eq('id',body.id).maybeSingle();
   if(current.error)return fail(503);
   const ad=current.data;
   if(ad && ad.owner_id!==owner)return fail(404);
@@ -46,11 +47,12 @@ export async function galleryWrite(db:SupabaseClient, owner:number, body:Record<
   if(!Array.isArray(gallery)||gallery.length>8||new Set(gallery).size!==gallery.length||
     !gallery.every(x=>typeof x==='string'&&(photoId.test(x)||x==='legacy'&&ad?.gallery.includes(x))))return fail(400);
   const text=(k:string)=>typeof body[k]==='string'?body[k].trim():'';
-  const title=text('title'),city=text('city'),description=text('description'),contact=text('contact');
-  if(title.length<2||title.length>100||city.length<2||city.length>60||description.length<10||description.length>3000||
-     !/^\+?[0-9]{7,15}$/.test(contact)||!['goods','vehicles','property','jobs','services','other'].includes(body.category)||
+  const title=text('title'),city=text('city'),description=text('description');
+  const details=listingDetails(body,ad);
+  if(!details||title.length<2||title.length>100||city.length<2||city.length>60||description.length<10||description.length>3000||
+     !['goods','vehicles','property','jobs','services','other'].includes(body.category)||
      !(body.price===null||Number.isSafeInteger(body.price)&&body.price>=0&&body.price<=999999999999))return fail(400);
-  const fields={title,city,description,contact,category:body.category,price:body.price,gallery,last_mutation:body.mutation,
+  const fields={title,city,description,...details,category:body.category,price:body.price,gallery,last_mutation:body.mutation,
     revision:(ad?.revision??0)+1,...!gallery.includes('legacy')&&{photo:null,thumbnail:null}};
   const write=ad?table().update(fields).eq('id',body.id).eq('owner_id',owner).eq('revision',body.revision):
     table().insert({...fields,id:body.id,owner_id:owner});

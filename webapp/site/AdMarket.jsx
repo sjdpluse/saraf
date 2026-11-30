@@ -5,18 +5,20 @@ import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
 import {latinDigits} from '../src/lib/digits.mjs';
 import {galleryOf,mediaUrl} from './media/photos';
 import Skeleton from './Skeleton';
+import useListingLikes from './useListingLikes';
 
 const emptyFilters={q:'',city:'',category:''};
 function Photo({ad}){
   const Icon=categories[ad.category]?.[1]||Tag;
   const cover=galleryOf(ad)[0];
-  return cover?<img className="ad-thumb" src={mediaUrl(ad.id,cover,'thumb')} alt="" width="96" height="96" loading="lazy" decoding="async"/>:
+  return cover?<img className="ad-thumb" src={mediaUrl(ad.id,cover,'thumb')} alt="" width="320" height="240" loading="lazy" decoding="async"/>:
     <div className="ad-thumb ad-placeholder"><Icon size={36} aria-hidden="true"/></div>;
 }
-export default function AdMarket({mine}){
+export default function AdMarket({mine,viewer}){
   const [draft,setDraft]=useState(emptyFilters),[filters,setFilters]=useState(emptyFilters);
   const [rows,setRows]=useState([]),[next,setNext]=useState(null),[before,setBefore]=useState('');
   const [busy,setBusy]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  const likes=useListingLikes(rows,viewer);
   useEffect(()=>{
     const controller=new AbortController();
     setBusy(true);setError('');
@@ -46,9 +48,20 @@ export default function AdMarket({mine}){
       <button key={id} type="button" aria-pressed={filters.category===id} onClick={()=>applyFilters({...draft,category:id})}><Icon size={18}/>{label}</button>)}</nav></aside>
     <section className="ad-results" aria-label="نتایج اعلانات">
     <h2>{mine?'اعلانات ثبت‌شده':Object.values(filters).some(Boolean)?'نتیجهٔ جست‌وجو':'تازه‌ترین اعلانات'}</h2>
-    <div className="ad-grid">{rows.map(ad=><article className="ad-card" key={ad.id}><a href={'#ad/'+ad.id}>
-      <Photo ad={ad}/><div><small>{categories[ad.category]?.[0]}</small><h3>{ad.title}</h3><strong>{priceLabel(ad.price)}</strong><div><MapPin/> {ad.city}</div><small>{formatAfghanDate(ad.created_at)}</small></div>
-    </a>{mine&&<a className="ad-manage" href={'#ad-edit/'+ad.id}>ویرایش یا برداشتن اعلان</a>}</article>)}</div>
+    {likes.error&&<p role="alert">{likes.error}</p>}
+    <div className="ad-grid">{rows.map(ad=>{
+      const {liked,count,pending}=likes.button(ad);
+      return <article className="ad-card" key={ad.id}>
+        <a className="pk-ad-link" href={'#ad/'+ad.id}>
+          <Photo ad={ad}/><div className="pk-card-body"><h3>{ad.title}</h3>
+          <p>{ad.excerpt||ad.description}</p><strong>{priceLabel(ad.price,ad.currency,ad.negotiable)}</strong>
+          <div className="pk-card-meta"><span><MapPin size={15}/> {ad.city}</span><time>{formatAfghanDate(ad.created_at)}</time></div></div>
+        </a><button type="button" className="pk-heart" aria-label={(liked?'برداشتن پسند از ':'پسندیدن ')+ad.title+'، '+count+' پسند'}
+          title={viewer?'پسندیدن اعلان':'برای پسندیدن وارد حساب شوید'} aria-pressed={liked} disabled={pending} onClick={()=>likes.toggle(ad.id)}>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill={liked?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+          <span>{count}</span></button>
+        {mine&&<a className="ad-manage" href={'#ad-edit/'+ad.id}>ویرایش یا برداشتن اعلان</a>}</article>;
+    })}</div>
     {busy&&<Skeleton cards label="در حال دریافت اعلانات…"/>}
     {error&&<p role="alert">{error} <button className="sw-text-button" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button></p>}
     {!busy&&!error&&!rows.length&&<p className="ad-empty"><Storefront size={36} aria-hidden="true"/>{Object.values(filters).some(Boolean)?'اعلانی با این مشخصات پیدا نشد.':mine?'هنوز اعلان ثبت نکرده‌اید.':'هنوز اعلانی منتشر نشده است.'}</p>}

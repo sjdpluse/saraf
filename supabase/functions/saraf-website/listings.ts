@@ -2,8 +2,8 @@ import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
 
 import {galleryWrite} from './gallery.ts';
 
-const summary = 'id,seq,title,category,city,price,created_at,has_photo,gallery';
-const detail = summary + ',description,contact,revision';
+const summary = 'id,seq,title,category,city,price,created_at,has_photo,gallery,excerpt,currency,negotiable,likes:pakat_like_counts(total,version)';
+const detail = summary + ',description,contact,whatsapp,telegram,latitude,longitude,revision';
 const categories = new Set(['goods','vehicles','property','jobs','services','other']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const pageSize = 24;
@@ -48,6 +48,16 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
     if(raw.length>23000) return invalid();
     try {body=JSON.parse(raw)} catch {return invalid()}
     if(!body || typeof body!=='object') return invalid();
+    if(body.action==='liked'){
+      if(!Array.isArray(body.ids)||body.ids.length>100||!body.ids.every((id:unknown)=>typeof id==='string'&&uuid.test(id)))return invalid();
+      const result=await db.from('pakat_listing_likes').select('listing_id').eq('viewer_id',owner).in('listing_id',body.ids);
+      return result.error?unavailable():reply(result.data.map(row=>row.listing_id));
+    }
+    if(body.action==='like'){
+      if(!uuid.test(body.id)||typeof body.liked!=='boolean')return invalid();
+      const result=await db.rpc('pakat_set_listing_like',{ad:body.id,viewer:owner,liked:body.liked});
+      return result.error?unavailable():result.data?reply(result.data):missing();
+    }
     if(body.action==='owned'){
       if(!uuid.test(body.id)) return invalid();
       const {data,error}=await table().select(detail).eq('id',body.id).eq('owner_id',owner).maybeSingle();
