@@ -31,7 +31,7 @@ export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:
    if(b.action==='market-staff')return reply({staff:!!staff.data});
    if(!staff.data)return reply({error:'FORBIDDEN'},403);
    if(b.action==='market-review'){
-     if(!uuid.test(b.id)||!['report','promotion','listing'].includes(b.queue)||!['hide','dismiss','approve','reject','restore'].includes(b.decision))return invalid();
+     if(typeof b.id!=='string'||!uuid.test(b.id)||!['report','promotion','listing'].includes(b.queue)||!['hide','dismiss','approve','reject','restore'].includes(b.decision))return invalid();
      const r=await db.rpc('pakat_review_market',{actor:owner,item:b.id,queue:b.queue,decision:b.decision});
      return r.error?unavailable():r.data?reply({ok:true}):reply({error:'STALE'},409);
    }
@@ -41,7 +41,7 @@ export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:
      ads().select('id,title,hidden_at').not('hidden_at','is',null).order('hidden_at',{ascending:false}).limit(100)]);
    return reports.error||promotions.error||hidden.error?unavailable():reply({reports:reports.data,promotions:promotions.data,hidden:hidden.data});
  }
- if(!uuid.test(b.id))return invalid();
+ if(typeof b.id!=='string'||!uuid.test(b.id))return invalid();
  const ad=await ads().select('id,owner_id,hidden_at').eq('id',b.id).maybeSingle();
  if(ad.error)return unavailable();if(!ad.data||ad.data.hidden_at)return missing();
  if(b.action==='report'){

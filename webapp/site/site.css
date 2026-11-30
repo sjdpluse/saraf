@@ -131,3 +131,5 @@ body {margin:0}
 @media(max-width:320px){.ad-grid{grid-template-columns:1fr}}
 
 .pk-market-tools{display:grid;gap:10px;margin-block:12px;padding:12px;border:1px solid var(--pk-line);border-radius:8px}.pk-market-tools button,.pk-market-tools a{min-height:40px}.pk-featured{font-weight:700;color:var(--pk-navy);font-size:.8rem}.pk-promo{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.pk-promo button{border:1px solid var(--pk-line);background:var(--pk-surface);border-radius:6px;padding:5px 10px}.pk-promo p{width:100%;margin:0;font-size:.8rem}.pk-shop-profile{padding-block:24px}.pk-market-tools textarea{width:100%}
+
+.ad-filters.pk-advanced-filters{grid-template-columns:repeat(4,minmax(0,1fr))}.pk-advanced-filters>label:first-child{grid-column:span 2}@media(max-width:740px){.ad-filters.pk-advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.pk-advanced-filters>label:first-child{grid-column:1/-1}}

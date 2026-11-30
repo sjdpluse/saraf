@@ -1,8 +1,9 @@
 -- Website marketplace only; existing finance, gallery and auth are preserved.
 alter table public.karaex_listings add column hidden_at timestamptz, add column featured_until timestamptz,
   add column boosted_at timestamptz;
-create index pakat_price_sort on public.karaex_listings(currency,price,seq) where hidden_at is null and price is not null;
-create index pakat_recent_sort on public.karaex_listings((coalesce(boosted_at,created_at)),seq) where hidden_at is null;
+create index pakat_price_sort on public.karaex_listings(currency,price asc,seq desc) where hidden_at is null and price is not null;
+create index pakat_price_high_sort on public.karaex_listings(currency,price desc,seq desc) where hidden_at is null and price is not null;
+create index pakat_visible_recent on public.karaex_listings(seq desc) where hidden_at is null;
 create table public.pakat_shops(
  owner_id bigint primary key, slug text not null unique check(slug ~ '^[a-z0-9][a-z0-9-]{2,39}$'),
  name text not null check(char_length(name) between 2 and 80),

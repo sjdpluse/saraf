@@ -27,11 +27,12 @@ export default function AdMarket({mine,viewer,category='',shop=''}){
     setBusy(true);setError('');
     request({...filters,...shop&&{shop},...before&&{before}},mine?{action:'mine'}:null,controller.signal).then(result=>{
       if(controller.signal.aborted)return;
-      setRows(previous=>before?[...previous,...result.items]:result.items);setNext(result.next);
+      setRows(previous=>before?[...previous,...result.items.filter(row=>!previous.some(old=>old.id===row.id))]:result.items);setNext(result.next);
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});
     return ()=>controller.abort();
   },[mine,shop,filters,before,retry]);
   function applyFilters(values){
+    if([values.min,values.max].some(v=>v&&!/^[0-9]{1,12}$/.test(v))){setError('قیمت را به عدد صحیح وارد کنید.');return}
     if((values.min||values.max||values.sort!=='latest')&&!values.currency){setError('برای مقایسه قیمت، واحد پول را انتخاب کنید.');return}
     if(values.min&&values.max&&Number(values.min)>Number(values.max)){setError('کمترین قیمت نباید از بیشترین قیمت بزرگ‌تر باشد.');return}
     setBefore('');setNext(null);setRows([]);setBusy(true);setDraft(values);setFilters({...values});
@@ -44,7 +45,7 @@ export default function AdMarket({mine,viewer,category='',shop=''}){
         <a className="ad-cta" href="/ad-new"><Plus size={17}/>ثبت اعلان</a></div>
     </div>
     {mine&&<p><a href="/my-shop">مدیریت فروشگاه من</a></p>}
-    <form className="ad-filters" onSubmit={search}>
+    <form className="ad-filters pk-advanced-filters" onSubmit={search}>
       <label className="sw-field">جست‌وجو<input type="search" placeholder="دنبال چه می‌گردید؟" maxLength={100} value={draft.q} onChange={e=>setDraft({...draft,q:latinDigits(e.target.value)})}/></label>
       <label className="sw-field">شهر یا ولایت<input placeholder="همهٔ شهرها" maxLength={60} value={draft.city} onChange={e=>setDraft({...draft,city:latinDigits(e.target.value)})}/></label>
       <label className="sw-field">واحد پول<select value={draft.currency} onChange={e=>setDraft({...draft,currency:e.target.value})}><option value="">همه</option><option value="AFN">افغانی</option><option value="USD">دالر</option></select></label>
