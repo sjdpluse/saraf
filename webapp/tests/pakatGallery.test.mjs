@@ -134,3 +134,16 @@ test('hidden or uncommitted images are not retrieved from R2 on cache miss',asyn
   const previous=globalThis.caches;globalThis.caches={default:{match:async()=>null}};
   try{t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));const r=await serveImage({request:new Request(origin+'/media/'+listing+'/'+photo+'/display.webp'),env:{PAKAT_IMAGES:{get:async()=>{throw Error('hidden image was fetched')}}},waitUntil:()=>{}});assert.equal(r.status,404)}finally{globalThis.caches=previous}
 });
+
+test('visibility lookup uses Worker-supported manual redirects, rejects redirects without reading R2',async(t)=>{
+  const previous=globalThis.caches;globalThis.caches={default:{match:async()=>null}};
+  try{
+    const mock=t.mock.method(globalThis,'fetch',async(url,options)=>{
+      assert.equal(options.redirect,'manual');assert.equal(options.method,'GET');
+      assert.equal(new URL(url).searchParams.get('photo'),photo);
+      return Response.redirect('https://example.invalid/',307)
+    });
+    const r=await serveImage({request:new Request(origin+'/media/'+listing+'/'+photo+'/thumb.webp'),env:{PAKAT_IMAGES:{get:async()=>{throw Error('unexpected read')}}},waitUntil:()=>{}});
+    assert.equal(r.status,503);assert.equal(mock.mock.callCount(),1);
+  }finally{globalThis.caches=previous}
+});
