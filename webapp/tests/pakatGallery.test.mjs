@@ -98,7 +98,7 @@ test('another owner or a stale revision cannot start a write',async()=>{
   assert.equal((await galleryWrite(db,42,req,env.PAKAT_MEDIA_GATE,{})).status,409);
 });
 test('published WebP uses edge caching and GET reuses the cached object',async(t)=>{
-  const gate=t.mock.method(globalThis,'fetch',async()=>Response.json({visible:true}));
+  const gate=t.mock.method(globalThis,'fetch',async(url,options)=>{assert.equal(options.redirect,'manual');assert.ok(options.signal instanceof AbortSignal);return Response.json({visible:true})});
   const prior=globalThis.caches,items=new Map(),pending=[];
   globalThis.caches={default:{match:async k=>items.get(k.url)?.clone(),put:async(k,r)=>items.set(k.url,r)}};
   try {
@@ -134,3 +134,5 @@ test('hidden or uncommitted images are not retrieved from R2 on cache miss',asyn
   const previous=globalThis.caches;globalThis.caches={default:{match:async()=>null}};
   try{t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));const r=await serveImage({request:new Request(origin+'/media/'+listing+'/'+photo+'/display.webp'),env:{PAKAT_IMAGES:{get:async()=>{throw Error('hidden image was fetched')}}},waitUntil:()=>{}});assert.equal(r.status,404)}finally{globalThis.caches=previous}
 });
+
+test('media visibility redirect is never followed and R2 stays private',async(t)=>{const previous=globalThis.caches;globalThis.caches={default:{match:async()=>null}};try{t.mock.method(globalThis,'fetch',async(url,options)=>{assert.equal(options.redirect,'manual');return Response.redirect('https://example.invalid/',302)});const r=await serveImage({request:new Request(origin+'/media/'+listing+'/'+photo+'/display.webp'),env:{PAKAT_IMAGES:{get:async()=>{throw Error('unexpected read')}}},waitUntil:()=>{}});assert.equal(r.status,503)}finally{globalThis.caches=previous}});

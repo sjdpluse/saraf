@@ -12,11 +12,13 @@ export async function onRequest({request,env,waitUntil}) {
   if(hit)return request.method==='HEAD'?new Response(null,hit):hit;
   // Only published attachments are accessible; hidden or removed listings fail closed.
   const [listing,photo]=match[1].split('/');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
   try{
-    const gate=await fetch('https://cvernmhpnsgdtegvblyc.supabase.co/functions/v1/saraf-website/listings?'+new URLSearchParams({id:listing,view:'media-visible',photo}),{redirect:'error',signal:AbortSignal.timeout(5000)});
+    const gate=await fetch('https://cvernmhpnsgdtegvblyc.supabase.co/functions/v1/saraf-website/listings?'+new URLSearchParams({id:listing,view:'media-visible',photo}),{redirect:'manual',signal:controller.signal});
     if(gate.status===404)return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
     if(!gate.ok||!(await gate.json()).visible)return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});
-  }catch{return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}})}
+  }catch(error){console.warn('Pakat media visibility request failed',error?.name);return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}})}finally{clearTimeout(timer)}
   const object=request.method==='HEAD'?await env.PAKAT_IMAGES.head(match[1]):await env.PAKAT_IMAGES.get(match[1]);
   if(!object)return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
   const response=new Response(object.body||null,{headers:{'Content-Type':'image/webp','Content-Length':String(object.size),
