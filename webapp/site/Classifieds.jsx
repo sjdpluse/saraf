@@ -12,6 +12,7 @@ import './media/gallery.css';
 import Skeleton from './Skeleton';
 import {navigate} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
+import {ReportForm} from './MarketExtras';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
 function MapSection({point,onChange}){
   const [open,setOpen]=useState(false);
@@ -35,6 +36,8 @@ function Detail({ad}){
         {ad.contact&&<a href={'tel:'+ad.contact}>تماس <bdi>{ad.contact}</bdi></a>}
         {ad.whatsapp&&<a href={'https://wa.me/'+ad.whatsapp.slice(1)} target="_blank" rel="noopener noreferrer">واتسپ <bdi>{ad.whatsapp}</bdi></a>}
         {ad.telegram&&<a href={'https://t.me/'+ad.telegram} target="_blank" rel="noopener noreferrer">تلگرام <bdi>@{ad.telegram}</bdi></a>}</div>
+      {ad.shop&&<p><a href={'/shops/'+ad.shop.slug}>فروشگاه {ad.shop.name}</a></p>}
+      <ReportForm id={ad.id}/>
       {ad.latitude!=null&&<MapSection point={{latitude:ad.latitude,longitude:ad.longitude}}/>}
     </article></main>;
 }

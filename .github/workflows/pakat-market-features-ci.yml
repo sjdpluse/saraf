@@ -1,0 +1,17 @@
+name: Pakat marketplace features
+on:
+  pull_request:
+    branches: [feat/public-saraf-website]
+  push:
+    branches: [feat/pakat-market-features]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix webapp
+      - run: node --test webapp/tests/pakatMarketFeatures.test.mjs webapp/tests/pakatRoutes.test.mjs webapp/tests/pakatGallery.test.mjs webapp/tests/pakatListingDetails.test.mjs webapp/tests/website.test.mjs webapp/tests/websiteSession.test.mjs
+      - run: npm --prefix webapp run build:website
