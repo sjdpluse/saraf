@@ -10,6 +10,8 @@ import PhotoPicker from './media/PhotoPicker';
 import {saveListing} from './media/save';
 import './media/gallery.css';
 import Skeleton from './Skeleton';
+import {navigate} from './routes.mjs';
+import {pageMeta} from './seo.mjs';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
 function MapSection({point,onChange}){
   const [open,setOpen]=useState(false);
@@ -23,7 +25,7 @@ function MapSection({point,onChange}){
 const emptyForm={title:'',description:'',city:'',category:'goods',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
 function CategoryOptions(){return Object.entries(categories).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
 function Detail({ad}){
-  return <main className="sw-wrap ad-page"><a href="#ads" className="ad-back">بازگشت به بازار اعلانات</a>
+  return <main className="sw-wrap ad-page"><a href="/ads" className="ad-back">بازگشت به بازار اعلانات</a>
     <article className="ad-detail">
       <Gallery ad={ad}/>
       <small>{categories[ad.category]?.[0]}</small><h1>{ad.title}</h1>
@@ -75,11 +77,11 @@ function Editor({ad}){
       const signature=JSON.stringify([meta,selected.map(x=>x.key)]);
       if(last.current?.signature!==signature)last.current={signature,mutation:crypto.randomUUID()};
       await saveListing({...meta,mutation:last.current.mutation},selected,challenge);
-      window.location.hash=action==='remove'?'my-ads':'ad/'+id;
+      navigate(action==='remove'?'my-ads':'ad/'+id);
     }catch(e){setError(e instanceof TypeError?'اتصال قطع شد. عکس‌ها در این فرم باقی مانده‌اند.':e.message)}
     finally{setBusy('');setChallenge('');setCycle(n=>n+1)}
   }
-  return <main className="sw-wrap ad-page pk-editor-page"><a className="ad-back" href={ad?'#my-ads':'#ads'}>{ad?'اعلانات من':'بازگشت به بازار اعلانات'}</a>
+  return <main className="sw-wrap ad-page pk-editor-page"><a className="ad-back" href={ad?'/my-ads':'/ads'}>{ad?'اعلانات من':'بازگشت به بازار اعلانات'}</a>
     <h1>{ad?'ویرایش اعلان':'ثبت اعلان'}</h1>
     <form className="ad-editor pk-editor" onSubmit={e=>{e.preventDefault();save(ad?'edit':'create')}}>
       <fieldset disabled={!!busy}><div className="pk-editor-grid"><div className="pk-form-info">
@@ -115,7 +117,7 @@ function Editor({ad}){
 export default function Classifieds({page}){
   const [ad,setAd]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   const [view,id]=page.split('/');
-  useEffect(()=>{if(view==='ad'&&ad)document.title=ad.title+' | پاکت'},[view,ad]);
+  useEffect(()=>{if(view==='ad'&&ad){const m=pageMeta(page,ad);document.title=m.title;for(const [selector,value] of [['meta[property="og:title"]',m.title],['meta[property="og:description"]',m.description],['meta[name=description]',m.description],['meta[property="og:image"]',m.image]])document.querySelector(selector)?.setAttribute('content',value)}},[view,ad]);
   useEffect(()=>{
     if(!id)return;
     const controller=new AbortController();
@@ -127,6 +129,6 @@ export default function Classifieds({page}){
   },[id,view,retry]);
   if(page==='ad-new')return <Editor/>;
   if(!ad&&!error)return <Skeleton label="در حال دریافت اعلان…"/>;
-  if(!ad)return <main className="sw-wrap ad-page"><a href="#ads">بازار اعلانات</a><p role="status">{error||'در حال دریافت اعلان…'}</p>{error&&<button onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}</main>;
+  if(!ad)return <main className="sw-wrap ad-page"><a href="/ads">بازار اعلانات</a><p role="status">{error||'در حال دریافت اعلان…'}</p>{error&&<button onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}</main>;
   return view==='ad-edit'?<Editor ad={ad}/>:<Detail ad={ad}/>;
 }

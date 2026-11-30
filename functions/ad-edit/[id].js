@@ -1,0 +1,1 @@
+export async function onRequestGet({request,env}){const r=await env.ASSETS.fetch(new URL('/',request.url));const headers=new Headers(r.headers);headers.set('X-Robots-Tag','noindex, nofollow');headers.set('Cache-Control','no-store');return new Response(r.body,{status:r.status,headers})}

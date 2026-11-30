@@ -1,11 +1,16 @@
 import {defineConfig} from 'vite';
-import {copyFileSync} from 'node:fs';
+import {copyFileSync,readFileSync,writeFileSync} from 'node:fs';
+import {publicTitles,privatePages,pageHref,canonicalOrigin} from './site/routes.mjs';
+import {staticHtml,sitemapXml} from './site/seo.mjs';
 import react from '@vitejs/plugin-react';
 import {fileURLToPath} from 'node:url';
 const path = value => fileURLToPath(new URL(value,import.meta.url));
 export default defineConfig({
   root:path('./site'),envDir:path('./'),publicDir:path('../assets'),
-  plugins:[react(),{name:'pages-routes',writeBundle(){copyFileSync(path('./site/_routes.json'),path('../website-dist/_routes.json'))}}],
+  plugins:[react(),{name:'pages-routes',writeBundle(){const out=path('../website-dist/');const html=readFileSync(out+'index.html','utf8');
+    copyFileSync(path('./site/_routes.json'),out+'_routes.json');
+    for(const page of [...Object.keys(publicTitles),...privatePages])writeFileSync(out+pageHref(page)+'.html',staticHtml(html,page));
+    writeFileSync(out+'sitemap.xml',sitemapXml());writeFileSync(out+'robots.txt','User-agent: *\nAllow: /\nSitemap: '+canonicalOrigin+'/sitemap.xml\n')}}],
   define:{__SARAF_NATIVE__:'true',__SARAF_WEBSITE__:'true'},
   build:{assetsInlineLimit:0,outDir:path('../website-dist'),emptyOutDir:true},
 });

@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {request} from './listings';
+import {navigate} from './routes.mjs';
 
 export default function useListingLikes(rows,viewer){
   const idsKey=rows.map(row=>row.id).join(',');
@@ -44,7 +45,7 @@ export default function useListingLikes(rows,viewer){
     return ()=>{controller.abort();document.removeEventListener('visibilitychange',visible)};
   },[idsKey,viewer]);
   async function toggle(id){
-    if(!viewer){window.location.hash='login';return}
+    if(!viewer){navigate('login');return}
     if(writes.current.get(id)?.busy)return;
     writes.current.set(id,{busy:true});setPending(map=>({...map,[id]:true}));setError('');
     try{

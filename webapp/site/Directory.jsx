@@ -1,4 +1,5 @@
 import './directory.css';
+import {plainClick} from './routes.mjs';
 import {useState} from 'react';
 import {ArrowsLeftRight,ChartLine,ClipboardText,Coins,CurrencyCircleDollar,MagnifyingGlass,Scales,TrendUp,TrendDown,ChatCircleDots,Wallet} from './icons';
 import {services,searchServices} from './serviceDirectory.mjs';
@@ -19,7 +20,7 @@ export default function Directory({startTransaction}){
         aria-pressed={category===value} onClick={()=>setCategory(value)}>{value||'همهٔ خدمات'}</button>)}</nav>
       <div className="sw-directory-results">{results.map(({page,title,category:group})=>{
         const Icon=icons[page];
-        return <a href={'#'+page} key={page} onClick={()=>{if(page==='buy'||page==='sell')startTransaction(page)}}>
+        return <a href={'/'+page} key={page} onClick={e=>{if(plainClick(e)&&(page==='buy'||page==='sell')){e.preventDefault();startTransaction(page)}}}>
           <Icon aria-hidden="true" size={24}/><span><small>{group}</small><strong>{title}</strong></span>
         </a>;
       })}{!results.length&&<p role="status">خدمتی با این عبارت پیدا نشد. <button className="sw-text-button" onClick={()=>{setCategory('');setQuery('')}}>نمایش همهٔ خدمات</button></p>}</div>
