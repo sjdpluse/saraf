@@ -62,8 +62,22 @@ test('thumb and display go to R2 while only ordered identifiers go to PostgreSQL
 });
 test('failed object upload leaves listing data untouched',async(t)=>{
   const sim=simulate(t,{breakUpload:true});
-  await assert.rejects(sim.run());assert.equal(sim.writes.some(x=>x.action==='commit'),false);
+  const response=await sim.run();
+  assert.equal(response.status,503);assert.deepEqual(await response.json(),{error:'STORAGE'});
+  assert.equal(sim.writes.some(x=>x.action==='commit'),false);
   await Promise.all(sim.background);
+});
+test('verified submissions use the supported redirect mode and stop on a gateway redirect',async(t)=>{
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    calls.push(url);
+    if(calls.length===1)return Response.json({success:true,hostname:'pakataf.pages.dev',action:'listing_save'});
+    assert.equal(options.redirect,'manual');
+    return Response.redirect('https://example.org/',307);
+  });
+  const response=await onRequestPost({request:submit([]),env});
+  assert.equal(response.status,502);assert.deepEqual(await response.json(),{error:'LISTING_SERVICE'});
+  assert.equal(calls.length,2);assert.equal(new URL(calls[1]).hostname,'cvernmhpnsgdtegvblyc.supabase.co');
 });
 test('a retry after a lost success response does not duplicate the gallery',async(t)=>{
   const sim=simulate(t,{alreadyDone:true});assert.equal((await sim.run()).status,200);

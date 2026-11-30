@@ -54,6 +54,17 @@ async function collect(bucket,api){
   await api({action:'collected',ids:rows.map(x=>x.id)});
 }
 
+// Never forward the session or gate header to a redirect destination.
+async function listingRequest(auth,gate,body){
+  try{
+    const response=await fetch(endpoint,{method:'POST',redirect:'manual',
+      headers:{Authorization:auth,'X-Pakat-Gate':gate,'Content-Type':'application/json'},
+      body:JSON.stringify(body)});
+    if(response.status>=300&&response.status<400)return failure('LISTING_SERVICE',502);
+    return response;
+  }catch{return failure('LISTING_SERVICE',502)}
+}
+
 export async function onRequestPost({request,env,waitUntil}){
   const origin=new URL(request.url).origin,auth=request.headers.get('Authorization')||'';
   if(request.headers.get('Origin')!==origin)return failure('ORIGIN',403);
@@ -71,12 +82,15 @@ export async function onRequestPost({request,env,waitUntil}){
   if(newKeys.length&&!env.PAKAT_IMAGES)return failure('STORAGE',503);
   const token=form.get('challenge');
   if(typeof token!=='string'||!token||token.length>2048)return failure('CHALLENGE',403);
-  const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',
-    body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token,remoteip:request.headers.get('CF-Connecting-IP')||''})});
-  const verified=await verify.json();
+  let verified;
+  try{
+    const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',
+      body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token,remoteip:request.headers.get('CF-Connecting-IP')||''})});
+    if(!verify.ok)return failure('VERIFY_SERVICE',503);
+    verified=await verify.json();
+  }catch{return failure('VERIFY_SERVICE',503)}
   if(!verified.success||verified.action!=='listing_save'||verified.hostname!==new URL(origin).hostname)return failure('CHALLENGE',403);
-  const api=body=>fetch(endpoint,{method:'POST',headers:{Authorization:auth,'X-Pakat-Gate':env.PAKAT_MEDIA_GATE,'Content-Type':'application/json'},
-    body:JSON.stringify(body),redirect:'error'});
+  const api=body=>listingRequest(auth,env.PAKAT_MEDIA_GATE,body);
   const files=[];
   try{
     for(const k of newKeys)files.push({
@@ -92,10 +106,12 @@ export async function onRequestPost({request,env,waitUntil}){
   if(reservation.done)return Response.json({id});
   if(order.some(k=>!newKeys.includes(k)&&!reservation.existing.includes(k)))return failure('STALE',409);
   try{
-    for(let i=0;i<files.length;i++){
-      const prefix=id+'/'+reservation.ids[i]+'/';
-      await Promise.all(['display','thumb'].map(v=>env.PAKAT_IMAGES.put(prefix+v+'.webp',files[i][v],{httpMetadata:{contentType:'image/webp'}})));
-    }
+    try{
+      for(let i=0;i<files.length;i++){
+        const prefix=id+'/'+reservation.ids[i]+'/';
+        await Promise.all(['display','thumb'].map(v=>env.PAKAT_IMAGES.put(prefix+v+'.webp',files[i][v],{httpMetadata:{contentType:'image/webp'}})));
+      }
+    }catch{return failure('STORAGE',503)}
     const gallery=order.map(k=>newKeys.includes(k)?reservation.ids[newKeys.indexOf(k)]:k);
     return await api({...info,title,city,price,description,category,contact,gallery,action:'commit'});
   }finally{
