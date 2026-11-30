@@ -26,6 +26,11 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
     const id = params.get('id')!;
     if(!uuid.test(id)) return missing();
     const view=params.get('view');
+    if(view==='media-visible'){
+      const photo=params.get('photo')||'';if(!uuid.test(photo))return missing();
+      const r=await table().select('id').eq('id',id).is('hidden_at',null).contains('gallery',[photo]).maybeSingle();
+      return r.error?unavailable():r.data?reply({visible:true}):missing();
+    }
     if(view!=='photo' && view!=='thumbnail'){
       const {data,error}=await table().select(detail+',owner_id').eq('id',id).is('hidden_at',null).maybeSingle();
       if(error)return unavailable();if(!data)return missing();

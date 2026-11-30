@@ -97,7 +97,8 @@ test('another owner or a stale revision cannot start a write',async()=>{
   assert.equal((await galleryWrite(db,100,req,env.PAKAT_MEDIA_GATE,{})).status,404);
   assert.equal((await galleryWrite(db,42,req,env.PAKAT_MEDIA_GATE,{})).status,409);
 });
-test('published WebP uses edge caching and GET reuses the cached object',async()=>{
+test('published WebP uses edge caching and GET reuses the cached object',async(t)=>{
+  const gate=t.mock.method(globalThis,'fetch',async()=>Response.json({visible:true}));
   const prior=globalThis.caches,items=new Map(),pending=[];
   globalThis.caches={default:{match:async k=>items.get(k.url)?.clone(),put:async(k,r)=>items.set(k.url,r)}};
   try {
@@ -109,7 +110,7 @@ test('published WebP uses edge caching and GET reuses the cached object',async()
       assert.equal(result.status,200);assert.equal(result.headers.get('Content-Type'),'image/webp');
       assert.match(result.headers.get('Cache-Control'),/s-maxage/);await Promise.all(pending);
     }
-    assert.equal(reads,1);
+    assert.equal(reads,1);assert.equal(gate.mock.callCount(),1);
   }finally{globalThis.caches=prior}
 });
 test('all eight pairs are uploaded and committed in the selected order',async(t)=>{
@@ -127,4 +128,9 @@ test('all eight pairs are uploaded and committed in the selected order',async(t)
     waitUntil:p=>pending.push(p)});
   await Promise.all(pending);
   assert.equal(response.status,200);assert.equal(stored.size,16);assert.deepEqual(gallery,ids);
+});
+
+test('hidden or uncommitted images are not retrieved from R2 on cache miss',async(t)=>{
+  const previous=globalThis.caches;globalThis.caches={default:{match:async()=>null}};
+  try{t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));const r=await serveImage({request:new Request(origin+'/media/'+listing+'/'+photo+'/display.webp'),env:{PAKAT_IMAGES:{get:async()=>{throw Error('hidden image was fetched')}}},waitUntil:()=>{}});assert.equal(r.status,404)}finally{globalThis.caches=previous}
 });
