@@ -10,3 +10,26 @@ const result=await get(gateway+'listings');assert.equal(result.status,200);const
 await check('existing public listing and every R2 image variant',async()=>{const ad=rows.find(x=>x.gallery?.some(k=>k!=='legacy'));assert.ok(ad,'no R2 listing found');const r=await get(gateway+'listings?id='+ad.id);assert.equal(r.status,200);const detail=await r.json();assert.equal(detail.id,ad.id);for(const key of detail.gallery.filter(k=>k!=='legacy'))for(const variant of ['thumb','display']){const url=site+'/media/'+ad.id+'/'+key+'/'+variant+'.webp';const image=await get(url);assert.equal(image.status,200);assert.match(image.headers.get('content-type'),/^image\/webp/);const bytes=Buffer.from(await image.arrayBuffer());assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<=(variant==='thumb'?45000:500000));const head=await get(url,{method:'HEAD'});assert.equal(head.status,200);assert.equal(Number(head.headers.get('content-length')),bytes.length);console.log(variant+' bytes='+bytes.length)}const page=await get(site+'/ads/'+ad.id);assert.equal(page.status,200);assert.match(await page.text(),/og:title/)});
 await check('production upload rejects missing authentication, cross-origin and invalid Turnstile',async()=>{const id=crypto.randomUUID();function form(token){const f=new FormData();f.set('listing',JSON.stringify({id,mutation:crypto.randomUUID(),operation:'create',revision:0,order:[]}));if(token)f.set('challenge',token);return f}for(const [headers,token,status,code] of [[{Origin:site},null,401,'AUTH'],[{Origin:'https://example.invalid',Authorization:'Bearer fixture'},null,403,'ORIGIN'],[{Origin:site,Authorization:'Bearer fixture'},null,403,'CHALLENGE'],[{Origin:site,Authorization:'Bearer fixture'},'invalid-qa-token',403,'CHALLENGE']]){const r=await get(site+'/api/gallery-save',{method:'POST',headers,body:form(token)});assert.equal(r.status,status);assert.equal((await r.json()).error,code)}const r=await get(gateway+'listings?id='+id);assert.equal(r.status,404)});
 await check('public write API rejects unsigned requests',async()=>{const r=await get(gateway+'listings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'mine'})});assert.equal(r.status,401)});
+
+await check('live marketplace currency filters and keyset price order',async()=>{
+ for(const currency of ['AFN','USD'])for(const sort of ['price-low','price-high']){
+  const r=await get(gateway+'listings?'+new URLSearchParams({currency,sort,min:'0',max:'999999999999'}));
+  assert.equal(r.status,200);const {items}=await r.json();
+  assert.ok(items.every(x=>x.currency===currency&&x.price!=null));
+  for(let i=1;i<items.length;i++)assert.ok(sort==='price-low'?items[i].price>=items[i-1].price:items[i].price<=items[i-1].price);
+ }
+ for(const query of ['sort=price-low','currency=AFN&min=100&max=10','currency=AFN&sort=price-high&before=bad']){
+   assert.equal((await get(gateway+'listings?'+query)).status,400)
+ }
+});
+await check('marketplace writes require authentication and missing shop is not exposed',async()=>{
+ for(const action of ['report','promote','shop-save','market-queue','market-review']){
+  const r=await get(gateway+'listings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});assert.equal(r.status,401)
+ }
+ assert.equal((await get(gateway+'listings?shopProfile=qa-nonexistent-'+crypto.randomUUID().slice(0,8))).status,404)
+});
+await check('live gallery membership validation',async()=>{
+ const ad=rows.find(x=>x.gallery?.some(k=>k!=='legacy'));assert.ok(ad);
+ for(const photo of ad.gallery.filter(k=>k!=='legacy'))assert.equal((await get(gateway+'listings?'+new URLSearchParams({id:ad.id,view:'media-visible',photo}))).status,200);
+ assert.equal((await get(gateway+'listings?'+new URLSearchParams({id:ad.id,view:'media-visible',photo:crypto.randomUUID()}))).status,404)
+});
