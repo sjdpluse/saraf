@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {imagePart,onRequestPost} from '../../functions/api/gallery-save.js';
+import {galleryWrite} from '../../supabase/functions/saraf-website/gallery.ts';
+import {onRequest as serveImage} from '../../functions/media/[[path]].js';
+
+const listing='660104c4-9dfa-4897-bc22-2176aabfecac';
+const photo='4da678bd-7688-41bb-bbf9-6a76369029e3';
+const mutation='d31f9fe4-2a5b-43a3-97f8-c25aa561bf0d';
+const origin='https://pakataf.pages.dev';
+const env={TURNSTILE_SECRET:'local',PAKAT_MEDIA_GATE:'0'.repeat(64)};
+const full=Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA','base64');
+const file=(bytes=full)=>new File([bytes],'photo.webp',{type:'image/webp'});
+function submit(order,options={}){
+  const form=new FormData();
+  form.set('listing',JSON.stringify({id:listing,mutation,operation:'create',revision:0,order}));
+  form.set('challenge','local-test-token');
+  for(const key of order.filter(x=>x.startsWith('new-'))){
+    form.set(key+'-display',file());form.set(key+'-thumb',file());
+  }
+  return new Request(origin+'/api/gallery-save',{method:'POST',headers:{Origin:origin,Authorization:'Bearer fixture',...options},body:form});
+}
+
+test('WebP signature, RIFF bounds and dimensions are checked',async()=>{
+  await imagePart(file(),45000,320);
+  const oversized=Buffer.from(full);oversized.writeUInt16LE(641,26);
+  for(const bytes of [oversized,Buffer.from('not an image'),full.subarray(0,30)])await assert.rejects(imagePart(file(bytes),45000,320));
+});
+test('ninth image, duplicates, cross-origin requests and missing R2 fail before network access',async()=>{
+  for(const [request,status] of [[submit(Array.from({length:9},(_,i)=>'new-'+i)),400],
+    [submit(['new-0','new-0']),400],[submit(['new-0']),503],[submit([],{Origin:'https://example.org'}),403]]){
+    assert.equal((await onRequestPost({request,env})).status,status);
+  }
+});
+test('rejected Turnstile cannot reserve images or write objects',async(t)=>{
+  const mock=t.mock.method(globalThis,'fetch',async()=>Response.json({success:false}));
+  const res=await onRequestPost({env,request:submit([])});
+  assert.equal(res.status,403);assert.equal(mock.mock.callCount(),1);
+});
+function simulate(t,{breakUpload=false,alreadyDone=false,expired=false}={}){
+  const puts=[],writes=[],background=[];
+  const readback={};
+  t.mock.method(globalThis,'fetch',async(input,opts)=>{
+    if(String(input).includes('siteverify'))return Response.json({success:true,hostname:expired?'example.org':'pakataf.pages.dev',action:'listing_save'});
+    const body=JSON.parse(opts.body);writes.push(body);
+    if(body.action==='prepare')return Response.json(alreadyDone?{done:true}:{ids:[photo],existing:['legacy']});
+    if(body.action==='garbage')return Response.json([]);
+    if(body.action==='commit'){readback.gallery=body.gallery;return Response.json({id:listing})}
+    throw Error();
+  });
+  const bucket={put:async(key,bytes)=>{puts.push(key);if(breakUpload)throw Error('disconnected');assert.ok(bytes.byteLength)}};
+  return {puts,writes,readback,background,run:()=>onRequestPost({request:submit(['new-0','legacy']),env:{...env,PAKAT_IMAGES:bucket},
+    waitUntil:p=>background.push(p)})};
+}
+test('thumb and display go to R2 while only ordered identifiers go to PostgreSQL',async(t)=>{
+  const sim=simulate(t);
+  assert.equal((await sim.run()).status,200);
+  assert.deepEqual(sim.readback.gallery,[photo,'legacy']);
+  assert.equal(sim.puts.length,2);
+  assert.ok(sim.puts.includes(listing+'/'+photo+'/thumb.webp'));
+  await Promise.all(sim.background);
+});
+test('failed object upload leaves listing data untouched',async(t)=>{
+  const sim=simulate(t,{breakUpload:true});
+  await assert.rejects(sim.run());assert.equal(sim.writes.some(x=>x.action==='commit'),false);
+  await Promise.all(sim.background);
+});
+test('a retry after a lost success response does not duplicate the gallery',async(t)=>{
+  const sim=simulate(t,{alreadyDone:true});assert.equal((await sim.run()).status,200);
+  assert.equal(sim.puts.length,0);assert.equal(sim.writes.length,1);
+});
+test('Turnstile proof from another hostname is rejected',async(t)=>{
+  const sim=simulate(t,{expired:true});assert.equal((await sim.run()).status,403);assert.equal(sim.writes.length,0);
+});
+test('direct gateway writes are denied before database access',async()=>{
+  const result=await galleryWrite(null,7,{action:'commit'},'',{});assert.equal(result.status,403);
+});
+test('another owner or a stale revision cannot start a write',async()=>{
+  const data={owner_id:42,revision:2,gallery:['legacy']};
+  const db={from(table){return {select(){return this},eq(){return this},async maybeSingle(){
+    return {data:table==='pakat_media_gate'?{digest:'exists'}:data}}}}};
+  const req={action:'prepare',operation:'edit',id:listing,revision:1,count:0,mutation};
+  assert.equal((await galleryWrite(db,100,req,env.PAKAT_MEDIA_GATE,{})).status,404);
+  assert.equal((await galleryWrite(db,42,req,env.PAKAT_MEDIA_GATE,{})).status,409);
+});
+test('published WebP uses edge caching and GET reuses the cached object',async()=>{
+  const prior=globalThis.caches,items=new Map(),pending=[];
+  globalThis.caches={default:{match:async k=>items.get(k.url)?.clone(),put:async(k,r)=>items.set(k.url,r)}};
+  try {
+    let reads=0;
+    const r2={get:async()=>{reads++;return {size:full.length,body:full,httpEtag:'"sample"'}}};
+    const url=origin+'/media/'+listing+'/'+photo+'/display.webp';
+    for(let i=0;i<2;i++){
+      const result=await serveImage({request:new Request(url),env:{PAKAT_IMAGES:r2},waitUntil:p=>pending.push(p)});
+      assert.equal(result.status,200);assert.equal(result.headers.get('Content-Type'),'image/webp');
+      assert.match(result.headers.get('Cache-Control'),/s-maxage/);await Promise.all(pending);
+    }
+    assert.equal(reads,1);
+  }finally{globalThis.caches=prior}
+});
+test('all eight pairs are uploaded and committed in the selected order',async(t)=>{
+  const ids=Array.from({length:8},()=>crypto.randomUUID());
+  const order=['new-5','new-0','new-7','new-2','new-1','new-3','new-6','new-4'];
+  const stored=new Map(),pending=[];let gallery;
+  t.mock.method(globalThis,'fetch',async(input,opts)=>{
+    if(String(input).includes('siteverify'))return Response.json({success:true,hostname:'pakataf.pages.dev',action:'listing_save'});
+    const body=JSON.parse(opts.body);
+    if(body.action==='prepare'){assert.equal(body.count,8);return Response.json({ids,existing:[]})}
+    if(body.action==='garbage')return Response.json([]);
+    gallery=body.gallery;return Response.json({id:listing});
+  });
+  const response=await onRequestPost({request:submit(order),env:{...env,PAKAT_IMAGES:{put:async(k,v)=>stored.set(k,v)}},
+    waitUntil:p=>pending.push(p)});
+  await Promise.all(pending);
+  assert.equal(response.status,200);assert.equal(stored.size,16);assert.deepEqual(gallery,ids);
+});

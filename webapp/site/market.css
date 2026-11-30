@@ -4,7 +4,7 @@
 .sw-hero p,.sw-kicker,.sw-note,.sw-time {color:var(--pk-muted);font-size:.875rem}
 .sw-hero img {width:100%;height:auto;max-height:156px;object-fit:contain}
 .sw-hero-actions,.sw-board-title,.sw-refresh,.sw-toolbar,.sw-grid-fields,.sw-currency,.sw-search,.sw-time,.sw-tabs {display:flex;align-items:center;gap:10px}
-.sw-hero-actions {font-weight:700;font-size:.875rem}.sw-hero-actions a:hover {text-decoration:underline}
+.sw-hero-actions {font-weight:700;font-size:.875rem}.sw-hero-actions a:hover {color:var(--pk-action)}
 .sw-board {border:1px solid var(--pk-line);border-radius:12px;margin-block:22px;overflow:hidden}
 .sw-board-title,.sw-toolbar {justify-content:space-between}.sw-board-title {padding:16px 18px}
 .sw-board-title h2 {font-size:1.125rem;margin:0}

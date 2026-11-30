@@ -1,15 +1,12 @@
 import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
 
-const summary = 'id,seq,title,category,city,price,created_at,has_photo';
-const detail = summary + ',description,contact';
+import {galleryWrite} from './gallery.ts';
+
+const summary = 'id,seq,title,category,city,price,created_at,has_photo,gallery';
+const detail = summary + ',description,contact,revision';
 const categories = new Set(['goods','vehicles','property','jobs','services','other']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const pageSize = 24;
-
-function validJpeg(value:unknown, limit:number) {
-  if(typeof value!=='string' || value.length>limit || !/^\/9j\/[A-Za-z0-9+/]+=*$/u.test(value))return false;
-  try {return atob(value).endsWith('\xff\xd9')} catch {return false}
-}
 
 export async function handleListings(request:Request, db:SupabaseClient, headers:Record<string,string>, owner?:number) {
   const reply = (body:unknown,status=200) => Response.json(body,{status,headers});
@@ -46,9 +43,9 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   let body;
   if(request.method === 'POST'){
     if(!owner) return reply({error:'INVALID_SESSION'},401);
-    if(Number(request.headers.get('content-length'))>480000) return invalid();
+    if(Number(request.headers.get('content-length'))>24000) return invalid();
     const raw = await request.text();
-    if(raw.length>476000) return invalid();
+    if(raw.length>23000) return invalid();
     try {body=JSON.parse(raw)} catch {return invalid()}
     if(!body || typeof body!=='object') return invalid();
     if(body.action==='owned'){
@@ -56,37 +53,8 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
       const {data,error}=await table().select(detail).eq('id',body.id).eq('owner_id',owner).maybeSingle();
       return error?unavailable():data?reply(data):missing();
     }
-    if(body.action!=='mine'){
-      if(!uuid.test(body.id) || !['create','edit','remove'].includes(body.action)) return invalid();
-      if(body.action==='remove'){
-        const {data,error}=await table().delete().eq('owner_id',owner).eq('id',body.id).select('id').maybeSingle();
-        return error?unavailable():data?reply(data):missing();
-      }
-      const text = (k:string) => typeof body[k]==='string'?body[k].trim():'';
-      const fields:Record<string,unknown> = {title:text('title'),city:text('city'),description:text('description'),
-        contact:text('contact'),category:body.category,price:body.price};
-      if(!categories.has(body.category) || !/^\+?[0-9]{7,15}$/.test(text('contact')) ||
-         text('title').length<2 || text('title').length>100 || text('city').length<2 || text('city').length>60 ||
-         text('description').length<10 || text('description').length>3000 ||
-         !(body.price===null || Number.isSafeInteger(body.price)&&body.price>=0&&body.price<=999999999999)) return invalid();
-      if('photo' in body){
-        if(body.photo!==null && !validJpeg(body.photo,400000))return invalid();
-        if(body.thumbnail!=null && (!body.photo || !validJpeg(body.thumbnail,56000)))return invalid();
-        fields.photo=body.photo;
-        fields.thumbnail=body.thumbnail??null;
-      }
-      if(body.action==='edit'){
-        const {data,error}=await table().update(fields).eq('id',body.id).eq('owner_id',owner).select('id').maybeSingle();
-        return error?unavailable():data?reply(data):missing();
-      }
-      const result=await table().insert({...fields,id:body.id,owner_id:owner}).select('id').single();
-      if(!result.error) return reply(result.data,201);
-      if(result.error.code==='23505'){
-        const existing=await table().select('id').eq('id',body.id).eq('owner_id',owner).maybeSingle();
-        return existing.data?reply(existing.data):reply({error:'ID_CONFLICT'},409);
-      }
-      return unavailable();
-    }
+    if(body.action!=='mine')return galleryWrite(db,owner,body,request.headers.get('X-Pakat-Gate')||'',headers);
+
   }
   let query=table().select(summary).order('seq',{ascending:false}).limit(pageSize+1);
   if(body?.action==='mine') query=query.eq('owner_id',owner!);

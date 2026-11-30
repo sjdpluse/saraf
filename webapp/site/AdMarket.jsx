@@ -1,14 +1,16 @@
 import {useEffect,useState} from 'react';
 import {Tag,MapPin,Plus,MagnifyingGlass,Storefront,SquaresFour} from './icons';
-import {categories,priceLabel,photoUrl,request} from './listings';
+import {categories,priceLabel,request} from './listings';
 import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
 import {latinDigits} from '../src/lib/digits.mjs';
+import {galleryOf,mediaUrl} from './media/photos';
 import Skeleton from './Skeleton';
 
 const emptyFilters={q:'',city:'',category:''};
 function Photo({ad}){
   const Icon=categories[ad.category]?.[1]||Tag;
-  return ad.has_photo?<img className="ad-thumb" src={photoUrl(ad.id,'thumbnail')} alt="" width="96" height="96" loading="lazy" decoding="async"/>:
+  const cover=galleryOf(ad)[0];
+  return cover?<img className="ad-thumb" src={mediaUrl(ad.id,cover,'thumb')} alt="" width="96" height="96" loading="lazy" decoding="async"/>:
     <div className="ad-thumb ad-placeholder"><Icon size={36} aria-hidden="true"/></div>;
 }
 export default function AdMarket({mine}){
