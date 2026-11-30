@@ -3,13 +3,14 @@ export const publicTitles=Object.freeze({
   ads:'بازار اعلانات افغانستان',market:'بازار ارز',metals:'طلا و نقره',crypto:'نرخ رمزارزها',convert:'مبدل ارز',history:'مقایسه با گذشته',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',justmarkets:'JustMarkets','justmarkets-guide':'راهنمای JustMarkets','justmarkets-verification':'تأیید حساب JustMarkets','justmarkets-deposit':'واریز به JustMarkets',
   'category/goods':'لوازم و وسایل','category/vehicles':'وسایط نقلیه','category/property':'ملک و خانه','category/jobs':'کار و استخدام','category/services':'خدمات','category/other':'سایر اعلانات'
 });
-export const privatePages=new Set(['login','register','ad-new','my-ads','buy','sell','orders','kyc','reviews','notifications']);
+export const privatePages=new Set(['login','register','ad-new','my-ads','buy','sell','orders','kyc','reviews','notifications','my-shop','market-admin']);
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 export const adPath=new RegExp('^(ad|ad-edit)/'+uuid+'$','i');
 const detailPath=new RegExp('^/ads/('+uuid+')$','i');
 const categories=['goods','vehicles','property','jobs','services','other'];
 export const canonicalOrigin='https://pakataf.pages.dev';
-export function knownPage(page){return Object.hasOwn(publicTitles,page)||privatePages.has(page)||adPath.test(page)}
+export const shopPath=/^shops\/[a-z0-9][a-z0-9-]{2,39}$/;
+export function knownPage(page){return Object.hasOwn(publicTitles,page)||privatePages.has(page)||adPath.test(page)||shopPath.test(page)}
 export function pageHref(page){
   if(page==='home'||page==='menu')page='ads';
   if(!knownPage(page))return '/ads';

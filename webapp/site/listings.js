@@ -20,6 +20,8 @@ async function request(params,body,signal){
     throw Error('اتصال با بازار برقرار نشد. دوباره تلاش کنید.');
   });
   if(!response.ok){
+    if(response.status===403)throw Error('اجازهٔ انجام این کار را ندارید.');
+    if(response.status===409)throw Error('این درخواست قبلاً ثبت شده یا شناسه قبلاً استفاده شده است.');
     if(response.status===404)throw Error('اعلان پیدا نشد یا برداشته شده است.');
     if(response.status===401)throw Error('مدت ورود پایان یافت. دوباره وارد حساب شوید.');
     if(response.status===400)throw Error('معلومات اعلان را بررسی کنید.');

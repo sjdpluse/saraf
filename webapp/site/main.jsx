@@ -12,7 +12,7 @@ import {restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransp
 import {readWebsiteSession,maintainWebsiteSession,sessionKey} from '../src/lib/websiteSession.mjs';
 import {resumeOriginalOrderCards} from '../src/lib/originalAutoOrderCard';
 import './site.css';
-import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles} from './routes.mjs';
+import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles,shopPath} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
 
 const MarketBoard = lazy(()=>import('./MarketBoard'));
@@ -20,6 +20,7 @@ const Directory = lazy(()=>import('./Directory'));
 const AccountGate = lazy(()=>import('./AccountGate'));
 const TelegramApproval = lazy(()=>import('./TelegramApproval'));
 const Customer = lazy(()=>import('./Customer'));
+const ShopPages=lazy(()=>import('./MarketExtras').then(m=>({default:m.ShopPages})));
 const Classifieds = lazy(()=>import('./Classifieds'));
 function Website() {
   const [page,setPage]=useState(()=>readPage(window.location)),[data,setData]=useState(null),[busy,setBusy]=useState(false),[marketError,setMarketError]=useState('');
@@ -83,8 +84,8 @@ function Website() {
         <><a href="/login"><UserCircle/> ورود</a><a href="/register">ساخت حساب</a></>}</div>
     </div></header>
     <div className="pk-route"><RouteBoundary page={page}><Suspense fallback={<Skeleton/>}>
-    {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh,startTransaction}}/> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="/orders">سفارش‌های من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);navigate('ads')}} notice={loginError}/> :
-      (page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+(account?.user.id||'guest')} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}
+    {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh,startTransaction}}/> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="/orders">سفارش‌های من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register')navigate('ads')}} notice={loginError}/> :
+      (page==='my-shop'||page==='market-admin'||shopPath.test(page))?<ShopPages key={page} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+(account?.user.id||'guest')} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}
     </Suspense></RouteBoundary></div>
     <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="/ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="/terms">شرایط استفاده</a><a href="/about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>
   </div>;
