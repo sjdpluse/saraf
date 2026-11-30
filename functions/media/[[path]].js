@@ -12,8 +12,10 @@ export async function onRequest({request,env,waitUntil}) {
   if(hit)return request.method==='HEAD'?new Response(null,hit):hit;
   // Only published attachments are accessible; hidden or removed listings fail closed.
   const [listing,photo]=match[1].split('/');
+  // Workers with earlier compatibility dates support manual redirect handling.
+  // Reject all non-success responses without following redirects.
   try{
-    const gate=await fetch('https://cvernmhpnsgdtegvblyc.supabase.co/functions/v1/saraf-website/listings?'+new URLSearchParams({id:listing,view:'media-visible',photo}),{redirect:'error',signal:AbortSignal.timeout(5000)});
+    const gate=await fetch('https://cvernmhpnsgdtegvblyc.supabase.co/functions/v1/saraf-website/listings?'+new URLSearchParams({id:listing,view:'media-visible',photo}),{redirect:'manual',signal:AbortSignal.timeout(5000)});
     if(gate.status===404)return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
     if(!gate.ok||!(await gate.json()).visible)return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});
   }catch{return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}})}

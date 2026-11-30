@@ -98,7 +98,10 @@ test('another owner or a stale revision cannot start a write',async()=>{
   assert.equal((await galleryWrite(db,42,req,env.PAKAT_MEDIA_GATE,{})).status,409);
 });
 test('published WebP uses edge caching and GET reuses the cached object',async(t)=>{
-  const gate=t.mock.method(globalThis,'fetch',async()=>Response.json({visible:true}));
+  const gate=t.mock.method(globalThis,'fetch',async(_url,options)=>{
+    assert.equal(options.redirect,'manual');
+    return Response.json({visible:true});
+  });
   const prior=globalThis.caches,items=new Map(),pending=[];
   globalThis.caches={default:{match:async k=>items.get(k.url)?.clone(),put:async(k,r)=>items.set(k.url,r)}};
   try {
@@ -133,4 +136,17 @@ test('all eight pairs are uploaded and committed in the selected order',async(t)
 test('hidden or uncommitted images are not retrieved from R2 on cache miss',async(t)=>{
   const previous=globalThis.caches;globalThis.caches={default:{match:async()=>null}};
   try{t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));const r=await serveImage({request:new Request(origin+'/media/'+listing+'/'+photo+'/display.webp'),env:{PAKAT_IMAGES:{get:async()=>{throw Error('hidden image was fetched')}}},waitUntil:()=>{}});assert.equal(r.status,404)}finally{globalThis.caches=previous}
+});
+
+test('media gateway redirects fail closed without retrieving R2 objects',async(t)=>{
+  const previous=globalThis.caches;globalThis.caches={default:{match:async()=>null}};
+  try{
+    const gate=t.mock.method(globalThis,'fetch',async(_url,options)=>{
+      assert.equal(options.redirect,'manual');return Response.redirect('https://example.org/',307);
+    });
+    let reads=0;
+    const r=await serveImage({request:new Request(origin+'/media/'+listing+'/'+photo+'/display.webp'),env:{PAKAT_IMAGES:{get:async()=>{reads++;return null}}},waitUntil:()=>{}});
+    assert.equal(r.status,503);assert.equal(r.headers.get('Cache-Control'),'no-store');
+    assert.equal(reads,0);assert.equal(gate.mock.callCount(),1);
+  }finally{globalThis.caches=previous}
 });
