@@ -35,3 +35,9 @@
 .ad-detail .pk-map-section {margin-top:16px}
 @media(max-width:760px){.pk-editor-grid {grid-template-columns:minmax(0,1fr);gap:14px}.pk-publish{align-items:stretch;flex-direction:column}.pk-map {height:250px}}
 @media(max-width:460px){.pk-editor .ad-pair{grid-template-columns:minmax(0,1fr)}}
+
+.pk-location-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pk-location-heading small{font-size:.75rem}
+.pk-location-actions{margin-block:8px;justify-content:space-between}
+.pk-location-actions .pk-location-remove{border:0;background:transparent;color:var(--pk-muted)}
+.pk-map-box>small{display:block;margin-top:5px}

@@ -23,7 +23,7 @@ try {
   const decoded=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=decoded.width;c.height=decoded.height;const g=c.getContext('2d');g.drawImage(decoded,0,0);
   if(Math.max(c.width,c.height)!==IMAGE_LIMITS[variant].side)throw Error('unexpected size '+variant+' '+c.width);
   const inset=Math.min(c.width,c.height)*.035;
-  const pixels=g.getImageData(Math.floor(inset),Math.floor(inset),Math.ceil(c.width*.10),Math.ceil(c.height*.10)).data;
+  const pixels=g.getImageData(Math.floor(inset),Math.floor(inset),Math.ceil(c.width*.15),Math.ceil(c.height*.14)).data;
   let red=0,white=0;for(let i=0;i<pixels.length;i+=4){if(pixels[i]>155&&pixels[i]>pixels[i+1]*1.5&&pixels[i]>pixels[i+2]*1.5)red++;if(pixels[i]>230&&pixels[i+1]>230&&pixels[i+2]>230)white++}
   if(red<20||white>10)throw Error('logo color or transparent background incorrect '+variant+' '+red+' '+white);
   result[variant]={width:c.width,height:c.height,bytes:blob.size};decoded.close();

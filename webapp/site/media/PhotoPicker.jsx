@@ -44,8 +44,8 @@ export default function PhotoPicker({items,onChange,enabled,locked,onBusy,onErro
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M16 5h7m-3.5-3.5v7M3 17l5-5 4 4 3-3 6 6"/><circle cx="8" cy="8.5" r="1"/>
         </svg> انتخاب عکس‌ها</button>
-      <small>{enabled?'عکس‌ها را انتخاب کنید یا این‌جا بکشید. حداکثر 15 مگابایت برای هر عکس.':
-        enabled===false?'بارگذاری عکس فعلاً در دسترس نیست. ثبت اعلان بدون عکس فعال است.':'در حال بررسی دسترسی به بارگذاری…'}</small>
+      <small>{enabled?'حداکثر ۱۵ مگابایت برای هر عکس.':
+        enabled===false?'آپلود عکس فعلاً در دسترس نیست.':'در حال بررسی دسترسی به بارگذاری…'}</small>
     </div>}
     {progress&&<small role="status">{progress}</small>}
   </section>;

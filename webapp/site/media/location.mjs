@@ -7,8 +7,8 @@ export function normalizedPoint(latitude,longitude){
   return {latitude:+latitude.toFixed(6),longitude:+((((longitude+180)%360)+360)%360-180).toFixed(6)};
 }
 export function locationMessage(code){
-  return code===1?'اجازه دسترسی به موقعیت داده نشد. در تنظیمات مرورگر اجازه بدهید یا محل را دستی انتخاب کنید.':
-    'موقعیت پیدا نشد. GPS / Location موبایل را روشن کنید و دوباره تلاش کنید یا محل را دستی انتخاب کنید.';
+  return code===1?'اجازهٔ موقعیت را فعال کنید یا محل را روی نقشه بزنید.':
+    'GPS را روشن کنید یا محل را روی نقشه بزنید.';
 }
 // Ignore stale GPS callbacks after a manual pick, removal or unmount.
 export function createLocationRequest(geo){
