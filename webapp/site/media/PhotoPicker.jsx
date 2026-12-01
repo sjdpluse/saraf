@@ -29,7 +29,7 @@ export default function PhotoPicker({items,onChange,enabled,locked,onBusy,onErro
   }
   function move(i,by){const next=items.slice();[next[i],next[i+by]]=[next[i+by],next[i]];onChange(next)}
   return <section className="pk-picker" aria-label="عکس‌های اعلان">
-    <div className="pk-photo-heading"><h2>عکس‌های اعلان</h2><small>{items.length} از 8</small></div>
+    <div className="pk-photo-heading"><h2>عکس‌ها</h2><small>{items.length} از 8</small></div>
     {items.length>0&&<ol className="pk-photo-grid">{items.map((item,i)=><li key={item.key}>
       <div className="pk-preview"><img src={item.preview} alt={'عکس '+(i+1)}/>{i===0&&<span>عکس اصلی</span>}</div>
       <div className="pk-image-tools">
@@ -43,8 +43,8 @@ export default function PhotoPicker({items,onChange,enabled,locked,onBusy,onErro
       <button type="button" disabled={!enabled||locked} onClick={()=>input.current.click()}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M16 5h7m-3.5-3.5v7M3 17l5-5 4 4 3-3 6 6"/><circle cx="8" cy="8.5" r="1"/>
-        </svg> انتخاب عکس‌ها</button>
-      <small>{enabled?'حداکثر ۱۵ مگابایت برای هر عکس.':
+        </svg> افزودن عکس</button>
+      <small>{enabled?'تا ۸ عکس، هرکدام ۱۵ MB':
         enabled===false?'آپلود عکس فعلاً در دسترس نیست.':'در حال بررسی دسترسی به بارگذاری…'}</small>
     </div>}
     {progress&&<small role="status">{progress}</small>}

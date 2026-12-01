@@ -14,14 +14,15 @@ import {navigate} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
 import {ReportForm} from './MarketExtras';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
-function MapSection({point,onChange,autoLocate=false}){
+function MapSection({point,onChange,autoLocate=false,mapsKey}){
   const [open,setOpen]=useState(!!point&&!!onChange);
   return <section className="pk-map-section">
     <div className="pk-location-heading"><h2>{onChange?'محل فروش':'موقعیت فروشنده'}</h2>{onChange&&<small>اختیاری</small>}</div>
-    {onChange&&<small>محل فروش در اعلان نمایش داده می‌شود.</small>}
-    {open?<Suspense fallback={<div className="pk-map" role="status">در حال بارگیری…</div>}><ListingMap point={point} onChange={onChange} autoLocate={autoLocate}/></Suspense>:
-      <button className="pk-outline" type="button" onClick={()=>setOpen(true)}><MapPin size={18}/>{onChange?'افزودن موقعیت':'نمایش نقشه'}</button>}
-    {!onChange&&point&&<a className="ad-back" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer">مسیر در Google Maps</a>}
+    {onChange&&!open&&<small>محل فروش در اعلان نمایش داده می‌شود.</small>}
+    {open?<Suspense fallback={<div role="status">در حال بارگیری…</div>}><ListingMap point={point} onChange={onChange} autoLocate={autoLocate} mapsKey={mapsKey}/></Suspense>:
+      <button className="pk-outline pk-location-add" type="button" onClick={()=>setOpen(true)}><MapPin size={18}/>{onChange?'افزودن موقعیت':'نمایش نقشه'}</button>}
+    {onChange&&open&&<small>موقعیت انتخاب‌شده عمومی است.</small>}
+    {!onChange&&point&&<a className="ad-back" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer">مسیر در Google Maps ↗</a>}
   </section>;
 }
 const emptyForm={title:'',description:'',city:'',category:'goods',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
@@ -42,14 +43,15 @@ function Detail({ad}){
       {ad.latitude!=null&&<MapSection point={{latitude:ad.latitude,longitude:ad.longitude}}/>}
     </article></main>;
 }
-function Editor({ad}){
+export function Editor({ad}){
   const [id]=useState(()=>ad?.id||crypto.randomUUID());
   const [form,setForm]=useState(()=>ad?{...emptyForm,...ad,contact:ad.contact||'',whatsapp:ad.whatsapp||'',telegram:ad.telegram||'',price:ad.price??'',negotiable:ad.negotiable||ad.price==null}:emptyForm);
   const [items,setItems]=useState(()=>galleryOf(ad).map(key=>({key,preview:mediaUrl(id,key,'thumb')}))),[busy,setBusy]=useState(''),[error,setError]=useState('');
   const [point,setPoint]=useState(()=>ad?.latitude!=null?{latitude:ad.latitude,longitude:ad.longitude}:null);
   const [confirm,setConfirm]=useState(false);
   const [settings,setSettings]=useState(null),[configRetry,setConfigRetry]=useState(0),[challenge,setChallenge]=useState(''),[cycle,setCycle]=useState(0);
-  const last=useRef(null);
+  const last=useRef(null),errorRef=useRef(null);
+  useEffect(()=>{if(error)errorRef.current?.scrollIntoView({block:'nearest',behavior:'auto'})},[error]);
   useEffect(()=>{
     const controller=new AbortController();
     let active=true;
@@ -59,7 +61,7 @@ function Editor({ad}){
       .catch(()=>{if(active)setSettings({})}).finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort()};
   },[configRetry]);
-  function field(key){return {value:form[key],onChange:e=>setForm({...form,[key]:latinDigits(e.target.value)})}}
+  function field(key){return {name:key,value:form[key],onChange:e=>{const value=latinDigits(e.target.value);setForm(previous=>({...previous,[key]:value}))}}}
   async function save(action){
     if(busy||!challenge)return;
     setBusy(action);setError('');
@@ -85,41 +87,72 @@ function Editor({ad}){
     }catch(e){setError(e instanceof TypeError?'اتصال قطع شد. عکس‌ها در این فرم باقی مانده‌اند.':e.message)}
     finally{setBusy('');setChallenge('');setCycle(n=>n+1)}
   }
-  return <main className="sw-wrap ad-page pk-editor-page"><a className="ad-back" href={ad?'/my-ads':'/ads'}>{ad?'اعلانات من':'بازگشت به بازار اعلانات'}</a>
-    <h1>{ad?'ویرایش اعلان':'ثبت اعلان'}</h1>
-    <form className="ad-editor pk-editor" onSubmit={e=>{e.preventDefault();save(ad?'edit':'create')}}>
-      <fieldset disabled={!!busy}><div className="pk-editor-grid"><div className="pk-form-info">
-        <section><h2>مشخصات اعلان</h2>
-          <label className="sw-field">عنوان اعلان<input required minLength={2} maxLength={100} {...field('title')}/></label>
-          <div className="ad-pair"><label className="sw-field">دسته‌بندی<select {...field('category')}><CategoryOptions/></select></label>
-          <label className="sw-field">شهر یا ولایت<input required minLength={2} maxLength={60} {...field('city')}/></label></div>
-          <label className="sw-field">توضیحات<textarea rows={4} required minLength={10} maxLength={3000} {...field('description')}/></label>
-        </section>
-        <section><h2>قیمت</h2>
-          <div className="sw-segments" role="group" aria-label="نوع قیمت">{[[false,'قیمت ثابت'],[true,'جورآمد']].map(([value,label])=>
-            <button type="button" key={label} aria-pressed={form.negotiable===value} onClick={()=>setForm({...form,negotiable:value})}>{label}</button>)}</div>
-          <div className="ad-pair"><label className="sw-field">{form.negotiable?'قیمت پیشنهادی (اختیاری)':'مبلغ'}<input dir="ltr" inputMode="numeric" required={!form.negotiable} pattern="[0-9]{1,12}" {...field('price')}/></label>
-          <label className="sw-field">واحد پول<select {...field('currency')}><option value="AFN">افغانی</option><option value="USD">دالر امریکایی</option></select></label></div>
-        </section>
-        <section><h2>راه‌های تماس</h2><small>حداقل یک راه تماس (نمایش عمومی)</small>
-          <label className="sw-field">شمارهٔ تماس<input dir="ltr" type="tel" maxLength={22} {...field('contact')}/></label>
-          <div className="ad-pair"><label className="sw-field">شمارهٔ واتسپ<input dir="ltr" type="tel" maxLength={22} placeholder="+93" {...field('whatsapp')}/></label>
-          <label className="sw-field">آی‌دی تلگرام<input dir="ltr" maxLength={33} placeholder="@username" {...field('telegram')}/></label></div>
-        </section>
-        <MapSection point={point} onChange={setPoint} autoLocate={!ad}/>
-      </div><div className="pk-form-media"><PhotoPicker items={items} onChange={setItems} enabled={settings?!!settings.uploads:undefined}
-        locked={!!busy} onBusy={active=>setBusy(active?'photo':'')} onError={setError}/></div></div>
-      <div className="pk-publish">
-        <Challenge sitekey={settings?settings.sitekey||'':undefined} cycle={cycle} onToken={setChallenge}/>
-        {settings&&!settings.sitekey&&<button type="button" className="sw-text-button" onClick={()=>setConfigRetry(n=>n+1)}>اتصال دوباره برای تأیید امنیتی</button>}
-        <button className="ad-cta" disabled={!challenge||!!busy}>{busy?'لطفاً منتظر بمانید…':ad?'ذخیرهٔ تغییرات':'انتشار عمومی اعلان'}</button>
-      </div></fieldset></form>
-    {ad&&(confirm?<p>این اعلان از بازار برداشته شود؟ <button disabled={!!busy||!challenge} onClick={()=>save('remove')}>بلی، برداشته شود</button> <button disabled={!!busy} onClick={()=>setConfirm(false)}>انصراف</button></p>:
-      <button className="sw-text-button" onClick={()=>setConfirm(true)}>برداشتن اعلان از بازار</button>)}
-    {error&&<p role="alert">{error}</p>}</main>;
+  const categoryLabel=categories[form.category]?.[0]||'';
+  const pricePreview=form.price===''?(form.negotiable?'جورآمد':'قیمت محصول'):priceLabel(Number(form.price),form.currency,form.negotiable);
+  const hasContact=!!(form.contact.trim()||form.whatsapp.trim()||form.telegram.trim());
+  return <main className="sw-wrap ad-page pk-editor-page pk-listing-studio" dir="rtl">
+    <header className="pk-studio-header">
+      <div><a className="ad-back" href={ad?'/my-ads':'/ads'}>{ad?'اعلانات من':'بازار اعلانات'} <span aria-hidden="true">‹</span></a>
+      <h1>{ad?'ویرایش اعلان':'ثبت اعلان جدید'}</h1></div>
+      <a className="pk-outline pk-studio-cancel" href={ad?'/my-ads':'/ads'}>انصراف</a>
+    </header>
+    <form className="ad-editor pk-editor pk-studio-form" onSubmit={e=>{e.preventDefault();save(ad?'edit':'create')}}>
+      <fieldset disabled={!!busy}><div className="pk-studio-grid">
+        <div className="pk-studio-main">
+          <section className="pk-studio-card" aria-labelledby="listing-info">
+            <h2 id="listing-info">مشخصات اعلان</h2>
+            <label className="sw-field">عنوان<input required minLength={2} maxLength={100} placeholder="مثلاً آیفون ۱۴، ۱۲۸ گیگابایت" {...field('title')}/></label>
+            <label className="sw-field">دسته‌بندی<select {...field('category')}><CategoryOptions/></select></label>
+            <label className="sw-field">توضیحات<textarea rows={5} required minLength={10} maxLength={3000} placeholder="مشخصات و وضعیت محصول را بنویسید." {...field('description')}/></label>
+          </section>
+          <section className="pk-studio-card pk-studio-media"><PhotoPicker items={items} onChange={setItems} enabled={settings?!!settings.uploads:undefined}
+            locked={!!busy} onBusy={active=>setBusy(active?'photo':'')} onError={setError}/></section>
+          <section className="pk-studio-card" aria-labelledby="listing-price">
+            <h2 id="listing-price">قیمت</h2>
+            <div className="sw-segments" role="group" aria-label="نوع قیمت">{[[false,'قیمت ثابت'],[true,'جورآمد']].map(([value,label])=>
+              <button type="button" key={label} aria-pressed={form.negotiable===value} onClick={()=>setForm(previous=>({...previous,negotiable:value}))}>{label}</button>)}</div>
+            <div className="pk-price-fields"><label className="sw-field">{form.negotiable?'مبلغ (اختیاری)':'مبلغ'}<input dir="ltr" inputMode="numeric" required={!form.negotiable} pattern="[0-9]{1,12}" placeholder="0" {...field('price')}/></label>
+              <label className="sw-field">واحد پول<select {...field('currency')}><option value="AFN">افغانی (AFN)</option><option value="USD">دالر (USD)</option></select></label></div>
+          </section>
+        </div>
+        <aside className="pk-studio-side">
+          <section className="pk-studio-card pk-studio-preview" aria-labelledby="listing-preview">
+            <div className="pk-studio-card-title"><h2 id="listing-preview">پیش‌نمایش اعلان</h2><small>قبل از نشر</small></div>
+            <div className="pk-preview-card">
+              <div className="pk-preview-cover">{items[0]?<img src={items[0].preview} alt="عکس اصلی اعلان"/>:<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.8"/><path d="m3 17 5-5 4 4 4-5 5 6"/></svg>}</div>
+              <div className="pk-preview-body"><small>{categoryLabel}</small><h3>{form.title.trim()||'عنوان اعلان شما'}</h3>
+                <strong>{pricePreview}</strong><small><MapPin size={15}/>{form.city.trim()||'شهر یا ولایت'}</small></div>
+            </div>
+          </section>
+          <section className="pk-studio-card" aria-labelledby="listing-location">
+            <h2 id="listing-location">موقعیت</h2>
+            <label className="sw-field">شهر یا ولایت<input required minLength={2} maxLength={60} placeholder="مثلاً کابل" {...field('city')}/></label>
+            <MapSection point={point} onChange={setPoint} autoLocate={!ad} mapsKey={settings?settings.mapsKey||'':undefined}/>
+          </section>
+          <section className="pk-studio-card" aria-labelledby="listing-contact">
+            <div className="pk-studio-card-title"><h2 id="listing-contact">راه‌های تماس</h2><small>{hasContact?'':'حداقل یکی'}</small></div>
+            <label className="sw-field">شماره تماس<input dir="ltr" type="tel" maxLength={22} placeholder="07XXXXXXXX" {...field('contact')}/></label>
+            <label className="sw-field">واتسپ<input dir="ltr" type="tel" maxLength={22} placeholder="+93" {...field('whatsapp')}/></label>
+            <label className="sw-field">تلگرام<input dir="ltr" maxLength={33} placeholder="@username" {...field('telegram')}/></label>
+            <small>راه‌های تماس در اعلان نمایش داده می‌شوند.</small>
+          </section>
+        </aside>
+      </div>
+      <div className="pk-studio-footer">
+        {error&&<p className="pk-studio-error" ref={errorRef} role="alert">{error}</p>}
+        <div className="pk-publish"><Challenge sitekey={settings?settings.sitekey||'':undefined} cycle={cycle} onToken={setChallenge}/>
+          {settings&&!settings.sitekey&&<button type="button" className="sw-text-button" onClick={()=>setConfigRetry(n=>n+1)}>تلاش دوباره</button>}
+          <button className="ad-cta pk-studio-submit" disabled={!challenge||!!busy}>{busy==='photo'?'آماده‌سازی عکس‌ها…':busy?'در حال ثبت…':ad?'ذخیره تغییرات':'نشر اعلان'}</button>
+        </div>
+      </div></fieldset>
+    </form>
+    {ad&&<div className="pk-studio-delete">{confirm?<p>اعلان از بازار برداشته شود؟ <button disabled={!!busy||!challenge} onClick={()=>save('remove')}>بلی</button> <button disabled={!!busy} onClick={()=>setConfirm(false)}>انصراف</button></p>:
+      <button className="sw-text-button" onClick={()=>setConfirm(true)}>برداشتن اعلان از بازار</button>}</div>}
+  </main>;
 }
 export default function Classifieds({page}){
-  const [ad,setAd]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  const [loaded,setLoaded]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  const ad=loaded?.page===page?loaded.ad:null;
   const [view,id]=page.split('/');
   useEffect(()=>{if(view==='ad'&&ad){const m=pageMeta(page,ad);document.title=m.title;for(const [selector,value] of [['meta[property="og:title"]',m.title],['meta[property="og:description"]',m.description],['meta[name=description]',m.description],['meta[property="og:image"]',m.image]])document.querySelector(selector)?.setAttribute('content',value)}},[view,ad]);
   useEffect(()=>{
@@ -127,12 +160,12 @@ export default function Classifieds({page}){
     const controller=new AbortController();
     setError('');
     const own=view==='ad-edit';
-    request({id},own?{action:'owned',id}:null,controller.signal).then(data=>{if(!controller.signal.aborted)setAd(data)})
+    request({id},own?{action:'owned',id}:null,controller.signal).then(data=>{if(!controller.signal.aborted)setLoaded({page,ad:data})})
       .catch(e=>{if(!controller.signal.aborted)setError(e.message)});
     return ()=>controller.abort();
   },[id,view,retry]);
-  if(page==='ad-new')return <Editor/>;
+  if(page==='ad-new')return <Editor key="new"/>;
   if(!ad&&!error)return <Skeleton label="در حال دریافت اعلان…"/>;
   if(!ad)return <main className="sw-wrap ad-page"><a href="/ads">بازار اعلانات</a><p role="status">{error||'در حال دریافت اعلان…'}</p>{error&&<button onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}</main>;
-  return view==='ad-edit'?<Editor ad={ad}/>:<Detail ad={ad}/>;
+  return view==='ad-edit'?<Editor key={page} ad={ad}/>:<Detail key={page} ad={ad}/>;
 }

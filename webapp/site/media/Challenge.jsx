@@ -35,14 +35,14 @@ function loadTurnstile(){
 }
 
 const messages={
-  loading:'در حال اتصال به Cloudflare…',
+  loading:'در حال بررسی امنیتی…',
   checking:'در حال بررسی امنیتی…',
   interactive:'برای ادامه، تأیید امنیتی را تکمیل کنید.',
   slow:'تأیید امنیتی بیشتر از معمول طول کشیده است.',
   offline:'اتصال به تأیید امنیتی برقرار نشد. اتصال اینترنت را بررسی کنید.',
   expired:'اعتبار تأیید پایان یافت. در حال دریافت تأیید تازه…',
   unsupported:'مرورگر شما از تأیید امنیتی پشتیبانی نمی‌کند. فرم را در مرورگر به‌روز باز کنید.',
-  verified:'تأیید امنیتی انجام شد.'
+  verified:''
 };
 
 export default function Challenge({sitekey,cycle,onToken}){
@@ -66,7 +66,7 @@ export default function Challenge({sitekey,cycle,onToken}){
       api=t;
       show('checking');
       widget=t.render(host.current,{
-        sitekey,action:'listing_save',appearance:'always',theme:'light',
+        sitekey,action:'listing_save',appearance:'interaction-only',theme:'light',
         size:host.current.clientWidth<300?'compact':'flexible',
         'refresh-expired':'auto','refresh-timeout':'auto',
         callback:token=>{if(active){show('verified');onToken(token)}},
@@ -86,7 +86,7 @@ export default function Challenge({sitekey,cycle,onToken}){
     };
   },[sitekey,cycle,retry,onToken]);
   return <section className="pk-challenge" aria-label="تأیید امنیتی">
-    <p role="status" aria-live="polite">{sitekey===''?'تنظیمات تأیید امنیتی دریافت نشد.':messages[state]}</p>
+    <p role="status" aria-live="polite" hidden={state==='verified'&&!!sitekey}>{sitekey===''?'تأیید امنیتی در دسترس نیست.':messages[state]}</p>
     <div ref={host}/>
     {sitekey&&['slow','offline','expired'].includes(state)&&<button className="sw-text-button" type="button"
       onClick={()=>setRetry(x=>x+1)}>تلاش دوباره برای تأیید امنیتی</button>}

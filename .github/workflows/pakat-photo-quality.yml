@@ -1,11 +1,13 @@
 name: Pakat photo quality checks
 on:
   push:
-    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux]
+    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux, feat/pakat-listing-studio]
   pull_request:
     branches: [feat/public-saraf-website]
     paths:
       - 'webapp/site/media/**'
+      - 'webapp/site/Classifieds.jsx'
+      - 'webapp/tests/pakatEditorBrowser.mjs'
       - 'functions/api/gallery-save.js'
       - 'webapp/tests/pakatGallery.test.mjs'
       - 'webapp/tests/pakatPhotoBrowser.mjs'
@@ -27,4 +29,5 @@ jobs:
           python3 -c "import struct,zlib; p=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); open('/tmp/pakat-fixture.png','wb').write(b'\x89PNG\r\n\x1a\n'+p(b'IHDR',struct.pack('>IIBBBBB',64,64,8,2,0,0,0))+p(b'IDAT',zlib.compress((b'\x00'+b'\x22\x66\xaa'*64)*64))+p(b'IEND',b''))"
           heif-enc -o /tmp/pakat-fixture.heic /tmp/pakat-fixture.png
       - run: PAKAT_HEIC_FIXTURE=/tmp/pakat-fixture.heic node webapp/tests/pakatPhotoBrowser.mjs
+      - run: node webapp/tests/pakatEditorBrowser.mjs
       - run: npm --prefix webapp run build:website
