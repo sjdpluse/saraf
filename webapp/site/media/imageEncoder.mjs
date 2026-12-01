@@ -23,7 +23,7 @@ export function tintMark(mark){
 }
 
 export const BRAND_TEXT='پاکــت';
-export const BRAND_FONT='875 14px Peyda';
+export const BRAND_FONT='875 11px Peyda';
 export async function loadBrandFont(){
   if(!document.fonts?.load)return;
   await document.fonts.load(BRAND_FONT,BRAND_TEXT);
@@ -35,17 +35,18 @@ export function drawBrand(ctx,mark,width,height){
   ctx.globalCompositeOperation='source-over';
   ctx.font=BRAND_FONT+', Tahoma, sans-serif';
   ctx.direction='rtl';
-  const logoWidth=22,logoHeight=logoWidth*(mark.naturalHeight||mark.height)/(mark.naturalWidth||mark.width);
-  const gap=2.5,textHeight=14;
-  const lockupWidth=Math.max(logoWidth,ctx.measureText(BRAND_TEXT).width);
+  const logoWidth=36,logoHeight=logoWidth*(mark.naturalHeight||mark.height)/(mark.naturalWidth||mark.width);
+  const gap=2.5,textHeight=11;
+  const lockupWidth=logoWidth;
+  const textWidth=Math.min(ctx.measureText(BRAND_TEXT).width,logoWidth*.78);
   const lockupHeight=logoHeight+gap+textHeight;
   const inset=Math.min(width,height)*.035;
-  const scale=Math.min(width*.09/lockupWidth,height*.09/lockupHeight,(width-2*inset)/lockupWidth,(height-2*inset)/lockupHeight);
+  const scale=Math.min(width*.13/lockupWidth,height*.13/lockupHeight,(width-2*inset)/lockupWidth,(height-2*inset)/lockupHeight);
   ctx.translate(inset,inset);ctx.scale(scale,scale);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(mark,(lockupWidth-logoWidth)/2,0,logoWidth,logoHeight);
   ctx.fillStyle='#102A43';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(BRAND_TEXT,lockupWidth/2,logoHeight+gap+textHeight/2);
+  ctx.fillText(BRAND_TEXT,lockupWidth/2,logoHeight+gap+textHeight/2,textWidth);
   ctx.restore();
 }
 

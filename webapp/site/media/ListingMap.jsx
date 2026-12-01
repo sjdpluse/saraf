@@ -4,7 +4,7 @@ import {createLocationRequest,locationMessage,normalizedPoint,validPoint} from '
 export default function ListingMap({point,onChange,autoLocate=false}){
   const host=useRef(null),map=useRef(null),change=useRef(onChange),latest=useRef(point);
   change.current=onChange;latest.current=point;
-  const [provider,setProvider]=useState('vector'),[ready,setReady]=useState(false),[tileError,setTileError]=useState(false);
+  const [provider,setProvider]=useState('auto'),[ready,setReady]=useState(false),[failed,setFailed]=useState(false);
   const [locating,setLocating]=useState(false),[message,setMessage]=useState('');
   const [retry,setRetry]=useState(0);
   const gps=useRef(null),pendingCenter=useRef(null);
@@ -22,7 +22,7 @@ export default function ListingMap({point,onChange,autoLocate=false}){
       pendingCenter.current={point:next,zoom:accuracy!==null&&accuracy>1000?12:16};
       if(map.current){map.current.center(next,pendingCenter.current.zoom);pendingCenter.current=null}
       change.current?.(next);
-      setMessage('موقعیت دریافت شد.'+(accuracy===null?'':' دقت تقریبی '+accuracy+' متر.')+' پیش از نشر، محل را بررسی کنید.');
+      setMessage(accuracy!==null&&accuracy>1000?'موقعیت تقریبی است؛ روی نقشه اصلاح کنید.':'');
     },code=>{setLocating(false);setMessage(locationMessage(code))});
   }
   function clear(){
@@ -33,39 +33,53 @@ export default function ListingMap({point,onChange,autoLocate=false}){
     return ()=>gps.current.cancel();
   },[autoLocate]);
   useEffect(()=>{
-    let alive=true,instance=null,loaded=false,timer;
-    setReady(false);setTileError(false);
-    const fail=()=>{if(!alive)return;setTileError(true);if(provider==='vector'&&!loaded)setProvider('raster')};
-    const ok=()=>{if(!alive)return;loaded=true;clearTimeout(timer);setReady(true)};
+    let alive=true,instance=null,loaded=false,timer,attempt='auto';
+    const container=host.current,element=document.createElement('div'),controller=new AbortController();
+    element.style.cssText='width:100%;height:100%';container.replaceChildren(element);
+    setReady(false);setFailed(false);
+    function fallback(){
+      if(!alive)return;
+      clearTimeout(timer);
+      if(attempt==='google'){setProvider('vector');return}
+      if(attempt==='vector'){setProvider('raster');return}
+      setFailed(true);
+    }
+    const ok=()=>{if(!alive)return;loaded=true;clearTimeout(timer);setReady(true);setFailed(false)};
     async function init(){
       try{
-        const create=provider==='vector'?(await import('./vectorMap')).createVectorMap:(await import('./rasterMap')).createRasterMap;
+        let key='';
+        if(provider==='auto'){
+          const timeout=setTimeout(()=>controller.abort(),5000);
+          try{const response=await fetch('/api/gallery-config',{signal:controller.signal});if(response.ok)key=(await response.json()).mapsKey||''}catch{}finally{clearTimeout(timeout)}
+          if(!alive)return;
+          attempt=key?'google':'vector';
+        }else attempt=provider;
+        const opts={point:validPoint(latest.current)?latest.current:null,editable:!!change.current,
+          onPick:pick,onReady:ok,onError:()=>{if(alive&&!loaded&&attempt==='google')fallback()},key};
+        const create=attempt==='google'?(await import('./googleMap')).createGoogleMap:attempt==='vector'?(await import('./vectorMap')).createVectorMap:(await import('./rasterMap')).createRasterMap;
         if(!alive)return;
-        if(provider==='vector')timer=setTimeout(fail,12000);
-        instance=create(host.current,{point:validPoint(latest.current)?latest.current:null,editable:!!change.current,
-          onPick:pick,onReady:ok,onError:()=>{if(alive)setTileError(true)}});
+        timer=setTimeout(fallback,attempt==='google'?22000:12000);
+        instance=await create(element,opts);
+        if(!alive){instance.destroy();return}
         map.current=instance;instance.setPoint(validPoint(latest.current)?latest.current:null);
         if(pendingCenter.current){instance.center(pendingCenter.current.point,pendingCenter.current.zoom);pendingCenter.current=null}
-      }catch{fail()}
+      }catch{fallback()}
     }
     void init();
     const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>map.current?.resize()):null;
-    observer?.observe(host.current);
-    return ()=>{alive=false;clearTimeout(timer);observer?.disconnect();instance?.destroy();map.current=null;if(host.current)host.current.replaceChildren()};
+    observer?.observe(element);
+    return ()=>{alive=false;controller.abort();clearTimeout(timer);observer?.disconnect();instance?.destroy();map.current=null;element.remove()};
   },[provider,retry]);
   useEffect(()=>{map.current?.setPoint(validPoint(point)?point:null)},[point]);
   return <div className="pk-map-box">
-    <div className="pk-map" ref={host} aria-label="نقشهٔ محل اعلان" dir="ltr"/>
-    {!ready&&<small role="status">در حال بارگیری نقشه…</small>}
-    {tileError&&<small role="status">بخشی از نقشه بارگیری نشد. اتصال اینترنت را بررسی کنید.</small>}
-    {provider==='raster'&&<small>نقشهٔ سازگار با دستگاه شما فعال است.</small>}
-    {onChange&&<div className="pk-map-tools">
-      <button type="button" disabled={locating} onClick={locate}>{locating?'در حال دریافت موقعیت…':'موقعیت فعلی من (GPS)'}</button>
-      <button type="button" disabled={!ready} onClick={()=>{const p=map.current?.getCenter();if(p)pick(p.latitude,p.longitude)}}>انتخاب مرکز نقشه</button>
-      {(point||locating)&&<button type="button" onClick={clear}>{point?'حذف موقعیت':'لغو دریافت موقعیت'}</button>}
+    <div className="pk-map" ref={host} aria-label="نقشهٔ محل فروش" dir="ltr"/>
+    {!ready&&!failed&&<small role="status">در حال بارگیری…</small>}
+    {failed&&<button type="button" className="pk-outline" onClick={()=>{setProvider('auto');setRetry(n=>n+1)}}>بارگیری دوبارهٔ نقشه</button>}
+    {onChange&&<div className="pk-map-tools pk-location-actions">
+      <button type="button" disabled={locating} onClick={locate}>{locating?'دریافت موقعیت…':'موقعیت فعلی من'}</button>
+      {(point||locating)&&<button className="pk-location-remove" type="button" onClick={clear}>{point?'حذف موقعیت':'لغو'}</button>}
     </div>}
-    {tileError&&<button type="button" className="pk-outline" onClick={()=>provider==='vector'?setProvider('raster'):setRetry(n=>n+1)}>نقشهٔ جایگزین / تلاش دوباره</button>}
-    {onChange&&<small>برای انتخاب دستی روی نقشه بزنید یا نشان محل را جابه‌جا کنید. روشن بودن GPS و اجازه مرورگر برای دریافت خودکار لازم است.</small>}
-    {message&&<p role="status">{message}</p>}{validPoint(point)&&<small dir="ltr">{point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small>}
+    {onChange&&!message&&ready&&<small>{point?'برای تغییر، نشان را جابه‌جا کنید.':'محل فروش را روی نقشه بزنید.'}</small>}
+    {message&&<small role="status">{message}</small>}
   </div>;
 }

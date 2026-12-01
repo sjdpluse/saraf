@@ -15,12 +15,13 @@ import {pageMeta} from './seo.mjs';
 import {ReportForm} from './MarketExtras';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
 function MapSection({point,onChange,autoLocate=false}){
-  const [open,setOpen]=useState(!!onChange);
-  return <section className="pk-map-section"><h2>موقعیت روی نقشه</h2>
-    {onChange&&<small>موقعیت فعلی با اجازهٔ شما دریافت می‌شود. نقطه‌ای که هنگام نشر تأیید می‌کنید در اعلان عمومی نمایش داده می‌شود؛ در صورت نیاز محل را تغییر دهید یا حذف کنید.</small>}
-    {open?<Suspense fallback={<div className="pk-map" role="status">در حال بارگیری نقشه…</div>}><ListingMap point={point} onChange={onChange} autoLocate={autoLocate}/></Suspense>:
-      <button className="pk-outline" type="button" onClick={()=>setOpen(true)}><MapPin size={18}/>{onChange?(point?'ویرایش موقعیت':'انتخاب محل روی نقشه'):'نمایش محل روی نقشه'}</button>}
-    {!onChange&&point&&<a className="ad-back" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer">باز کردن در Google Maps</a>}
+  const [open,setOpen]=useState(!!point&&!!onChange);
+  return <section className="pk-map-section">
+    <div className="pk-location-heading"><h2>{onChange?'محل فروش':'موقعیت فروشنده'}</h2>{onChange&&<small>اختیاری</small>}</div>
+    {onChange&&<small>محل فروش در اعلان نمایش داده می‌شود.</small>}
+    {open?<Suspense fallback={<div className="pk-map" role="status">در حال بارگیری…</div>}><ListingMap point={point} onChange={onChange} autoLocate={autoLocate}/></Suspense>:
+      <button className="pk-outline" type="button" onClick={()=>setOpen(true)}><MapPin size={18}/>{onChange?'افزودن موقعیت':'نمایش نقشه'}</button>}
+    {!onChange&&point&&<a className="ad-back" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer">مسیر در Google Maps</a>}
   </section>;
 }
 const emptyForm={title:'',description:'',city:'',category:'goods',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
@@ -95,12 +96,12 @@ function Editor({ad}){
           <label className="sw-field">توضیحات<textarea rows={4} required minLength={10} maxLength={3000} {...field('description')}/></label>
         </section>
         <section><h2>قیمت</h2>
-          <div className="sw-segments" role="group" aria-label="نوع قیمت">{[[false,'قیمت ثابت'],[true,'جورآمد / توافقی']].map(([value,label])=>
+          <div className="sw-segments" role="group" aria-label="نوع قیمت">{[[false,'قیمت ثابت'],[true,'جورآمد']].map(([value,label])=>
             <button type="button" key={label} aria-pressed={form.negotiable===value} onClick={()=>setForm({...form,negotiable:value})}>{label}</button>)}</div>
           <div className="ad-pair"><label className="sw-field">{form.negotiable?'قیمت پیشنهادی (اختیاری)':'مبلغ'}<input dir="ltr" inputMode="numeric" required={!form.negotiable} pattern="[0-9]{1,12}" {...field('price')}/></label>
           <label className="sw-field">واحد پول<select {...field('currency')}><option value="AFN">افغانی</option><option value="USD">دالر امریکایی</option></select></label></div>
         </section>
-        <section><h2>راه‌های تماس</h2><small>حداقل یک راه تماس وارد کنید. این معلومات در اعلان عمومی نمایش داده می‌شود.</small>
+        <section><h2>راه‌های تماس</h2><small>حداقل یک راه تماس (نمایش عمومی)</small>
           <label className="sw-field">شمارهٔ تماس<input dir="ltr" type="tel" maxLength={22} {...field('contact')}/></label>
           <div className="ad-pair"><label className="sw-field">شمارهٔ واتسپ<input dir="ltr" type="tel" maxLength={22} placeholder="+93" {...field('whatsapp')}/></label>
           <label className="sw-field">آی‌دی تلگرام<input dir="ltr" maxLength={33} placeholder="@username" {...field('telegram')}/></label></div>

@@ -173,7 +173,7 @@ test('brand mark is fully opaque, inset at physical top-left and Dari wordmark i
   drawBrand(ctx,{naturalWidth:144,naturalHeight:72},640,480);
   const mark=calls.find(x=>x[0]==='mark'),word=calls.find(x=>x[0]==='text'),inset=calls.find(x=>x[0]==='translate');
   assert.equal(mark[1],1);assert.equal(word[1],1);assert.equal(word[2],'پاکــت');
-  assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[4]>mark[4]+mark[6]);assert.equal(word[3],mark[3]+mark[5]/2);assert.match(ctx.font,/875 14px Peyda/);assert.equal(ctx.textAlign,'center');
+  assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[4]>mark[4]+mark[6]);assert.equal(word[3],mark[3]+mark[5]/2);assert.match(ctx.font,/875 11px Peyda/);assert.equal(ctx.textAlign,'center');assert.equal(mark[5],36);assert.ok(word[5]<=mark[5]*.78);
   assert.equal(ctx.direction,'rtl');assert.equal(word.at(-1),'#102A43');assert.equal(calls.some(x=>x[0]==='badge'),false);
 });
 test('encoder starts at high thumbnail quality, respects cap and reduces dimensions on difficult pictures',async(t)=>{
@@ -221,4 +221,12 @@ test('GPS failure gives actionable message, invalid coordinates rejected',()=>{
   controller.request(()=>{throw Error('unexpected location')},code=>error=locationMessage(code));
   assert.match(error,/اجازه/);assert.match(locationMessage(2),/GPS/);
   assert.equal(normalizedPoint(91,20),null);
+});
+
+test('Google Maps browser configuration is optional and never exposes server secrets',async()=>{
+ const {onRequestGet}=await import('../../functions/api/gallery-config.js');
+ const empty=await onRequestGet({env:{TURNSTILE_SECRET:'private',PAKAT_MEDIA_GATE:'private'}});
+ assert.equal((await empty.json()).mapsKey,'');
+ const configured=await onRequestGet({env:{GOOGLE_MAPS_API_KEY:'browser-key',TURNSTILE_SECRET:'private'}});
+ const result=await configured.json();assert.equal(result.mapsKey,'browser-key');assert.equal(JSON.stringify(result).includes('private'),false);
 });
