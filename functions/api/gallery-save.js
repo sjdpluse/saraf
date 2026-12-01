@@ -1,5 +1,5 @@
 const endpoint='https://cvernmhpnsgdtegvblyc.supabase.co/functions/v1/saraf-website/listings';
-const maxRequest=4_600_000;
+import {IMAGE_LIMITS,MAX_IMAGES,MAX_GALLERY_REQUEST as maxRequest} from '../../webapp/site/media/imagePolicy.mjs';
 const failure=(error,status)=>Response.json({error},{status,headers:{'Cache-Control':'no-store'}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -76,7 +76,7 @@ export async function onRequestPost({request,env,waitUntil}){
   let meta;
   try{meta=JSON.parse(form.get('listing'))}catch{return failure('FIELDS',400)}
   if(!meta||!uuid.test(meta.id)||!uuid.test(meta.mutation)||!['create','edit','remove'].includes(meta.operation)||
-    !Array.isArray(meta.order)||meta.order.length>8||new Set(meta.order).size!==meta.order.length)return failure('FIELDS',400);
+    !Array.isArray(meta.order)||meta.order.length>MAX_IMAGES||new Set(meta.order).size!==meta.order.length)return failure('FIELDS',400);
   const order=meta.order,newKeys=order.filter(k=>typeof k==='string'&&/^new-[0-7]$/.test(k));
   if(!order.every(k=>typeof k==='string'&&(k==='legacy'||uuid.test(k)||newKeys.includes(k))))return failure('FIELDS',400);
   if(newKeys.length&&!env.PAKAT_IMAGES)return failure('STORAGE',503);
@@ -94,8 +94,8 @@ export async function onRequestPost({request,env,waitUntil}){
   const files=[];
   try{
     for(const k of newKeys)files.push({
-      thumb:await imagePart(form.get(k+'-thumb'),45000,320),
-      display:await imagePart(form.get(k+'-display'),500000,1600)
+      thumb:await imagePart(form.get(k+'-thumb'),IMAGE_LIMITS.thumb.bytes,IMAGE_LIMITS.thumb.side),
+      display:await imagePart(form.get(k+'-display'),IMAGE_LIMITS.display.bytes,IMAGE_LIMITS.display.side)
     });
   }catch{return failure('IMAGE_FORMAT',400)}
   const {id,mutation,operation,revision,title,city,price,description,category,contact,whatsapp,telegram,currency,negotiable,latitude,longitude}=meta;
