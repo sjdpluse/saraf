@@ -12,26 +12,32 @@ export function photoGeometry(width,height,side,variant){
     width:Math.max(1,Math.round(sw*scale)),height:Math.max(1,Math.round(sh*scale))};
 }
 
+export function tintMark(mark){
+  const canvas=document.createElement('canvas');
+  canvas.width=mark.naturalWidth;canvas.height=mark.naturalHeight;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(mark,0,0);
+  ctx.globalCompositeOperation='source-in';
+  ctx.fillStyle='#EA3815';ctx.fillRect(0,0,canvas.width,canvas.height);
+  return canvas;
+}
+
 export function drawBrand(ctx,mark,width,height){
   ctx.save();
   ctx.globalAlpha=1;
   ctx.globalCompositeOperation='source-over';
   ctx.font='700 18px Arial, sans-serif';
   ctx.direction='ltr';
-  const logoWidth=30,logoHeight=logoWidth*mark.naturalHeight/mark.naturalWidth;
-  const pad=7,gap=6,contentHeight=Math.max(logoHeight,18);
-  const badgeWidth=2*pad+logoWidth+gap+ctx.measureText('Pakat').width;
-  const badgeHeight=2*pad+contentHeight;
+  const logoWidth=30,logoHeight=logoWidth*(mark.naturalHeight||mark.height)/(mark.naturalWidth||mark.width);
+  const gap=6,contentHeight=Math.max(logoHeight,18);
+  const lockupWidth=logoWidth+gap+ctx.measureText('Pakat').width;
   const inset=Math.min(width,height)*.035;
-  const scale=Math.min(width*.32/badgeWidth,height*.15/badgeHeight,(width-2*inset)/badgeWidth,(height-2*inset)/badgeHeight);
-  ctx.translate(inset,inset);
-  ctx.scale(scale,scale);
-  ctx.fillStyle='#FFFFFF';
-  ctx.beginPath();ctx.roundRect(0,0,badgeWidth,badgeHeight,5);ctx.fill();
+  const scale=Math.min(width*.25/lockupWidth,height*.10/contentHeight,(width-2*inset)/lockupWidth,(height-2*inset)/contentHeight);
+  ctx.translate(inset,inset);ctx.scale(scale,scale);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(mark,pad,(badgeHeight-logoHeight)/2,logoWidth,logoHeight);
-  ctx.fillStyle='#EA3815';ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.fillText('Pakat',pad+logoWidth+gap,badgeHeight/2);
+  ctx.drawImage(mark,0,(contentHeight-logoHeight)/2,logoWidth,logoHeight);
+  ctx.fillStyle='#102A43';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText('Pakat',logoWidth+gap,contentHeight/2);
   ctx.restore();
 }
 
@@ -41,9 +47,10 @@ export async function encodePhoto(img,mark,variant){
   const sides=variant==='thumb'?[limit.side,560,480,400,320,256]:[limit.side,1120,784,548];
   const qualities=variant==='thumb'?[.88,.84,.80,.76]:[.79,.65,.50,.36];
   for(const side of sides){
-    const g=photoGeometry(img.naturalWidth,img.naturalHeight,side,variant);
+    const g=photoGeometry(img.naturalWidth||img.width,img.naturalHeight||img.height,side,variant);
     const canvas=document.createElement('canvas');
     canvas.width=g.width;canvas.height=g.height;
+    try{
     const ctx=canvas.getContext('2d',{alpha:false});
     if(!ctx)throw Error('مرورگر نتوانست عکس را آماده کند.');
     ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -55,6 +62,7 @@ export async function encodePhoto(img,mark,variant){
       if(blob?.type!=='image/webp')throw Error('این مرورگر نمی‌تواند عکس WebP بسازد. مرورگر را به‌روز کنید.');
       if(blob.size<=limit.bytes)return blob;
     }
+    }finally{canvas.width=canvas.height=1}
   }
   throw Error('فشرده‌سازی این عکس ممکن نشد. عکس دیگری انتخاب کنید.');
 }

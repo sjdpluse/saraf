@@ -39,7 +39,7 @@ export default function PhotoPicker({items,onChange,enabled,locked,onBusy,onErro
       </div></li>)}</ol>}
     {items.length<8&&<div className="pk-photo-drop" data-drag={drag} onDragOver={e=>{e.preventDefault();if(enabled&&!locked)setDrag(true)}}
       onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);void choose(e.dataTransfer.files)}}>
-      <input ref={input} hidden type="file" multiple accept="image/*" onChange={e=>{const files=Array.from(e.target.files);e.target.value='';void choose(files)}}/>
+      <input ref={input} hidden type="file" multiple accept="image/*,.heic,.heif,.hif" onChange={e=>{const files=Array.from(e.target.files);e.target.value='';void choose(files)}}/>
       <button type="button" disabled={!enabled||locked} onClick={()=>input.current.click()}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M16 5h7m-3.5-3.5v7M3 17l5-5 4 4 3-3 6 6"/><circle cx="8" cy="8.5" r="1"/>

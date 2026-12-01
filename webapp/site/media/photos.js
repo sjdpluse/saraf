@@ -1,6 +1,7 @@
 import {photoUrl} from '../listings';
 import brandMarkUrl from '../assets/mark-144.webp';
-import {encodePhoto} from './imageEncoder.mjs';
+import {encodePhoto,tintMark} from './imageEncoder.mjs';
+import {loadImage,openPhoto} from './imageDecoder.mjs';
 
 export function galleryOf(ad) {
   return ad?.gallery ?? (ad?.has_photo?['legacy']:[]);
@@ -13,9 +14,7 @@ export function mediaUrl(listing,id,variant='display') {
 let brandMarkReady;
 function loadBrandMark(){
   if(!brandMarkReady){
-    const mark=new Image();
-    mark.src=brandMarkUrl;
-    brandMarkReady=mark.decode().then(()=>mark).catch(()=>{
+    brandMarkReady=loadImage(brandMarkUrl).then(tintMark).catch(()=>{
       brandMarkReady=undefined;
       throw Error('نشان پاکت بارگیری نشد. عکس را دوباره انتخاب کنید.');
     });
@@ -24,16 +23,11 @@ function loadBrandMark(){
 }
 
 export async function preparePhoto(file){
-  if(!file.type.startsWith('image/')||file.size>15*1024*1024)throw Error('برای هر عکس، یک فایل تصویری کوچک‌تر از 15 مگابایت انتخاب کنید.');
-  const url=URL.createObjectURL(file),img=new Image();
+  const opened=await openPhoto(file);
   try{
-    img.src=url;
-    const [,mark]=await Promise.all([
-      img.decode().catch(()=>{throw Error('مرورگر نتوانست این عکس را بخواند.')}),
-      loadBrandMark(),
-    ]);
-    const display=await encodePhoto(img,mark,'display');
-    const thumb=await encodePhoto(img,mark,'thumb');
+    const mark=await loadBrandMark();
+    const display=await encodePhoto(opened.image,mark,'display');
+    const thumb=await encodePhoto(opened.image,mark,'thumb');
     return {key:crypto.randomUUID(),display,thumb,preview:URL.createObjectURL(thumb)};
-  }finally{URL.revokeObjectURL(url)}
+  }finally{opened.close()}
 }

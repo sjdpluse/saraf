@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {IMAGE_LIMITS,MAX_IMAGES,MAX_GALLERY_REQUEST} from '../site/media/imagePolicy.mjs';
 import {photoGeometry,drawBrand,encodePhoto} from '../site/media/imageEncoder.mjs';
+import {isHeif,openPhoto,loadImage} from '../site/media/imageDecoder.mjs';
 import {imagePart,onRequestPost} from '../../functions/api/gallery-save.js';
 import {galleryWrite} from '../../supabase/functions/saraf-website/gallery.ts';
 import {onRequest as serveImage} from '../../functions/media/[[path]].js';
@@ -168,16 +169,35 @@ test('center crop matches market cards; Display retains aspect and never enlarge
   assert.equal(photoGeometry(200,150,640,'thumb').width,200);
 });
 test('brand mark is fully opaque, inset at physical top-left and wordmark is to its right',()=>{
-  const calls=[];const ctx={save(){},restore(){},measureText(){return {width:46}},translate(...a){calls.push(['translate',...a])},scale(...a){calls.push(['scale',...a])},beginPath(){},roundRect(...a){calls.push(['badge',...a])},fill(){},drawImage(...a){calls.push(['mark',this.globalAlpha,...a])},fillText(...a){calls.push(['text',this.globalAlpha,...a])}};
+  const calls=[];const ctx={save(){},restore(){},measureText(){return {width:46}},translate(...a){calls.push(['translate',...a])},scale(...a){calls.push(['scale',...a])},beginPath(){},roundRect(...a){calls.push(['badge',...a])},fill(){},drawImage(...a){calls.push(['mark',this.globalAlpha,...a])},fillText(...a){calls.push(['text',this.globalAlpha,...a,this.fillStyle])}};
   drawBrand(ctx,{naturalWidth:144,naturalHeight:72},640,480);
   const mark=calls.find(x=>x[0]==='mark'),word=calls.find(x=>x[0]==='text'),inset=calls.find(x=>x[0]==='translate');
   assert.equal(mark[1],1);assert.equal(word[1],1);assert.equal(word[2],'Pakat');
   assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[3]>mark[3]+mark[5]);
-  assert.equal(ctx.direction,'ltr');
+  assert.equal(ctx.direction,'ltr');assert.equal(word.at(-1),'#102A43');assert.equal(calls.some(x=>x[0]==='badge'),false);
 });
 test('encoder starts at high thumbnail quality, respects cap and reduces dimensions on difficult pictures',async(t)=>{
   const calls=[];const previous=globalThis.document;
   const ctx={save(){},restore(){},fillRect(){},drawImage(){},measureText(){return {width:46}},translate(){},scale(){},beginPath(){},roundRect(){},fill(){},fillText(){}};
   globalThis.document={createElement(){return {width:0,height:0,getContext(){return ctx},toBlob(cb,type,q){calls.push([this.width,this.height,q]);cb(new Blob([new Uint8Array(this.width>560?100001:80000)],{type}))}}}};
   try{const blob=await encodePhoto({naturalWidth:1920,naturalHeight:1080},{naturalWidth:144,naturalHeight:72},'thumb');assert.equal(blob.size,80000);assert.deepEqual(calls[0],[640,480,.88]);assert.equal(calls.at(-1)[0],560)}finally{globalThis.document=previous}
+});
+
+test('mobile image loader uses load events, not Image.decode',async(t)=>{
+  const old=globalThis.Image;
+  globalThis.Image=class {naturalWidth=120;naturalHeight=80;set src(value){if(value)queueMicrotask(()=>this.onload?.())}decode(){throw Error('unsupported')}};
+  try{assert.equal((await loadImage('blob:test')).naturalWidth,120)}finally{globalThis.Image=old}
+});
+test('native failure falls back to HEIF conversion including empty or generic MIME',async()=>{
+  const file=new File([new Uint8Array([0,0,0,24,102,116,121,112,104,101,105,99,0,0,0,0])],'photo',{type:'application/octet-stream'});
+  assert.equal(await isHeif(file),true);
+  const jpg=new Blob(['converted'],{type:'image/jpeg'});let converted=0;
+  const result=await openPhoto(file,{native:async input=>{if(input===file)throw Error('native');assert.equal(input,jpg);return {image:{width:100,height:80},close(){}}},convert:async input=>{assert.equal(input,file);converted++;return jpg}});
+  assert.equal(converted,1);assert.equal(result.image.width,100);
+});
+test('regular photo with missing MIME is accepted by native decoder and invalid image has clear error',async()=>{
+  const jpeg=new File(['photo'],'camera.jpg');let conversions=0;
+  assert.equal((await openPhoto(jpeg,{native:async()=>({image:{width:100},close(){}}),convert:async()=>{conversions++}})).image.width,100);
+  assert.equal(conversions,0);
+  await assert.rejects(openPhoto(new File(['bad'],'broken.jpg'),{native:async()=>{throw Error('decode')}}),/خوانده نشد/);
 });
