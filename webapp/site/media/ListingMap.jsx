@@ -1,43 +1,71 @@
 import {useEffect,useRef,useState} from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import {createLocationRequest,locationMessage,normalizedPoint,validPoint} from './location.mjs';
 
-const pin=L.divIcon({className:'pk-map-pin',html:'<i></i>',iconSize:[24,32],iconAnchor:[12,30]});
-export default function ListingMap({point,onChange}){
-  const host=useRef(null),map=useRef(null),marker=useRef(null),change=useRef(onChange);
-  const [tileError,setTileError]=useState(false),[locating,setLocating]=useState(false),[locationMessage,setLocationMessage]=useState('');
-  const alive=useRef(true);useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
-  function locate(){if(!navigator.geolocation){setLocationMessage('GPS در این مرورگر در دسترس نیست. محل را روی نقشه انتخاب کنید.');return}setLocating(true);setLocationMessage('');navigator.geolocation.getCurrentPosition(p=>{if(!alive.current||!map.current)return;setLocating(false);const {latitude,longitude,accuracy}=p.coords;map.current.setView([latitude,longitude],Math.min(18,accuracy>1000?12:16));choose(L.latLng(latitude,longitude));setLocationMessage('موقعیت دریافت شد. دقت تقریبی '+Math.round(accuracy)+' متر؛ محل را قبل از نشر بررسی کنید.')},e=>{if(!alive.current)return;setLocating(false);setLocationMessage(e.code===1?'اجازهٔ GPS داده نشد. محل را دستی انتخاب کنید.':'موقعیت پیدا نشد. دوباره تلاش کنید یا محل را دستی انتخاب کنید.')},{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
-  const initial=useRef(point);
-  change.current=onChange;
-  function choose(latlng){
-    change.current?.({latitude:+latlng.lat.toFixed(6),longitude:+latlng.wrap().lng.toFixed(6)});
+export default function ListingMap({point,onChange,autoLocate=false}){
+  const host=useRef(null),map=useRef(null),change=useRef(onChange),latest=useRef(point);
+  change.current=onChange;latest.current=point;
+  const [provider,setProvider]=useState('vector'),[ready,setReady]=useState(false),[tileError,setTileError]=useState(false);
+  const [locating,setLocating]=useState(false),[message,setMessage]=useState('');
+  const [retry,setRetry]=useState(0);
+  const gps=useRef(null),pendingCenter=useRef(null);
+  if(!gps.current)gps.current=createLocationRequest(typeof navigator==='undefined'?null:navigator.geolocation);
+  function pick(latitude,longitude){
+    const next=normalizedPoint(latitude,longitude);if(!next)return;
+    gps.current.cancel();pendingCenter.current=null;setLocating(false);setMessage('');
+    latest.current=next;change.current?.(next);
+  }
+  function locate(){
+    if(!change.current)return;
+    setLocating(true);setMessage('');
+    gps.current.request((next,accuracy)=>{
+      setLocating(false);latest.current=next;
+      pendingCenter.current={point:next,zoom:accuracy!==null&&accuracy>1000?12:16};
+      if(map.current){map.current.center(next,pendingCenter.current.zoom);pendingCenter.current=null}
+      change.current?.(next);
+      setMessage('موقعیت دریافت شد.'+(accuracy===null?'':' دقت تقریبی '+accuracy+' متر.')+' پیش از نشر، محل را بررسی کنید.');
+    },code=>{setLocating(false);setMessage(locationMessage(code))});
+  }
+  function clear(){
+    gps.current.cancel();pendingCenter.current=null;setLocating(false);setMessage('');latest.current=null;change.current?.(null);
   }
   useEffect(()=>{
-    const start=initial.current;
-    const view=L.map(host.current,{scrollWheelZoom:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1})
-      .setView(start?[start.latitude,start.longitude]:[34.1,66.2],start?15:6);
-    map.current=view;
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,noWrap:true,
-      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'})
-      .on('tileerror',()=>setTileError(true)).addTo(view);
-    if(change.current)view.on('click',e=>choose(e.latlng));
-    const observer=new ResizeObserver(()=>view.invalidateSize());observer.observe(host.current);
-    return ()=>{observer.disconnect();view.remove();map.current=null;marker.current=null};
-  },[]);
+    if(autoLocate&&!latest.current&&change.current)locate();
+    return ()=>gps.current.cancel();
+  },[autoLocate]);
   useEffect(()=>{
-    const view=map.current;
-    if(!view)return;
-    if(!point){marker.current?.remove();marker.current=null;return}
-    const xy=[point.latitude,point.longitude];
-    if(marker.current){marker.current.setLatLng(xy);return}
-    marker.current=L.marker(xy,{icon:pin,draggable:!!change.current,title:'محل اعلان'})
-      .on('dragend',e=>choose(e.target.getLatLng())).addTo(view);
-  },[point]);
-  return <div className="pk-map-box"><div className="pk-map" ref={host} aria-label="نقشهٔ محل اعلان" dir="ltr"/>
+    let alive=true,instance=null,loaded=false,timer;
+    setReady(false);setTileError(false);
+    const fail=()=>{if(!alive)return;setTileError(true);if(provider==='vector'&&!loaded)setProvider('raster')};
+    const ok=()=>{if(!alive)return;loaded=true;clearTimeout(timer);setReady(true)};
+    async function init(){
+      try{
+        const create=provider==='vector'?(await import('./vectorMap')).createVectorMap:(await import('./rasterMap')).createRasterMap;
+        if(!alive)return;
+        if(provider==='vector')timer=setTimeout(fail,12000);
+        instance=create(host.current,{point:validPoint(latest.current)?latest.current:null,editable:!!change.current,
+          onPick:pick,onReady:ok,onError:()=>{if(alive)setTileError(true)}});
+        map.current=instance;instance.setPoint(validPoint(latest.current)?latest.current:null);
+        if(pendingCenter.current){instance.center(pendingCenter.current.point,pendingCenter.current.zoom);pendingCenter.current=null}
+      }catch{fail()}
+    }
+    void init();
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>map.current?.resize()):null;
+    observer?.observe(host.current);
+    return ()=>{alive=false;clearTimeout(timer);observer?.disconnect();instance?.destroy();map.current=null;if(host.current)host.current.replaceChildren()};
+  },[provider,retry]);
+  useEffect(()=>{map.current?.setPoint(validPoint(point)?point:null)},[point]);
+  return <div className="pk-map-box">
+    <div className="pk-map" ref={host} aria-label="نقشهٔ محل اعلان" dir="ltr"/>
+    {!ready&&<small role="status">در حال بارگیری نقشه…</small>}
     {tileError&&<small role="status">بخشی از نقشه بارگیری نشد. اتصال اینترنت را بررسی کنید.</small>}
-    {onChange&&<div className="pk-map-tools"><button type="button" disabled={locating} onClick={locate}>{locating?'در حال دریافت موقعیت…':'موقعیت فعلی من (GPS)'}</button><button type="button" onClick={()=>choose(map.current.getCenter())}>انتخاب مرکز نقشه</button>
-      {point&&<button type="button" onClick={()=>onChange(null)}>حذف موقعیت</button>}</div>}
-    {locationMessage&&<p role="status">{locationMessage}</p>}{point&&<small dir="ltr">{point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small>}
+    {provider==='raster'&&<small>نقشهٔ سازگار با دستگاه شما فعال است.</small>}
+    {onChange&&<div className="pk-map-tools">
+      <button type="button" disabled={locating} onClick={locate}>{locating?'در حال دریافت موقعیت…':'موقعیت فعلی من (GPS)'}</button>
+      <button type="button" disabled={!ready} onClick={()=>{const p=map.current?.getCenter();if(p)pick(p.latitude,p.longitude)}}>انتخاب مرکز نقشه</button>
+      {(point||locating)&&<button type="button" onClick={clear}>{point?'حذف موقعیت':'لغو دریافت موقعیت'}</button>}
+    </div>}
+    {tileError&&<button type="button" className="pk-outline" onClick={()=>provider==='vector'?setProvider('raster'):setRetry(n=>n+1)}>نقشهٔ جایگزین / تلاش دوباره</button>}
+    {onChange&&<small>برای انتخاب دستی روی نقشه بزنید یا نشان محل را جابه‌جا کنید. روشن بودن GPS و اجازه مرورگر برای دریافت خودکار لازم است.</small>}
+    {message&&<p role="status">{message}</p>}{validPoint(point)&&<small dir="ltr">{point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small>}
   </div>;
 }

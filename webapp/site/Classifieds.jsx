@@ -14,13 +14,13 @@ import {navigate} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
 import {ReportForm} from './MarketExtras';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
-function MapSection({point,onChange}){
-  const [open,setOpen]=useState(false);
+function MapSection({point,onChange,autoLocate=false}){
+  const [open,setOpen]=useState(!!onChange);
   return <section className="pk-map-section"><h2>موقعیت روی نقشه</h2>
-    {onChange&&<small>نقطه‌ای که انتخاب می‌کنید در اعلان عمومی نمایش داده می‌شود.</small>}
-    {open?<Suspense fallback={<div className="pk-map" role="status">در حال بارگیری نقشه…</div>}><ListingMap point={point} onChange={onChange}/></Suspense>:
+    {onChange&&<small>موقعیت فعلی با اجازهٔ شما دریافت می‌شود. نقطه‌ای که هنگام نشر تأیید می‌کنید در اعلان عمومی نمایش داده می‌شود؛ در صورت نیاز محل را تغییر دهید یا حذف کنید.</small>}
+    {open?<Suspense fallback={<div className="pk-map" role="status">در حال بارگیری نقشه…</div>}><ListingMap point={point} onChange={onChange} autoLocate={autoLocate}/></Suspense>:
       <button className="pk-outline" type="button" onClick={()=>setOpen(true)}><MapPin size={18}/>{onChange?(point?'ویرایش موقعیت':'انتخاب محل روی نقشه'):'نمایش محل روی نقشه'}</button>}
-    {!onChange&&point&&<a className="ad-back" href={'https://www.openstreetmap.org/?mlat='+point.latitude+'&mlon='+point.longitude+'#map=16/'+point.latitude+'/'+point.longitude} target="_blank" rel="noopener noreferrer">باز کردن در OpenStreetMap</a>}
+    {!onChange&&point&&<a className="ad-back" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer">باز کردن در Google Maps</a>}
   </section>;
 }
 const emptyForm={title:'',description:'',city:'',category:'goods',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
@@ -105,7 +105,7 @@ function Editor({ad}){
           <div className="ad-pair"><label className="sw-field">شمارهٔ واتسپ<input dir="ltr" type="tel" maxLength={22} placeholder="+93" {...field('whatsapp')}/></label>
           <label className="sw-field">آی‌دی تلگرام<input dir="ltr" maxLength={33} placeholder="@username" {...field('telegram')}/></label></div>
         </section>
-        <MapSection point={point} onChange={setPoint}/>
+        <MapSection point={point} onChange={setPoint} autoLocate={!ad}/>
       </div><div className="pk-form-media"><PhotoPicker items={items} onChange={setItems} enabled={settings?!!settings.uploads:undefined}
         locked={!!busy} onBusy={active=>setBusy(active?'photo':'')} onError={setError}/></div></div>
       <div className="pk-publish">

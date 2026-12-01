@@ -3,12 +3,12 @@ import {readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 const root=new URL('../site/',import.meta.url);
-const html=`<!doctype html><body>RUNNING<script type="importmap">{"imports":{"heic-to/csp":"/heic-decoder.js"}}</script><script type="module">
-import {encodePhoto,tintMark} from '/media/imageEncoder.mjs';
+const html=`<!doctype html><head><style>@font-face{font-family:Peyda;src:url('/assets/Peyda-Bold.woff2');font-weight:551 900}</style></head><body>RUNNING<script type="importmap">{"imports":{"heic-to/csp":"/heic-decoder.js"}}</script><script type="module">
+import {encodePhoto,tintMark,loadBrandFont} from '/media/imageEncoder.mjs';
 import {openPhoto,convertHeif} from '/media/imageDecoder.mjs';
 import {IMAGE_LIMITS} from '/media/imagePolicy.mjs';
 try {
- const markImg=new Image();markImg.src='/assets/mark-144.webp';await markImg.decode();const mark=tintMark(markImg);
+ const markImg=new Image();markImg.src='/assets/mark-144.webp';await markImg.decode();const mark=tintMark(markImg);await loadBrandFont();
  const source=document.createElement('canvas');source.width=1600;source.height=1000;
  const ctx=source.getContext('2d');const grad=ctx.createLinearGradient(0,0,1600,1000);grad.addColorStop(0,'#102a43');grad.addColorStop(1,'#0898f8');ctx.fillStyle=grad;ctx.fillRect(0,0,1600,1000);
  for(let i=0;i<300;i++){ctx.fillStyle=i%2?'#f0ca91':'#58b808';ctx.fillRect((i*137)%1600,(i*93)%1000,32,25)}
@@ -23,7 +23,7 @@ try {
   const decoded=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=decoded.width;c.height=decoded.height;const g=c.getContext('2d');g.drawImage(decoded,0,0);
   if(Math.max(c.width,c.height)!==IMAGE_LIMITS[variant].side)throw Error('unexpected size '+variant+' '+c.width);
   const inset=Math.min(c.width,c.height)*.035;
-  const pixels=g.getImageData(Math.floor(inset),Math.floor(inset),Math.ceil(c.width*.25),Math.ceil(c.height*.10)).data;
+  const pixels=g.getImageData(Math.floor(inset),Math.floor(inset),Math.ceil(c.width*.10),Math.ceil(c.height*.10)).data;
   let red=0,white=0;for(let i=0;i<pixels.length;i+=4){if(pixels[i]>155&&pixels[i]>pixels[i+1]*1.5&&pixels[i]>pixels[i+2]*1.5)red++;if(pixels[i]>230&&pixels[i+1]>230&&pixels[i+2]>230)white++}
   if(red<20||white>10)throw Error('logo color or transparent background incorrect '+variant+' '+red+' '+white);
   result[variant]={width:c.width,height:c.height,bytes:blob.size};decoded.close();
@@ -37,7 +37,7 @@ const server=createServer(async(req,res)=>{
  try{if(req.url==='/result'&&req.method==='POST'){let value='';for await(const chunk of req)value+=chunk;res.end('ok');finish(value);return}if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(html);return}
  if(req.url==='/heic-decoder.js'){res.setHeader('Content-Type','text/javascript');res.end(await readFile(new URL(import.meta.resolve('heic-to/csp'))));return}
  if(req.url==='/fixture.heic'){res.setHeader('Content-Type','image/heic');res.end(await readFile(process.env.PAKAT_HEIC_FIXTURE));return}
- const allowed={'/media/imageDecoder.mjs':'text/javascript','/media/imageEncoder.mjs':'text/javascript','/media/imagePolicy.mjs':'text/javascript','/assets/mark-144.webp':'image/webp'};
+ const allowed={'/media/imageDecoder.mjs':'text/javascript','/media/imageEncoder.mjs':'text/javascript','/media/imagePolicy.mjs':'text/javascript','/assets/mark-144.webp':'image/webp','/assets/Peyda-Bold.woff2':'font/woff2'};
  if(!allowed[req.url]){res.writeHead(404);res.end();return}
  res.setHeader('Content-Type',allowed[req.url]);res.end(await readFile(new URL(req.url.slice(1),root)));
  }catch{res.writeHead(500);res.end()}
