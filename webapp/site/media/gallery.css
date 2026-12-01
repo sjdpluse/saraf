@@ -41,3 +41,58 @@
 .pk-location-actions{margin-block:8px;justify-content:space-between}
 .pk-location-actions .pk-location-remove{border:0;background:transparent;color:var(--pk-muted)}
 .pk-map-box>small{display:block;margin-top:5px}
+
+/* Pakat listing studio: calm two-column workspace, single-column mobile flow. */
+.ad-page.pk-listing-studio{max-width:1080px;margin-block:28px 52px}
+.pk-studio-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px}
+.pk-studio-header .ad-back{display:inline-flex;gap:7px;align-items:center;margin-bottom:6px;color:var(--pk-muted);font-size:.83rem}
+.sw .pk-studio-header h1{font-size:clamp(1.45rem,3vw,2rem);line-height:1.35;font-weight:750;letter-spacing:-.025em}
+.pk-studio-cancel{min-height:40px;white-space:nowrap;text-decoration:none}
+.pk-listing-studio .pk-studio-form{margin:0;background:transparent}
+.pk-studio-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:16px;align-items:start}
+.pk-studio-main,.pk-studio-side{display:grid;gap:14px;min-width:0;align-content:start}
+.pk-studio-card{display:grid;gap:16px;min-width:0;background:var(--pk-surface);border:1px solid var(--pk-line);border-radius:12px;padding:20px}
+.pk-studio-card h2,.pk-studio-card .pk-photo-heading h2{font-size:1rem;font-weight:750;color:var(--pk-text);margin:0}
+.pk-studio-card-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pk-studio-card-title small{white-space:nowrap}
+.pk-studio-card .sw-field{gap:7px;color:var(--pk-text);font-size:.875rem;font-weight:550}
+.pk-studio-card .sw-field :is(input,select,textarea){min-height:46px;border-color:var(--pk-line-strong);border-radius:8px;font-weight:400;transition:border-color .16s,box-shadow .16s}
+.pk-studio-card .sw-field :is(input,textarea)::placeholder{color:var(--pk-muted);opacity:.85}
+.pk-studio-card .sw-field :is(input,select,textarea):focus{outline:2px solid var(--pk-navy);outline-offset:1px}
+.pk-studio-card textarea{line-height:1.8;min-height:130px}
+.pk-price-fields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+.pk-studio-card .sw-segments{padding:4px;gap:4px}
+.pk-studio-card .sw-segments button{min-height:40px;padding-inline:16px}
+.pk-preview-card{overflow:hidden;border:1px solid var(--pk-line);border-radius:10px}
+.pk-preview-cover{aspect-ratio:16/10;display:grid;place-items:center;background:var(--pk-soft);color:var(--pk-muted);overflow:hidden}
+.pk-preview-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pk-preview-body{padding:14px;display:grid;gap:5px;overflow-wrap:anywhere}
+.pk-preview-body h3{font-size:1rem;margin:0;line-height:1.5;font-weight:700}
+.pk-preview-body strong{font-size:1rem;color:var(--pk-text)}
+.pk-preview-body small{display:flex;align-items:center;gap:5px}
+.pk-studio-media .pk-photo-drop{min-height:170px;border-radius:10px}
+.pk-studio-media .pk-photo-drop button{background:var(--pk-surface);font-weight:650}
+.pk-studio-card .pk-map-section{border-top:1px solid var(--pk-line);padding-top:14px;gap:9px}
+.pk-studio-card .pk-map-section h2{font-size:.9rem}
+.pk-studio-card .pk-location-add{justify-self:stretch;background:var(--pk-soft);border-color:var(--pk-line);justify-content:flex-start}
+.pk-location-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--pk-soft);padding:12px;border-radius:8px;font-size:.875rem}
+.pk-location-summary a{margin-inline-start:auto;font-size:.8rem;color:var(--pk-navy)}
+.pk-map[hidden]{display:none}
+.pk-studio-footer{margin-top:2px}
+.pk-studio-footer .pk-publish{gap:14px;border-radius:12px;padding:16px 20px;box-shadow:0 2px 8px rgba(16,42,67,.03)}
+.sw .pk-studio-submit{min-width:176px;min-height:48px;background:var(--pk-action);color:white;font-size:.95rem}
+.pk-studio-error{background:var(--pk-error-bg);color:var(--pk-error);padding:12px 16px;border-radius:8px;margin:0 0 10px}
+.pk-studio-delete{margin-top:20px;color:var(--pk-error)}
+.pk-studio-delete .sw-text-button{color:var(--pk-error)}
+@media(max-width:760px){
+ .ad-page.pk-listing-studio{max-width:560px;margin-block:16px 30px}
+ .pk-studio-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .pk-studio-main,.pk-studio-side{gap:12px}
+ .pk-studio-card{padding:16px;gap:13px}
+ .pk-studio-header{align-items:center;margin-bottom:14px}
+ .pk-studio-side .pk-studio-preview{order:3}
+ .pk-studio-footer .pk-publish{padding:14px}
+ .sw .pk-studio-submit{width:100%}
+}
+@media(max-width:360px){.pk-price-fields{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.pk-studio-card .sw-field :is(input,select,textarea){transition:none}}

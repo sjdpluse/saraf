@@ -1,7 +1,4 @@
-# Pakat Google Maps setup
-
-The public website uses Google Maps JavaScript API when the Cloudflare Pages production environment variable `GOOGLE_MAPS_API_KEY` is configured. This is a browser-visible key: restrict it to Maps JavaScript API and the exact authorized website HTTP referrers (e.g. https://pakataf.pages.dev/* and https://pakat.af/* after domain activation). Enable billing and configure project quotas before enabling; this change does not create a Google Cloud project, enable billing, or add a key. No key should be committed.
-
-Without a key, or if Google Maps cannot initialize, the existing MapLibre / Leaflet fallback remains available. GPS is only requested when the seller chooses to add an optional listing location; coordinates are not written until the listing is saved.
-
-Google Maps JavaScript API: https://developers.google.com/maps/documentation/javascript/get-api-key
+# Pakat map configuration
+Google Maps JavaScript API is the preferred map. Configure a restricted browser API key as GOOGLE_MAPS_API_KEY in Cloudflare Pages production (and preview if needed). Enable the Maps JavaScript API in a Google Cloud project and enable billing for production. Restrict by website HTTP referrer and API; set quotas and alerts in Google Cloud. Never commit the key. A Maps Demo Key is for prototyping, not production.
+Until a valid key is configured, GPS and external Google Maps URLs work without a key. A buyer can open the public listing location in Google Maps. A seller can explicitly select the alternative map for manual positioning. No automatic MapLibre/OpenFreeMap fallback is loaded. Attribution remains visible if the seller chooses the fallback.
+The optional seller location is only published with the listing, never requested on page load.
