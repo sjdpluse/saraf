@@ -1,6 +1,6 @@
 import {photoUrl} from '../listings';
 import brandMarkUrl from '../assets/mark-144.webp';
-import {encodePhoto,tintMark} from './imageEncoder.mjs';
+import {encodePhoto,tintMark,loadBrandFont} from './imageEncoder.mjs';
 import {loadImage,openPhoto} from './imageDecoder.mjs';
 
 export function galleryOf(ad) {
@@ -25,7 +25,7 @@ function loadBrandMark(){
 export async function preparePhoto(file){
   const opened=await openPhoto(file);
   try{
-    const mark=await loadBrandMark();
+    const [mark]=await Promise.all([loadBrandMark(),loadBrandFont()]);
     const display=await encodePhoto(opened.image,mark,'display');
     const thumb=await encodePhoto(opened.image,mark,'thumb');
     return {key:crypto.randomUUID(),display,thumb,preview:URL.createObjectURL(thumb)};

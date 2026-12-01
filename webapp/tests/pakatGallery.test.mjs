@@ -168,13 +168,13 @@ test('center crop matches market cards; Display retains aspect and never enlarge
   assert.equal(photoGeometry(1080,1920,1600,'display').width,900);
   assert.equal(photoGeometry(200,150,640,'thumb').width,200);
 });
-test('brand mark is fully opaque, inset at physical top-left and wordmark is to its right',()=>{
+test('brand mark is fully opaque, inset at physical top-left and Dari wordmark is centered below',()=>{
   const calls=[];const ctx={save(){},restore(){},measureText(){return {width:46}},translate(...a){calls.push(['translate',...a])},scale(...a){calls.push(['scale',...a])},beginPath(){},roundRect(...a){calls.push(['badge',...a])},fill(){},drawImage(...a){calls.push(['mark',this.globalAlpha,...a])},fillText(...a){calls.push(['text',this.globalAlpha,...a,this.fillStyle])}};
   drawBrand(ctx,{naturalWidth:144,naturalHeight:72},640,480);
   const mark=calls.find(x=>x[0]==='mark'),word=calls.find(x=>x[0]==='text'),inset=calls.find(x=>x[0]==='translate');
-  assert.equal(mark[1],1);assert.equal(word[1],1);assert.equal(word[2],'Pakat');
-  assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[3]>mark[3]+mark[5]);
-  assert.equal(ctx.direction,'ltr');assert.equal(word.at(-1),'#102A43');assert.equal(calls.some(x=>x[0]==='badge'),false);
+  assert.equal(mark[1],1);assert.equal(word[1],1);assert.equal(word[2],'پاکــت');
+  assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[4]>mark[4]+mark[6]);assert.equal(word[3],mark[3]+mark[5]/2);assert.match(ctx.font,/875 14px Peyda/);assert.equal(ctx.textAlign,'center');
+  assert.equal(ctx.direction,'rtl');assert.equal(word.at(-1),'#102A43');assert.equal(calls.some(x=>x[0]==='badge'),false);
 });
 test('encoder starts at high thumbnail quality, respects cap and reduces dimensions on difficult pictures',async(t)=>{
   const calls=[];const previous=globalThis.document;
@@ -200,4 +200,25 @@ test('regular photo with missing MIME is accepted by native decoder and invalid 
   assert.equal((await openPhoto(jpeg,{native:async()=>({image:{width:100},close(){}}),convert:async()=>{conversions++}})).image.width,100);
   assert.equal(conversions,0);
   await assert.rejects(openPhoto(new File(['bad'],'broken.jpg'),{native:async()=>{throw Error('decode')}}),/خوانده نشد/);
+});
+
+import {createLocationRequest,normalizedPoint,locationMessage} from '../site/media/location.mjs';
+test('GPS starts high accuracy automatically when called and respects manual cancel',()=>{
+  let success,fail,options,points=[];
+  const controller=createLocationRequest({getCurrentPosition(a,b,c){success=a;fail=b;options=c}});
+  controller.request((p,a)=>points.push([p,a]),()=>{throw Error('unexpected failure')});
+  assert.deepEqual(options,{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  controller.cancel();success({coords:{latitude:34.5,longitude:69.2,accuracy:7}});
+  assert.deepEqual(points,[]);
+  controller.request((p,a)=>points.push([p,a]),()=>{throw Error('unexpected failure')});
+  success({coords:{latitude:34.51234567,longitude:69.23456789,accuracy:11.3}});
+  assert.deepEqual(points,[[{latitude:34.512346,longitude:69.234568},11]]);
+  assert.deepEqual(normalizedPoint(34,181),{latitude:34,longitude:-179});
+});
+test('GPS failure gives actionable message, invalid coordinates rejected',()=>{
+  let error;
+  const controller=createLocationRequest({getCurrentPosition(a,b){b({code:1})}});
+  controller.request(()=>{throw Error('unexpected location')},code=>error=locationMessage(code));
+  assert.match(error,/اجازه/);assert.match(locationMessage(2),/GPS/);
+  assert.equal(normalizedPoint(91,20),null);
 });
