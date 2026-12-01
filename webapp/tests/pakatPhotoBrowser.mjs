@@ -23,11 +23,13 @@ try {
   if(p[0]<190||p[1]<190||p[2]<190)throw Error('opaque white brand badge not visible '+variant+' '+p);
   result[variant]={width:c.width,height:c.height,bytes:blob.size};decoded.close();
  }
- document.body.textContent='PASS '+JSON.stringify(result);
-}catch(e){document.body.textContent='FAIL '+e.message}
+ await fetch('/result',{method:'POST',body:'PASS '+JSON.stringify(result)});
+}catch(e){await fetch('/result',{method:'POST',body:'FAIL '+e.message})}
 </script></body>`;
+let finish;
+const outcome=new Promise(resolve=>{finish=resolve});
 const server=createServer(async(req,res)=>{
- try{if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(html);return}
+ try{if(req.url==='/result'&&req.method==='POST'){let value='';for await(const chunk of req)value+=chunk;res.end('ok');finish(value);return}if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(html);return}
  const allowed={'/media/imageEncoder.mjs':'text/javascript','/media/imagePolicy.mjs':'text/javascript','/assets/mark-144.webp':'image/webp'};
  if(!allowed[req.url]){res.writeHead(404);res.end();return}
  res.setHeader('Content-Type',allowed[req.url]);res.end(await readFile(new URL(req.url.slice(1),root)));
@@ -36,8 +38,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  const chrome=process.env.CHROME_BIN||'google-chrome';
- const child=spawn(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--virtual-time-budget=15000','--dump-dom','http://127.0.0.1:'+server.address().port],{stdio:['ignore','pipe','pipe']});
- let out='',err='';child.stdout.on('data',v=>out+=v);child.stderr.on('data',v=>err+=v);
- const code=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve)});
- assert.equal(code,0,err);assert.match(out,/<body>PASS /,out);console.log(out);
+ const child=spawn(chrome,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-port=0','http://127.0.0.1:'+server.address().port],{stdio:['ignore','ignore','pipe']});
+ let err='';child.stderr.on('data',v=>err+=v);
+ let timer;
+ try{const result=await Promise.race([outcome,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Browser timeout: '+err)),45000);child.once('error',reject);child.once('exit',code=>reject(Error('Browser exited '+code+' '+err)))})]);assert.match(result,/^PASS /);console.log(result)}finally{clearTimeout(timer);child.kill()}
 }finally{server.close()}
