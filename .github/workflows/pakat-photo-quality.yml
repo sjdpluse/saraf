@@ -23,7 +23,7 @@ jobs:
       - name: Generate HEIC fixture
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libheif-examples
+          sudo apt-get install -y -qq libheif-examples libheif-plugin-x265
           python3 -c "import struct,zlib; p=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); open('/tmp/pakat-fixture.png','wb').write(b'\x89PNG\r\n\x1a\n'+p(b'IHDR',struct.pack('>IIBBBBB',64,64,8,2,0,0,0))+p(b'IDAT',zlib.compress((b'\x00'+b'\x22\x66\xaa'*64)*64))+p(b'IEND',b''))"
           heif-enc -o /tmp/pakat-fixture.heic /tmp/pakat-fixture.png
       - run: PAKAT_HEIC_FIXTURE=/tmp/pakat-fixture.heic node webapp/tests/pakatPhotoBrowser.mjs
