@@ -13,7 +13,7 @@ const emptyFilters={q:'',city:'',category:'',currency:'',min:'',max:'',priceType
 function Photo({ad}){
   const Icon=categories[ad.category]?.[1]||Tag;
   const cover=galleryOf(ad)[0];
-  return cover?<img className="ad-thumb" src={mediaUrl(ad.id,cover,'thumb')} alt="" width="320" height="240" loading="lazy" decoding="async"/>:
+  return cover?<img className="ad-thumb" src={mediaUrl(ad.id,cover,'thumb')} alt="" width="640" height="480" loading="lazy" decoding="async"/>:
     <div className="ad-thumb ad-placeholder"><Icon size={36} aria-hidden="true"/></div>;
 }
 export default function AdMarket({mine,viewer,category='',shop=''}){

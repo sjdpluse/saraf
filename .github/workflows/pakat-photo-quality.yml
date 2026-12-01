@@ -1,0 +1,24 @@
+name: Pakat photo quality checks
+on:
+  push:
+    branches: [fix/pakat-photo-quality]
+  pull_request:
+    branches: [feat/public-saraf-website]
+    paths:
+      - 'webapp/site/media/**'
+      - 'functions/api/gallery-save.js'
+      - 'webapp/tests/pakatGallery.test.mjs'
+      - 'webapp/tests/pakatPhotoBrowser.mjs'
+jobs:
+  photo-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix webapp
+      - run: node --test webapp/tests/pakatGallery.test.mjs webapp/tests/pakatMarketFeatures.test.mjs webapp/tests/pakatRoutes.test.mjs webapp/tests/pakatListingDetails.test.mjs webapp/tests/website.test.mjs webapp/tests/websiteSession.test.mjs
+      - run: node webapp/tests/pakatPhotoBrowser.mjs
+      - run: npm --prefix webapp run build:website

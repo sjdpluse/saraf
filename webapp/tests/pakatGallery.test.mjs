@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {IMAGE_LIMITS,MAX_IMAGES,MAX_GALLERY_REQUEST} from '../site/media/imagePolicy.mjs';
+import {photoGeometry,drawBrand,encodePhoto} from '../site/media/imageEncoder.mjs';
 import {imagePart,onRequestPost} from '../../functions/api/gallery-save.js';
 import {galleryWrite} from '../../supabase/functions/saraf-website/gallery.ts';
 import {onRequest as serveImage} from '../../functions/media/[[path]].js';
@@ -22,9 +24,9 @@ function submit(order,options={}){
 }
 
 test('WebP signature, RIFF bounds and dimensions are checked',async()=>{
-  await imagePart(file(),45000,320);
+  await imagePart(file(),IMAGE_LIMITS.thumb.bytes,IMAGE_LIMITS.thumb.side);
   const oversized=Buffer.from(full);oversized.writeUInt16LE(641,26);
-  for(const bytes of [oversized,Buffer.from('not an image'),full.subarray(0,30)])await assert.rejects(imagePart(file(bytes),45000,320));
+  for(const bytes of [oversized,Buffer.from('not an image'),full.subarray(0,30)])await assert.rejects(imagePart(file(bytes),IMAGE_LIMITS.thumb.bytes,IMAGE_LIMITS.thumb.side));
 });
 test('ninth image, duplicates, cross-origin requests and missing R2 fail before network access',async()=>{
   for(const [request,status] of [[submit(Array.from({length:9},(_,i)=>'new-'+i)),400],
@@ -149,4 +151,33 @@ test('media gateway redirects fail closed without retrieving R2 objects',async(t
     assert.equal(r.status,503);assert.equal(r.headers.get('Cache-Control'),'no-store');
     assert.equal(reads,0);assert.equal(gate.mock.callCount(),1);
   }finally{globalThis.caches=previous}
+});
+
+test('thumbnail budget and server accept 640 pixels, reject 641, preserve eight-image capacity',async()=>{
+  const max=Buffer.from(full);max.writeUInt16LE(640,26);
+  assert.ok(await imagePart(file(max),IMAGE_LIMITS.thumb.bytes,IMAGE_LIMITS.thumb.side));
+  const tooBig=Buffer.from(full);tooBig.writeUInt16LE(641,26);
+  await assert.rejects(imagePart(file(tooBig),IMAGE_LIMITS.thumb.bytes,IMAGE_LIMITS.thumb.side));
+  assert.ok(MAX_GALLERY_REQUEST>MAX_IMAGES*(IMAGE_LIMITS.thumb.bytes+IMAGE_LIMITS.display.bytes));
+});
+test('center crop matches market cards; Display retains aspect and never enlarges source',()=>{
+  assert.deepEqual(photoGeometry(1920,1080,640,'thumb'),{sx:240,sy:0,sw:1440,sh:1080,width:640,height:480});
+  assert.deepEqual(photoGeometry(1080,1920,640,'thumb'),{sx:0,sy:555,sw:1080,sh:810,width:640,height:480});
+  assert.equal(photoGeometry(1080,1920,1600,'display').height,1600);
+  assert.equal(photoGeometry(1080,1920,1600,'display').width,900);
+  assert.equal(photoGeometry(200,150,640,'thumb').width,200);
+});
+test('brand mark is fully opaque, inset at physical top-left and wordmark is to its right',()=>{
+  const calls=[];const ctx={save(){},restore(){},measureText(){return {width:46}},translate(...a){calls.push(['translate',...a])},scale(...a){calls.push(['scale',...a])},beginPath(){},roundRect(...a){calls.push(['badge',...a])},fill(){},drawImage(...a){calls.push(['mark',this.globalAlpha,...a])},fillText(...a){calls.push(['text',this.globalAlpha,...a])}};
+  drawBrand(ctx,{naturalWidth:144,naturalHeight:72},640,480);
+  const mark=calls.find(x=>x[0]==='mark'),word=calls.find(x=>x[0]==='text'),inset=calls.find(x=>x[0]==='translate');
+  assert.equal(mark[1],1);assert.equal(word[1],1);assert.equal(word[2],'Pakat');
+  assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[3]>mark[3]+mark[5]);
+  assert.equal(ctx.direction,'ltr');
+});
+test('encoder starts at high thumbnail quality, respects cap and reduces dimensions on difficult pictures',async(t)=>{
+  const calls=[];const previous=globalThis.document;
+  const ctx={save(){},restore(){},fillRect(){},drawImage(){},measureText(){return {width:46}},translate(){},scale(){},beginPath(){},roundRect(){},fill(){},fillText(){}};
+  globalThis.document={createElement(){return {width:0,height:0,getContext(){return ctx},toBlob(cb,type,q){calls.push([this.width,this.height,q]);cb(new Blob([new Uint8Array(this.width>560?100001:80000)],{type}))}}}};
+  try{const blob=await encodePhoto({naturalWidth:1920,naturalHeight:1080},{naturalWidth:144,naturalHeight:72},'thumb');assert.equal(blob.size,80000);assert.deepEqual(calls[0],[640,480,.88]);assert.equal(calls.at(-1)[0],560)}finally{globalThis.document=previous}
 });
