@@ -1,13 +1,19 @@
 name: Pakat photo quality checks
 on:
   push:
-    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux, feat/pakat-listing-studio, feat/pakat-fast-publish-detail, feat/pakat-provinces-private-contact, fix/pakat-typography, feat/pakat-finance-experience]
+    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux, feat/pakat-listing-studio, feat/pakat-fast-publish-detail, feat/pakat-provinces-private-contact, fix/pakat-typography, feat/pakat-finance-experience, feat/pakat-brand-expression]
   pull_request:
     branches: [feat/public-saraf-website]
     paths:
       - 'webapp/site/media/**'
       - 'webapp/site/typography.css'
       - 'webapp/site/MarketBoard.jsx'
+      - 'webapp/site/Header.jsx'
+      - 'webapp/site/main.jsx'
+      - 'webapp/site/marketsNav.js'
+      - 'webapp/site/pakat-tokens.css'
+      - 'webapp/site/AdMarket.jsx'
+      - 'webapp/site/directory.css'
       - 'webapp/site/Markets.jsx'
       - 'webapp/site/market.css'
       - 'webapp/site/trade.css'

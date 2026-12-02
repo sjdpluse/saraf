@@ -10,6 +10,8 @@ await writeFile(entry,`
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import MarketBoard from './MarketBoard.jsx';
+import Header from './Header.jsx';
+import {marketPages,isFinanceSection} from './marketsNav.js';
 import TradeLayout from './TradeLayout.jsx';
 import Buy from '../src/pages/Buy.jsx';
 import Sell from '../src/pages/Sell.jsx';
@@ -21,7 +23,7 @@ import '../src/flow-refinements.css';
 const root=createRoot(document.getElementById('root'));
 const original=window.fetch.bind(window),wait=async(fn)=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,35))}throw Error('timeout')};
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
-const render=el=>root.render(<div className="sw">{el}</div>);
+const render=el=>root.render(<div className="sw"><Header page={el.props.page||"buy"}/>{el}</div>);
 function fill(selector,value){const el=document.querySelector(selector);const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}))}
 function clickText(selector,text){const el=[...document.querySelectorAll(selector)].find(e=>e.textContent.includes(text));check(el,'button missing '+text);el.click()}
 const data={fetchedAt:'2026-12-01T12:00:00Z',quotes:{usd:{saraf_quote:{buy:65,sell:66},local:{buy:64,sell:67},reference_rate:64.5},eur:{local:{buy:70,sell:72},reference_rate:71}},metals:{XAU:{price:2000,rows:[{karat:24,afnGram:4200,usdGram:65,afnMethqal:19353.6}]},XAG:{price:30,rows:[{karat:24,afnGram:65,usdGram:1,afnMethqal:299.52}]}},reference:{usd:65}};
@@ -38,14 +40,31 @@ try{
  const board=page=><MarketBoard page={page} data={data} busy={false} setRefresh={()=>{}} startTransaction={()=>{}}/>;
  render(board('market'));await wait(()=>document.querySelector('.pk-rates-table'));
  check(document.querySelectorAll('.pk-rates-table tbody tr').length===14,'currency count');
+ const primary=[...document.querySelectorAll('.sw-header nav a')];
+ check(primary.length===3&&primary.filter(a=>a.getAttribute('href')==='/market').length===1,'primary finance navigation duplicated');
+ check(!primary.some(a=>a.getAttribute('href')==='/metals'),'duplicate metals tab');
+ check(marketPages.every(p=>isFinanceSection(p)),'finance route membership');
+ check(document.querySelectorAll('.pk-market-nav a').length===5,'sub navigation routes missing');
+ check(document.querySelector('.pk-market-nav a[aria-current=page]').getAttribute('href')==='/market','market tab');
+ check(getComputedStyle(document.querySelector('.pk-finance-header')).backgroundColor==='rgb(21, 59, 128)','navy hero');
+ check(getComputedStyle(document.querySelector('.pk-market-nav a[aria-current=page] .pk-market-nav-icon')).backgroundColor==='rgb(21, 59, 128)','active icon');
  clickText('.pk-rate-sources button','سرای شهزاده');await wait(()=>document.querySelector('.pk-calc-results').textContent.includes('67'));
  clickText('.pk-currency-choice','یورو');await wait(()=>document.querySelector('.pk-calc-results').textContent.includes('72'));
  clickText('.pk-rate-sources button','صرافی‌های محلی');await wait(()=>document.querySelector('.pk-calc-results').textContent.includes('—'));
  check(document.documentElement.scrollWidth<=innerWidth+1,'currency overflow');
  render(board('metals'));await wait(()=>document.querySelector('.pk-metal-hero'));
  check(document.querySelector('.pk-calc-results').textContent.includes('4,410'),'gold calculation');
+ check(document.querySelector('.sw-header nav a[aria-current=page]').getAttribute('href')==='/market','metals primary state');
+ check(document.querySelector('.pk-market-nav a[aria-current=page]').getAttribute('href')==='/metals','metals secondary state');
  clickText('.pk-rate-sources button','نقره');await wait(()=>document.querySelector('.pk-metal-hero').textContent.includes('XAG'));
  check(document.documentElement.scrollWidth<=innerWidth+1,'metals overflow');
+ render(board('convert'));await wait(()=>document.querySelector('.pk-tool-result'));
+ check(document.querySelector('.pk-tool-result').textContent.includes('6,500'),'converter');
+ document.querySelector('.pk-swap').click();await wait(()=>document.querySelector('.pk-tool-result').textContent.includes('1.5385'));
+ check(document.documentElement.scrollWidth<=innerWidth+1,'converter overflow');
+ render(board('crypto'));await wait(()=>document.querySelector('.pk-crypto-panel'));
+ check(document.querySelectorAll('.pk-coin-badge').length===6,'crypto assets missing');
+ check(document.documentElement.scrollWidth<=innerWidth+1,'crypto overflow');
  const props={website:true,Layout:TradeLayout,asset:'USDT',navigate:()=>{},onSelectAsset:()=>{},showError:e=>{throw Error(e)}};
  for(const [side,Component] of [['buy',Buy],['sell',Sell]]){
   render(<Component key={side} {...props}/>);await wait(()=>document.querySelector('.pk-trade .amount-field input'));
