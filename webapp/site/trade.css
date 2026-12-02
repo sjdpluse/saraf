@@ -65,3 +65,12 @@
 .pk-trade .animate-in{animation:none}
 @media(max-width:760px){.sw .pk-trade{width:100%;margin-block:0 20px}.pk-trade-header{margin-bottom:12px;align-items:center}.pk-trade-grid{grid-template-columns:minmax(0,1fr);gap:12px}.pk-trade-main,.pk-trade-summary{padding:16px}.pk-trade-summary{position:static}.pk-trade-progress{gap:5px;margin-bottom:14px}.pk-trade-progress li{flex-direction:column;align-items:center;text-align:center;font-size:.73rem;gap:5px}.pk-trade .network-option-list{grid-template-columns:minmax(0,1fr)}.pk-trade .choice-row{gap:7px}.pk-trade .review-money-grid{grid-template-columns:minmax(0,1fr)}.pk-trade-switch{padding:8px 10px;font-size:.8rem}}
 @media(max-width:360px){.pk-trade .asset-selector-options,.pk-trade .choice-row{grid-template-columns:minmax(0,1fr)}}
+
+.pk-trade .inperson-pass{border:1px solid var(--pk-line);border-radius:10px;background:var(--pk-surface);box-shadow:none}
+.pk-trade .inperson-code{background:var(--pk-soft);color:var(--pk-text);border:0;border-radius:8px}
+.pk-visit-code{display:block;font-size:1.8rem;letter-spacing:.18em;font-weight:700;color:var(--pk-text)}
+.pk-trade .inperson-contact-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pk-trade .inperson-contact-item{min-width:0;overflow-wrap:anywhere}
+.pk-trade .review-hero.buy,.pk-trade .review-hero.sell{border-top:1px solid var(--pk-line)}
+.pk-trade .review-type-pill{background:var(--pk-surface);color:var(--pk-text)}
+@media(max-width:380px){.pk-trade .inperson-contact-grid{grid-template-columns:minmax(0,1fr)}}

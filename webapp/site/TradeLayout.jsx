@@ -11,12 +11,12 @@ export default function TradeLayout({action,asset,amount,quote,step,busy,onBack,
  useEffect(()=>{heading.current?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'})},[step]);
  return <main className="sw-wrap pk-trade" dir="rtl">
   <header className="pk-trade-header"><div><a className="pk-trade-crumb" href="/market">بازار ارز ‹</a><h1>{title} {asset}</h1></div>
-   {step==='amount'&&<a className="pk-trade-switch" href={buy?'/sell':'/buy'}><ArrowsLeftRight size={18}/>{buy?'فروش':'خرید'} تتر</a>}
+   {step==='amount'&&<a className="pk-trade-switch" href={buy?'/sell':'/buy'}><ArrowsLeftRight size={18}/>{buy?'فروش':'خرید'} {asset}</a>}
    {step!=='amount'&&!done&&<button className="pk-trade-switch" type="button" onClick={onBack} disabled={busy}>مرحلهٔ قبل</button>}</header>
   {!done&&<ol className="pk-trade-progress" aria-label="مراحل معامله">{['مقدار و نرخ','کیف پول','تسویه','تأیید'].map((label,i)=><li key={label} aria-current={group===i?'step':undefined} data-complete={i<group}><span>{i<group?'✓':i+1}</span><b>{label}</b></li>)}</ol>}
   <div className="pk-trade-grid">
    <section className="pk-trade-main" aria-labelledby="pk-trade-step"><h2 ref={heading} tabIndex={-1} id="pk-trade-step">{labels[step]}</h2>
-    <fieldset className="pk-trade-fields" disabled={busy} aria-busy={busy}>{children}</fieldset>
+    <fieldset className="pk-trade-fields" disabled={!done&&busy} aria-busy={!done&&busy}>{children}</fieldset>
    </section>
    <aside className="pk-trade-summary"><div className="pk-trade-summary-head"><h2>خلاصهٔ معامله</h2><img src={assetLogo(asset)} alt="" width="32" height="32"/></div>
     <dl><div><dt>دارایی</dt><dd dir="ltr">{asset}</dd></div><div><dt>مقدار</dt><dd dir="ltr">{amount&&Number.isFinite(Number(amount))&&Number(amount)>0?format(Number(amount),8):'—'}</dd></div>

@@ -15,6 +15,7 @@ import {
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { api, ApiError } from "../lib/api";
+import {latinDigits} from "../lib/digits.mjs";
 import {rememberOriginalOrderCard,dispatchOriginalOrderCard} from "../lib/originalAutoOrderCard";
 import { hapticSuccess, hapticError, openTelegramChat } from "../lib/telegram";
 import CopyRow from "../components/CopyRow";
@@ -77,6 +78,7 @@ export default function Sell({website=false, Layout=MiniLayout, asset = "USDT", 
   const [showOnlineProviders, setShowOnlineProviders] = useState(false);
   const [bankInfo, setBankInfo] = useState("");
   const [stablecoinConfig, setStablecoinConfig] = useState(null);
+  const [configAttempt,setConfigAttempt]=useState(0),[configError,setConfigError]=useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [cardPreviewUrl, setCardPreviewUrl] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -112,12 +114,16 @@ export default function Sell({website=false, Layout=MiniLayout, asset = "USDT", 
   const walletForNetwork = selectedNetworkInfo?.deposit_address || null;
   const canUseAzizi = Number(amount) > AZIZI_MIN_AMOUNT;
 
-  useEffect(() => {
-    api.getStablecoinConfig().then(setStablecoinConfig).catch((e) => {
-      showError(e instanceof ApiError ? e.message : "دریافت شبکه‌های پشتیبانی‌شده ناموفق بود.");
+  useEffect(()=>{
+    let active=true;
+    setConfigError(false);
+    api.getStablecoinConfig().then(value=>{if(active)setStablecoinConfig(value)}).catch(e=>{
+      if(!active)return;
+      setConfigError(true);
+      if(!website)showError(e instanceof ApiError?e.message:"دریافت شبکه‌های پشتیبانی‌شده ناموفق بود.");
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return()=>{active=false};
+  },[configAttempt]);
 
   useEffect(() => {
     if (resumeState?.amount && resumeState?.quote && normalizeAsset(resumeState.asset) === selectedAsset) {
@@ -152,7 +158,7 @@ export default function Sell({website=false, Layout=MiniLayout, asset = "USDT", 
   }
 
   async function fetchQuote() {
-    const amt = website?Number(amount):parseFloat(amount);
+    const amt = website&&/^\d+(?:\.\d+)?$|^\.\d+$/.test(amount)?Number(amount):website?NaN:parseFloat(amount);
     if (!Number.isFinite(amt) || amt <= 0) return showError("لطفاً یک مقدار معتبر وارد کنید.");
     setLoadingQuote(true);
     try {
@@ -350,7 +356,7 @@ export default function Sell({website=false, Layout=MiniLayout, asset = "USDT", 
       {step === "amount" && (
         <div className="card animate-in">
           <AssetSelector value={selectedAsset} onChange={onSelectAsset} />
-          <div className="field"><label className="field-label">چند {selectedAsset} می‌خواهید بفروشید؟</label><div className="amount-field"><input className="input num" type="number" inputMode="decimal" placeholder="مثال: 100" value={amount} onChange={(e) => setAmount(e.target.value)} /><span className="amount-badge"><img src={coinLogo} alt={selectedAsset} style={{ borderRadius: "50%" }} /></span></div><div className="notice" style={{ marginTop: 10 }}>{coinName} ({selectedAsset})</div></div>
+          <div className="field"><label className="field-label" htmlFor="trade-amount">چند {selectedAsset} می‌خواهید بفروشید؟</label><div className="amount-field"><input className="input num" type={website?"text":"number"} inputMode="decimal" autoComplete="off" id="trade-amount" placeholder="مثال: 100" value={amount} onChange={(e) => setAmount(website?latinDigits(e.target.value).replace(/٫/g,"."):e.target.value)} /><span className="amount-badge"><img src={coinLogo} alt={selectedAsset} style={{ borderRadius: "50%" }} /></span></div><div className="notice" style={{ marginTop: 10 }}>{coinName} ({selectedAsset})</div></div>
           <button className="btn btn-sell" onClick={fetchQuote} disabled={loadingQuote}>{loadingQuote ? <span className="spinner" /> : "محاسبهٔ نرخ"}</button>
         </div>
       )}
@@ -371,11 +377,12 @@ export default function Sell({website=false, Layout=MiniLayout, asset = "USDT", 
         </div>
       )}
 
-      {step === "network" && (
+      {step === "network" && website&&!stablecoinConfig&&(<div className="card" role="status">{configError?<><p>دریافت شبکه‌ها ممکن نشد.</p><button className="btn btn-outline" onClick={()=>setConfigAttempt(n=>n+1)}>تلاش دوباره</button></>:<p>در حال دریافت شبکه‌ها…</p>}</div>)}
+      {step === "network" && (!website||stablecoinConfig) && (
         <div className="card animate-in">
           <label className="field-label">شبکهٔ ارسال {selectedAsset}</label>
           {networks.length === 0 ? (
-            <div className="notice warn"><Warning size={16} weight="fill" />در حال حاضر آدرس دریافت صراف برای فروش {selectedAsset} تنظیم نشده است. تا زمان تنظیم آدرس، فروش این دارایی ثبت نمی‌شود.</div>
+            <div className="notice warn"><Warning size={16} weight="fill" />در حال حاضر آدرس دریافت صراف برای فروش {selectedAsset} تنظیم نشده است. تا زمان تنظیم آدرس، فروش این دارایی {website?"":"از طریق مینی‌اپ "}ثبت نمی‌شود.</div>
           ) : (
             <>
               <div className="notice" style={{ marginBottom: 12 }}>فقط شبکه‌هایی نمایش داده می‌شوند که آدرس دریافت صراف برای همان {selectedAsset} تنظیم شده باشد.</div>
@@ -400,7 +407,7 @@ export default function Sell({website=false, Layout=MiniLayout, asset = "USDT", 
           <label className="field-label">می‌خواهید مبلغ فروش را چگونه دریافت کنید؟</label>
           <div className="choice-row" style={{ marginTop: 4 }}><button className="choice-btn" onClick={() => chooseReceive("in_person")} disabled={previewLoading}><Buildings size={16} /> حضوری</button><button className={`choice-btn ${showOnlineProviders ? "selected" : ""}`} onClick={() => chooseReceive("online")} disabled={previewLoading}><Bank size={16} /> آنلاین</button></div>
           {showOnlineProviders && <div style={{ marginTop: 16 }}><label className="field-label">روش دریافت آنلاین را انتخاب کنید</label><div className="choice-row" style={{ marginTop: 6 }}>{canUseAzizi && <button className="choice-btn" onClick={() => chooseOnlineProvider("azizi")}><img src={AZIZI_LOGO_URL} alt="Azizi Bank" style={providerLogoStyle} /> عزیزی بانک</button>}<button className="choice-btn" onClick={() => chooseOnlineProvider("hesabpay")}><img src={HESABPAY_LOGO_URL} alt="HesabPay" style={providerLogoStyle} /> حساب‌پی</button></div>{!canUseAzizi && <div className="notice" style={{ marginTop: 10 }}>برای معاملات تا 500 {selectedAsset}، دریافت آنلاین فقط از طریق حساب‌پی انجام می‌شود. عزیزی بانک برای مبالغ بیشتر از 500 {selectedAsset} فعال است.</div>}</div>}
-          {showInPersonPass && <div style={{ marginTop: 16 }}><InPersonPass action="sell" asset={selectedAsset} code={inPersonCode} buttonClass="btn-sell" showError={showError} onContinue={() => { setShowInPersonPass(false); prepareReview("in_person"); }} /></div>}
+          {showInPersonPass && <div style={{ marginTop: 16 }}><InPersonPass website={website} action="sell" asset={selectedAsset} code={inPersonCode} buttonClass="btn-sell" showError={showError} onContinue={() => { setShowInPersonPass(false); prepareReview("in_person"); }} /></div>}
         </div>
       )}
 

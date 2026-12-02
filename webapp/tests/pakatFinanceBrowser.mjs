@@ -50,7 +50,7 @@ try{
  for(const [side,Component] of [['buy',Buy],['sell',Sell]]){
   render(<Component key={side} {...props}/>);await wait(()=>document.querySelector('.pk-trade .amount-field input'));
   check(!document.querySelector('.pk-trade .stepper'),'old stepper rendered');
-  fill('.pk-trade .amount-field input','100');clickText('.pk-trade .btn','محاسبه');
+  fill('.pk-trade .amount-field input','۱۰۰');clickText('.pk-trade .btn','محاسبه');
   await wait(()=>document.querySelector('.pk-trade-total strong').textContent.includes(side==='buy'?'6,565':'6,435'));
   clickText('.pk-trade .btn','ادامهٔ درخواست');await wait(()=>document.querySelector('.pk-trade .choice-btn'));
   clickText('.pk-trade .choice-btn','Binance');await wait(()=>document.querySelector('.pk-trade .network-option'));
@@ -58,7 +58,7 @@ try{
   if(side==='buy'){
    await wait(()=>document.querySelector('.pk-trade textarea'));fill('.pk-trade textarea','QA_WALLET');clickText('.pk-trade .btn','ادامه');
    await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('آنلاین')));
-   clickText('.pk-trade .choice-btn','آنلاین');clickText('.pk-trade .choice-btn','حساب‌پی');
+   clickText('.pk-trade .choice-btn','آنلاین');await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('حساب‌پی')));clickText('.pk-trade .choice-btn','حساب‌پی');
    await wait(()=>document.querySelector('.pk-trade input[type=file]'));
    const file=document.querySelector('.pk-trade input[type=file]'),dt=new DataTransfer();dt.items.add(new File(['fixture'],'receipt.png',{type:'image/png'}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));
    await wait(()=>[...document.querySelectorAll('.pk-trade .btn')].some(e=>!e.disabled&&e.textContent.includes('بررسی درخواست')));
@@ -68,11 +68,12 @@ try{
    clickText('.pk-trade .btn','ارسال کردم');await wait(()=>document.querySelector('.pk-trade input[placeholder*="TxID"]'));
    fill('.pk-trade input[placeholder*="TxID"]','QA_TXID');clickText('.pk-trade .btn','ادامه');
    await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('آنلاین')));
-   clickText('.pk-trade .choice-btn','آنلاین');clickText('.pk-trade .choice-btn','حساب‌پی');
+   clickText('.pk-trade .choice-btn','آنلاین');await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('حساب‌پی')));clickText('.pk-trade .choice-btn','حساب‌پی');
    await wait(()=>document.querySelector('.pk-trade input[placeholder*="0775"]'));fill('.pk-trade input[placeholder*="0775"]','0775000123');clickText('.pk-trade .btn','بررسی درخواست');
   }
   await wait(()=>document.querySelector('.pk-trade .review-confirm-btn'));
   check(document.documentElement.scrollWidth<=innerWidth+1,'trade review overflow '+side);
+  check(document.querySelector('.pk-trade-progress li[aria-current=step]').textContent.includes('تأیید'),'review step');
   document.querySelector('.pk-trade .review-confirm-btn').click();await wait(()=>document.querySelector('.pk-trade .success-screen'));
  }
  check(orders.length===2&&profileCalls===2&&quotes.length===2,'unexpected calls');
