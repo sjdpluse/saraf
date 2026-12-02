@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 const root=new URL('../site/',import.meta.url);
-const html=`<!doctype html><head><style>@font-face{font-family:Peyda;src:url('/assets/Peyda-Bold.woff2');font-weight:551 900}</style></head><body>RUNNING<script type="importmap">{"imports":{"heic-to/csp":"/heic-decoder.js"}}</script><script type="module">
+const html=`<!doctype html><head><style>@font-face{font-family:'Pakat Dari';src:url('/assets/Peyda-Bold.woff2');font-weight:700}</style></head><body>RUNNING<script type="importmap">{"imports":{"heic-to/csp":"/heic-decoder.js"}}</script><script type="module">
 import {encodePhoto,tintMark,loadBrandFont} from '/media/imageEncoder.mjs';
 import {openPhoto,convertHeif} from '/media/imageDecoder.mjs';
 import {IMAGE_LIMITS} from '/media/imagePolicy.mjs';

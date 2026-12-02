@@ -1,0 +1,28 @@
+/* Pakat website typography. Unique font names isolate Google Maps and legacy Mini App faces.
+ * Google Sans covers Latin; Peyda covers Dari and Persian. All files are same-origin. */
+@font-face {
+  font-family:'Pakat Latin';src:url('@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight:100 900;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face{font-family:'Pakat Dari';src:url('./assets/Peyda-Regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:block}
+@font-face{font-family:'Pakat Dari';src:url('/fonts/Peyda-Medium.ttf') format('truetype');font-style:normal;font-weight:500;font-display:block}
+@font-face{font-family:'Pakat Dari';src:url('./assets/Peyda-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:block}
+:root{
+  --pk-font-family:'Pakat Latin','Pakat Dari',Tahoma,sans-serif;
+  --pk-font-regular:400;
+  --pk-font-medium:500;
+  --pk-font-bold:700;
+}
+html,body,#root{font-family:var(--pk-font-family)}
+.sw{
+  --font-fa:var(--pk-font-family);
+  --font-num:var(--pk-font-family);
+  font-family:var(--pk-font-family);
+  font-synthesis:none;
+}
+.sw :is(button,input,textarea,select,option){font-family:inherit}
+.sw :is(input,textarea)::placeholder{font-family:inherit}
+.sw .num{font-family:var(--pk-font-family);font-variant-numeric:tabular-nums}
+.sw :where(h1,h2,h3,h4,strong,b){font-weight:var(--pk-font-bold)}
+.sw :where(button,.ad-cta,.sw-primary,.sw-telegram){font-weight:var(--pk-font-medium)}
