@@ -1,11 +1,13 @@
 import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
 
+import {canonicalProvince,provinceAliases} from './provinces.mjs';
 import {galleryWrite} from './gallery.ts';
 import {marketAction,shopSlug,shopFields} from './marketExtras.ts';
 import {parseMarketFilters,priceCursor} from './marketFilters.mjs';
 
 const summary = 'id,seq,title,category,city,price,created_at,has_photo,gallery,excerpt,currency,negotiable,featured_until,boosted_at,hidden_at,likes:pakat_like_counts(total,version)';
-const detail = summary + ',description,contact,whatsapp,telegram,latitude,longitude,revision';
+const detail = summary + ',description,latitude,longitude,revision';
+const contactFields='contact,whatsapp,telegram';
 const categories = new Set(['goods','vehicles','property','jobs','services','other']);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const pageSize = 24;
@@ -34,7 +36,7 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
     if(view!=='photo' && view!=='thumbnail'){
       const {data,error}=await table().select(detail+',owner_id').eq('id',id).is('hidden_at',null).maybeSingle();
       if(error)return unavailable();if(!data)return missing();
-      const {owner_id,...safe}=data;
+      const {owner_id,contact:_contact,whatsapp:_whatsapp,telegram:_telegram,...safe}=data;
       const shop=await db.from('pakat_shops').select(shopFields).eq('owner_id',owner_id).maybeSingle();
       return shop.error?unavailable():reply({...safe,shop:shop.data});
     }
@@ -74,9 +76,15 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
       const result=await db.rpc('pakat_set_listing_like',{ad:body.id,viewer:owner,liked:body.liked});
       return result.error?unavailable():result.data?reply(result.data):missing();
     }
+    if(body.action==='contacts'){
+      if(typeof body.id!=='string'||!uuid.test(body.id))return invalid();
+      const {data,error}=await table().select(contactFields).eq('id',body.id).is('hidden_at',null).maybeSingle();
+      if(error)return unavailable();if(!data)return missing();
+      return Response.json({contact:data.contact??null,whatsapp:data.whatsapp??null,telegram:data.telegram??null},{headers:{...headers,'Cache-Control':'private, no-store'}});
+    }
     if(body.action==='owned'){
       if(!uuid.test(body.id)) return invalid();
-      const {data,error}=await table().select(detail).eq('id',body.id).eq('owner_id',owner).maybeSingle();
+      const {data,error}=await table().select(detail+','+contactFields).eq('id',body.id).eq('owner_id',owner).maybeSingle();
       return error?unavailable():data?reply(data):missing();
     }
     if(body.action!=='mine')return galleryWrite(db,owner,body,request.headers.get('X-Pakat-Gate')||'',headers);
@@ -101,7 +109,7 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   const category=params.get('category'), city=params.get('city')?.trim(), search=params.get('q')?.trim();
   if(category){if(!categories.has(category))return invalid();query=query.eq('category',category)}
   const literal=(value:string)=>value.replace(/[\\%_]/g,'\\$&').replace(/\*/g,' ');
-  if(city){if(city.length>60)return invalid();query=query.ilike('city','%'+literal(city)+'%')}
+  if(city){const name=canonicalProvince(city);if(!name)return invalid();query=query.in('city',provinceAliases(name))}
   if(search){
     if(search.length>100)return invalid();
     const normalized=search.replace(/ك/g,'ک').replace(/ي/g,'ی').replace(/‌/g,' ');

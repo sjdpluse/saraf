@@ -6,7 +6,7 @@ const googleUrl=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIC
 export default function ListingMap({point,onChange,autoLocate=false,mapsKey}){
   const host=useRef(null),map=useRef(null),change=useRef(onChange),latest=useRef(point);
   change.current=onChange;latest.current=point;
-  const [key,setKey]=useState(mapsKey),[provider,setProvider]=useState('google'),[ready,setReady]=useState(false),[failed,setFailed]=useState(false);
+  const [key,setKey]=useState(mapsKey),[provider,setProvider]=useState('auto'),[ready,setReady]=useState(false),[failed,setFailed]=useState(false);
   const [locating,setLocating]=useState(false),[message,setMessage]=useState('');
   const [retry,setRetry]=useState(0);
   const gps=useRef(null),pendingCenter=useRef(null);
@@ -14,7 +14,7 @@ export default function ListingMap({point,onChange,autoLocate=false,mapsKey}){
   useEffect(()=>{
     if(mapsKey!==undefined){setKey(mapsKey);return}
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
-    fetch('/api/gallery-config',{signal:controller.signal}).then(r=>r.ok?r.json():{}).then(c=>setKey(c.mapsKey||'')).catch(()=>{if(!controller.signal.aborted)setKey('')}).finally(()=>clearTimeout(timeout));
+    fetch('/api/gallery-config',{signal:controller.signal}).then(r=>r.ok?r.json():{}).then(c=>setKey(c.mapsKey||'')).catch(()=>{setKey('')}).finally(()=>clearTimeout(timeout));
     return()=>{clearTimeout(timeout);controller.abort()};
   },[mapsKey]);
   function pick(latitude,longitude){
@@ -40,18 +40,19 @@ export default function ListingMap({point,onChange,autoLocate=false,mapsKey}){
     if(autoLocate&&!latest.current&&change.current)locate();
     return()=>gps.current.cancel();
   },[autoLocate]);
-  const showMap=provider==='alternative'||!!key;
+  const selected=provider==='alternative'||!key?'alternative':'google';
+  const showMap=key!==undefined||provider==='alternative';
   useEffect(()=>{
     if(!showMap||!host.current)return;
     let alive=true,instance=null,failedAttempt=false,timer;
     const container=host.current,element=document.createElement('div');
     element.style.cssText='width:100%;height:100%';container.replaceChildren(element);
     setReady(false);setFailed(false);
-    const fail=()=>{if(!alive||failedAttempt)return;failedAttempt=true;clearTimeout(timer);setFailed(true);setReady(false)};
+    const fail=()=>{if(!alive||failedAttempt)return;failedAttempt=true;clearTimeout(timer);if(selected==='google'){setProvider('alternative');return}setFailed(true);setReady(false)};
     const ok=()=>{if(!alive||failedAttempt)return;clearTimeout(timer);setReady(true)};
     async function init(){
       try{
-        const create=provider==='google'?(await import('./googleMap')).createGoogleMap:(await import('./rasterMap')).createRasterMap;
+        const create=selected==='google'?(await import('./googleMap')).createGoogleMap:(await import('./rasterMap')).createRasterMap;
         if(!alive)return;
         timer=setTimeout(fail,22000);
         instance=await create(element,{point:validPoint(latest.current)?latest.current:null,editable:!!change.current,key,onPick:pick,onReady:ok,onError:fail});
@@ -64,7 +65,7 @@ export default function ListingMap({point,onChange,autoLocate=false,mapsKey}){
     const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>map.current?.resize()):null;
     observer?.observe(element);
     return()=>{alive=false;clearTimeout(timer);observer?.disconnect();instance?.destroy();map.current=null;element.remove()};
-  },[provider,key,showMap,retry]);
+  },[selected,key,showMap,retry]);
   useEffect(()=>{map.current?.setPoint(validPoint(point)?point:null)},[point]);
   return <div className="pk-map-box">
     {showMap&&<div className="pk-map" ref={host} aria-label="نقشهٔ محل فروش" dir="ltr" hidden={failed}/>}
@@ -76,9 +77,9 @@ export default function ListingMap({point,onChange,autoLocate=false,mapsKey}){
     {onChange&&<div className="pk-map-tools pk-location-actions">
       <button type="button" disabled={locating} onClick={locate}>{locating?'دریافت موقعیت…':'موقعیت فعلی من'}</button>
       {(point||locating)&&<button className="pk-location-remove" type="button" onClick={clear}>{point?'حذف موقعیت':'لغو'}</button>}
-      {(!showMap||failed)&&provider!=='alternative'&&<button type="button" onClick={()=>setProvider('alternative')}>انتخاب دستی (نقشهٔ جایگزین)</button>}
-      {failed&&provider==='alternative'&&<button type="button" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}
-      {failed&&provider==='google'&&!!key&&<button type="button" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}
+      
+      {failed&&<button type="button" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}
+      
     </div>}
     {onChange&&!message&&ready&&<small>{point?'برای تغییر، نشان را جابه‌جا کنید.':'محل فروش را روی نقشه بزنید.'}</small>}
     {message&&<small role="status">{message}</small>}

@@ -5,11 +5,11 @@ export function createRasterMap(host,{point,editable,onPick,onReady,onError}){
   const view=L.map(host,{scrollWheelZoom:false,maxBounds:[[-85,-180],[85,180]],maxBoundsViscosity:1})
     .setView(point?[point.latitude,point.longitude]:[34.1,66.2],point?15:6);
   let marker=null;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,noWrap:true,
+  let loaded=false;
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,noWrap:true,
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'})
-    .on('tileerror',onError).addTo(view);
+    .on('tileload',()=>{if(!loaded){loaded=true;onReady()}}).addTo(view);
   if(editable)view.on('click',e=>onPick(e.latlng.lat,e.latlng.lng));
-  view.whenReady(onReady);
   return {
     setPoint(p){
       if(!p){marker?.remove();marker=null;return}

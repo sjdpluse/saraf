@@ -59,3 +59,6 @@ export function installNavigation(win,onChange){
   for(const event of ['popstate','hashchange','pakat:navigate'])win.addEventListener(event,onChange);
   return ()=>{win.document.removeEventListener('click',click);for(const event of ['popstate','hashchange','pakat:navigate'])win.removeEventListener(event,onChange)};
 }
+
+// Only a valid local listing ID can be a login return target.
+export function contactReturn(search){const id=new URLSearchParams(search).get('returnAd')||'';return adPath.test('ad/'+id)?'ad/'+id:'ads'}

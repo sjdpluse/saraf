@@ -12,7 +12,7 @@ import {restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransp
 import {readWebsiteSession,maintainWebsiteSession,sessionKey} from '../src/lib/websiteSession.mjs';
 import {resumeOriginalOrderCards} from '../src/lib/originalAutoOrderCard';
 import './site.css';
-import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles,shopPath} from './routes.mjs';
+import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles,shopPath,contactReturn} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
 
 const MarketBoard = lazy(()=>import('./MarketBoard'));
@@ -66,7 +66,7 @@ function Website() {
     return ()=>{window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',retry)};
   },[account?.user.id]);
   function startTransaction(side,token='USDT'){setResume(null);setAsset(token);navigate(side)}
-  useEffect(()=>{if((page==='register'||page==='login')&&account)navigate('ads')},[page,account]);
+  useEffect(()=>{if((page==='register'||page==='login')&&account){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}},[page,account]);
   useEffect(()=>{
     const titles={ads:'بازار اعلانات افغانستان','my-ads':'اعلانات من','ad-new':'ثبت اعلان',login:'ورود',register:'ساخت حساب',directory:'فهرست خدمات',orders:'سفارش‌های من',about:'دربارهٔ پاکت',terms:'شرایط استفاده',buy:'خرید تتر',sell:'فروش تتر',kyc:'تأیید هویت',reviews:'نظر مشتریان',notifications:'تنظیم پیام‌ها',justmarkets:'JustMarkets','justmarkets-guide':'راهنمای JustMarkets','justmarkets-verification':'تأیید حساب JustMarkets','justmarkets-deposit':'واریز به JustMarkets'};
     const name=titles[page]||marketNames[page]||(page.startsWith('ad-edit/')?'ویرایش اعلان':'جزئیات اعلان');
@@ -84,7 +84,7 @@ function Website() {
         <><a href="/login"><UserCircle/> ورود</a><a href="/register">ساخت حساب</a></>}</div>
     </div></header>
     <div className="pk-route"><RouteBoundary page={page}><Suspense fallback={<Skeleton/>}>
-    {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh,startTransaction}}/> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="/orders">سفارش‌های من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register')navigate('ads')}} notice={loginError}/> :
+    {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh,startTransaction}}/> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="/orders">سفارش‌های من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register'){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}}} notice={loginError}/> :
       (page==='my-shop'||page==='market-admin'||shopPath.test(page))?<ShopPages key={page} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+(account?.user.id||'guest')} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page} viewer={account?.user.id}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}
     </Suspense></RouteBoundary></div>
     <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="/ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="/terms">شرایط استفاده</a><a href="/about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>

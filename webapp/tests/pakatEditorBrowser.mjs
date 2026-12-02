@@ -11,13 +11,14 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Editor,Detail} from './Classifieds.jsx';
 import './site.css';
-let gpsCalls=0,submitted=null,hasChallenge=false;
+let gpsCalls=0,submitted=null,hasChallenge=false,contactCalls=0;
 Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok){gpsCalls++;setTimeout(()=>ok({coords:{latitude:34.5,longitude:69.2,accuracy:10}}),30)}}});
 Object.defineProperty(window,'turnstile',{get(){throw Error('Turnstile must not load')}});
 const original=window.fetch.bind(window);
 window.fetch=async(input,opts)=>{
  const url=String(input);
  if(url==='/api/gallery-config')return Response.json({sitekey:'qa',uploads:true,mapsKey:''});
+ if(url.includes('/listings?')&&opts?.method==='POST'){const body=JSON.parse(opts.body);if(body.action==='contacts'){contactCalls++;return Response.json({contact:'0700000123',whatsapp:'+93700000123',telegram:'example'})}if(body.action==='liked')return Response.json([])}
  if(url==='/api/gallery-save'){hasChallenge=opts.body.has('challenge');submitted=JSON.parse(opts.body.get('listing'));return Response.json({id:submitted.id})}
  return original(input,opts);
 };
@@ -29,7 +30,8 @@ try{
  await wait(()=>document.querySelector('.pk-studio-submit')&&!document.querySelector('.pk-studio-submit').disabled);
  check(gpsCalls===0,'GPS requested before opt-in');
  check(!document.querySelector('.pk-map'),'map loaded before opt-in');
- for(const [name,value] of [['title','QA product'],['description','A complete test description'],['city','Kabul'],['price','250'],['contact','0700000123']])fill(name,value);
+ for(const [name,value] of [['title','QA product'],['description','A complete test description'],['price','250'],['contact','0700000123']])fill(name,value);
+ const city=document.querySelector('select[name=city]');check(city.options.length===35,'province options');city.value='کابل';city.dispatchEvent(new Event('change',{bubbles:true}));
  await wait(()=>document.querySelector('.pk-preview-body h3')?.textContent==='QA product');
  check(document.querySelector('.pk-preview-body strong').textContent.includes('250'),'price preview');
  const grid=document.querySelector('.pk-studio-grid'),main=document.querySelector('.pk-studio-main'),side=document.querySelector('.pk-studio-side');
@@ -37,13 +39,13 @@ try{
  else check(Math.abs(side.getBoundingClientRect().top-main.getBoundingClientRect().top)<4,'desktop columns not aligned');
  check(document.documentElement.scrollWidth<=innerWidth+1,'horizontal overflow');
  document.querySelector('.pk-location-add').click();
- await wait(()=>document.querySelector('.pk-location-summary')?.textContent.includes('موقعیت انتخاب شد'));
+ await wait(()=>gpsCalls===1&&document.querySelector('.pk-map'));
  check(gpsCalls===1,'GPS opt-in');
- check(!document.querySelector('.pk-map'),'old map auto-loaded');
- check(document.querySelector('.pk-location-summary a').href.includes('google.com/maps'),'Google Maps link missing');
+ check(!!document.querySelector('.pk-map'),'map missing');
+ 
  document.querySelector('.pk-studio-submit').click();
  await wait(()=>submitted);
- check(submitted.latitude===34.5&&submitted.longitude===69.2&&submitted.title==='QA product'&&submitted.price===250,'submission payload');
+ check(submitted.latitude===34.5&&submitted.longitude===69.2&&submitted.title==='QA product'&&submitted.price===250&&submitted.city==='کابل','submission payload');
  check(!hasChallenge,'CAPTCHA sent with publish');
  check(!document.querySelector('.pk-challenge'),'CAPTCHA present in editor');
  const ad={id:'660104c4-9dfa-4897-bc22-2176aabfecac',title:'QA product',category:'goods',city:'Kabul',description:'A complete test description',price:250,currency:'AFN',created_at:'2026-12-01T12:00:00Z',gallery:['4da678bd-7688-41bb-bbf9-6a76369029e3','660104c4-9dfa-4897-bc22-2176aabfecac'],contact:'0700000123',whatsapp:'+93700000123',telegram:'example',shop:{slug:'qa-shop',name:'QA Shop'}};
@@ -51,7 +53,16 @@ try{
  await wait(()=>document.querySelector('#pk-detail-title'));
  check(document.querySelector('#pk-detail-title').textContent==='QA product','detail title');
  check(document.querySelector('.pk-detail-price').textContent.includes('250'),'detail price');
- check(document.querySelector('.pk-detail-call').getAttribute('href')==='tel:0700000123','contact missing');
+ check(!document.querySelector('.pk-detail-call'),'guest contact leaked');
+ document.querySelector('.pk-contact-reveal').click();await wait(()=>document.querySelector('.pk-contact-gate'));
+ check(contactCalls===0,'guest contact requested');
+ check(document.querySelector('.pk-contact-gate a').href.includes('returnAd='),'return missing');
+ if(innerWidth>760)check(document.querySelector('.pk-detail-media').getBoundingClientRect().left<document.querySelector('.pk-detail-main').getBoundingClientRect().left,'photo not left');
+ root.render(<div className="sw"><Detail key="member" ad={ad} viewer={42}/></div>);
+ await wait(()=>!document.querySelector('.pk-contact-gate')&&document.querySelector('.pk-contact-reveal'));
+ document.querySelector('.pk-contact-reveal').click();await wait(()=>document.querySelector('.pk-detail-call'));
+ check(document.querySelector('.pk-detail-call').getAttribute('href')==='tel:0700000123','member contact missing');
+ check(contactCalls===1,'contact fetch count');
  check(document.querySelector('.pk-detail-shop').getAttribute('href')==='/shops/qa-shop','shop missing');
  document.querySelector('.pk-gallery-next').click();await wait(()=>document.querySelector('.pk-gallery-count')?.textContent==='2 / 2');
  check(document.documentElement.scrollWidth<=innerWidth+1,'detail horizontal overflow');
