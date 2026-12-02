@@ -1,9 +1,13 @@
 // Public website only. Telegram Mini App keeps its independent router.
 export const publicTitles=Object.freeze({
-  ads:'بازار اعلانات افغانستان',market:'بازار ارز',metals:'طلا و نقره',crypto:'نرخ رمزارزها',convert:'مبدل ارز',history:'مقایسه با گذشته',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',justmarkets:'JustMarkets','justmarkets-guide':'راهنمای JustMarkets','justmarkets-verification':'تأیید حساب JustMarkets','justmarkets-deposit':'واریز به JustMarkets',
+  ads:'بازار اعلانات افغانستان',market:'بازار ارز',metals:'طلا و نقره',convert:'مبدل ارز',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',
   'category/goods':'لوازم و وسایل','category/vehicles':'وسایط نقلیه','category/property':'ملک و خانه','category/jobs':'کار و استخدام','category/services':'خدمات','category/other':'سایر اعلانات'
 });
-export const privatePages=new Set(['login','register','ad-new','my-ads','buy','sell','orders','kyc','reviews','notifications','my-shop','market-admin']);
+export const privatePages=new Set(['login','register','ad-new','my-ads','reviews','notifications','my-shop','market-admin']);
+// Website-only retired routes; Telegram remains independent.
+export const retiredPages=Object.freeze({history:'market',crypto:'market',buy:'market',sell:'market',orders:'my-ads',kyc:'my-ads',justmarkets:'directory','justmarkets-guide':'directory','justmarkets-verification':'directory','justmarkets-deposit':'directory'});
+export function retiredTarget(page){return Object.hasOwn(retiredPages,page)?retiredPages[page]:null}
+export function retiredRedirects(){return Object.entries(retiredPages).map(([old,target])=>'/'+old+' /'+target+' 301').join('\n')+'\n'}
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 export const adPath=new RegExp('^(ad|ad-edit)/'+uuid+'$','i');
 const detailPath=new RegExp('^/ads/('+uuid+')$','i');
@@ -12,6 +16,7 @@ export const canonicalOrigin='https://pakataf.pages.dev';
 export const shopPath=/^shops\/[a-z0-9][a-z0-9-]{2,39}$/;
 export function knownPage(page){return Object.hasOwn(publicTitles,page)||privatePages.has(page)||adPath.test(page)||shopPath.test(page)}
 export function pageHref(page){
+  page=retiredTarget(page)||page;
   if(page==='home'||page==='menu')page='ads';
   if(!knownPage(page))return '/ads';
   if(page.startsWith('category/'))return '/'+page.slice(9);
@@ -34,8 +39,11 @@ export function legacyPage(location){
 }
 export function currentPage(location){return legacyPage(location)||pageFromPath(location.pathname)}
 export function migrateLegacy(win){
-  const old=legacyPage(win.location);
-  if(old)win.history.replaceState(win.history.state,'',pageHref(old)+win.location.search);
+  const location=win.location;
+  const retired=retiredTarget(location.pathname.replace(/^\/+|\/+$/g,''))||(location.pathname==='/'?retiredTarget(location.hash.slice(1)):null);
+  if(retired){win.history.replaceState(win.history.state,'',pageHref(retired));return}
+  const old=legacyPage(location);
+  if(old)win.history.replaceState(win.history.state,'',pageHref(old)+location.search);
 }
 export function navigate(page,query='',win=window){
   const path=pageHref(page)+query;

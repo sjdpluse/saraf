@@ -1,6 +1,5 @@
 import {useEffect,useState} from 'react';
 import {TelegramLogo,UserCircle} from './icons';
-import MarketNav from './MarketNav';
 import {emailLogin} from './account';
 import {prepareTelegramLogin,signIn} from './login';
 
@@ -23,9 +22,8 @@ export default function AccountGate({page,onLogin,notice}) {
     catch(e){if(method==='telegram'){setTelegramLogin(null);setConfigFailed(false);setRetry(n=>n+1)} setError(e.name==='TypeError'||e.name==='TimeoutError'?'اتصال برقرار نشد. دوباره تلاش کنید.':e.message)}
     finally{setBusy('')}
   }
-  const title=page==='ad-new'?'ثبت اعلان':page==='my-ads'?'اعلانات من':page==='buy'?'خرید تتر':page==='sell'?'فروش تتر':'حساب پاکت';
-  const trade=page==='buy'||page==='sell';
-  const content=<main className="sw-wrap sw-gate"><section className="sw-services">
+  const title=page==='ad-new'?'ثبت اعلان':page==='my-ads'?'اعلانات من':'حساب پاکت';
+  return <main className="sw-wrap sw-gate"><section className="sw-services">
     <UserCircle size={40}/><h1>{title}</h1>
     <div className="sw-segments">{[[false,'ورود'],[true,'ساخت حساب']].map(([value,label])=>
       <button key={label} disabled={!!busy} onClick={()=>select(value)} aria-pressed={register===value}>{label}</button>)}</div>
@@ -40,5 +38,4 @@ export default function AccountGate({page,onLogin,notice}) {
     </form></details>
     {(error||notice)&&<p role="alert">{error||notice}</p>}
   </section></main>;
-  return trade?<div className="sw-wrap pk-finance-market pk-trade-gate"><MarketNav page={page}/><nav className="pk-gate-sides" aria-label="نوع معامله"><a href="/buy" aria-current={page==='buy'?'page':undefined}>خرید تتر</a><a href="/sell" aria-current={page==='sell'?'page':undefined}>فروش تتر</a></nav>{content}</div>:content;
 }
