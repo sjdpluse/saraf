@@ -48,9 +48,9 @@ body {margin:0}
 .ad-heading {justify-content:space-between;gap:12px}
 .sw :is(.ad-heading,.ad-page,.sw-directory,.sw-gate,.sw-about) h1 {font-size:clamp(1.25rem,2vw,1.55rem);margin:0}
 .ad-actions {gap:16px;font-size:.9rem}
-.ad-filters {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin:18px 0 24px;background:var(--pk-soft);padding:14px 16px;border-radius:12px}
-.ad-filters .sw-field input {border-color:var(--pk-line)}
-.ad-filters .sw-field input:focus {border-color:var(--pk-muted)}
+
+
+
 .ad-layout {display:grid;grid-template-columns:190px minmax(0,1fr);gap:26px}
 .ad-categories {border-inline-end:1px solid var(--pk-line);padding-inline-end:16px}
 .ad-layout h2,.ad-detail h2 {font-size:1rem;margin:0 0 12px}
@@ -108,8 +108,8 @@ body {margin:0}
   .sw-header nav {order:1;flex-basis:100%;gap:17px;font-size:.8125rem}.sw-header-account {font-size:.8125rem;max-width:65%}
   .sw-header-account a,.sw-header-account button {padding-inline:7px}
   .ad-market,.sw-directory,.ad-page {margin-block:16px 26px}.ad-actions {gap:10px}.ad-heading .ad-cta {padding:7px 10px}
-  .ad-filters {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;margin:12px 0 16px}
-  .ad-filters>label:first-child {grid-column:1/-1}
+  
+  
   .ad-layout {display:block}.ad-categories {border:0;padding:0}.ad-categories h2 {display:none}
   .pk-categories {display:flex;gap:4px;margin:0 0 16px}.pk-categories button {flex:none;padding:7px 10px;font-size:.875rem}
   .ad-results {min-height:305px}.sw-footer {flex-wrap:wrap;gap:8px}.sw-footer-meta {gap:0 12px}
@@ -118,15 +118,15 @@ body {margin:0}
 @media(forced-colors:active) {.sw :is(input,select,textarea):focus {outline:1px solid Highlight}.pk-categories button[aria-pressed=true] {outline:1px solid Highlight;outline-offset:-2px}}
 
 .pk-boot-header {height:60px;display:flex;align-items:center;border-bottom:1px solid var(--pk-line)}
-.pk-boot-search {height:80px;background:var(--pk-soft);border-radius:10px;margin-block:20px}
-@media(max-width:740px) {.pk-boot-header {height:86px}.pk-boot-search {height:140px}}
+.pk-boot-search {height:64px;background:var(--pk-soft);border-radius:10px;margin-block:20px}
+@media(max-width:740px) {.pk-boot-header {height:86px}.pk-boot-search {height:64px}}
 
 @media(max-width:560px){.ad-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pk-card-body{padding:9px}.pk-card-body h3{font-size:.94rem}.pk-card-meta{font-size:.76rem}.pk-card-body p{font-size:.8125rem}}
 @media(max-width:320px){.ad-grid{grid-template-columns:1fr}}
 
 .pk-market-tools{display:grid;gap:10px;margin-block:12px;padding:12px;border:1px solid var(--pk-line);border-radius:8px}.pk-market-tools button,.pk-market-tools a{min-height:40px}.pk-featured{font-weight:700;color:var(--pk-navy);font-size:.8rem}.pk-promo{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.pk-promo button{border:1px solid var(--pk-line);background:var(--pk-surface);border-radius:6px;padding:5px 10px}.pk-promo p{width:100%;margin:0;font-size:.8rem}.pk-shop-profile{padding-block:24px}.pk-market-tools textarea{width:100%}
 
-.ad-filters.pk-advanced-filters{grid-template-columns:repeat(4,minmax(0,1fr))}.pk-advanced-filters>label:first-child{grid-column:span 2}@media(max-width:740px){.ad-filters.pk-advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.pk-advanced-filters>label:first-child{grid-column:1/-1}}
+
 
 /* Brand expression: color is functional, not decorative noise. */
 .sw{background:var(--pk-bg)}
@@ -140,8 +140,8 @@ body {margin:0}
 .pk-marketplace-welcome h1{color:var(--pk-text)}
 .pk-marketplace-welcome p{margin:4px 0 0;color:var(--pk-muted);font-size:.85rem}
 .sw .ad-cta{background:var(--pk-action);color:white}
-.ad-filters{background:var(--pk-surface);border:1px solid var(--pk-line);box-shadow:var(--pk-elevation)}
-.ad-filters .sw-primary{background:var(--pk-navy)}
+
+
 .ad-categories{border:0;background:var(--pk-surface);border-radius:12px;padding:14px 12px;align-self:start;box-shadow:var(--pk-elevation)}
 .pk-categories button svg{color:var(--pk-navy)}
 .pk-categories button[aria-pressed=true]{color:var(--pk-text);background:var(--pk-soft)}

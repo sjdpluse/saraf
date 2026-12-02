@@ -22,12 +22,12 @@ const Customer = lazy(()=>import('./Customer'));
 const ShopPages=lazy(()=>import('./MarketExtras').then(m=>({default:m.ShopPages})));
 const Classifieds = lazy(()=>import('./Classifieds'));
 function Website() {
-  const [page,setPage]=useState(()=>readPage(window.location)),[data,setData]=useState(null),[busy,setBusy]=useState(false),[marketError,setMarketError]=useState('');
+  const [page,setPage]=useState(()=>readPage(window.location)),[search,setSearch]=useState(()=>window.location.search),[data,setData]=useState(null),[busy,setBusy]=useState(false),[marketError,setMarketError]=useState('');
   const [refresh,setRefresh]=useState(0),[account,setAccount]=useState(restoreWebsiteAccount),[loginError,setLoginError]=useState('');
   const atMarket=Object.hasOwn(marketNames,page);
-  useEffect(()=>{const change=()=>{migrateLegacy(window);startTransition(()=>setPage(readPage(window.location)));setLoginError('')};
+  useEffect(()=>{const change=()=>{migrateLegacy(window);startTransition(()=>{setPage(readPage(window.location));setSearch(window.location.search)});setLoginError('')};
     return installNavigation(window,change);},[]);
-  useLayoutEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[page]);
+  useLayoutEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[page,search]);
   useEffect(()=>{if(!atMarket)return; const controller=new AbortController();setBusy(true);setMarketError('');
     readMarket(null,controller.signal).then(r=>{if(!controller.signal.aborted)setData(r)}).catch(()=>{
       if(!controller.signal.aborted)setMarketError('دریافت نرخ‌های تازه ممکن نشد.');
@@ -67,10 +67,10 @@ function Website() {
   const gate=(customerPages.has(page)||page.startsWith('ad-edit/'))&&!account;
   const classifieds=['ads','ad-new','my-ads'].includes(page)||adPath.test(page);
   return <div className="sw">
-    <Header page={page} account={account} onLogout={()=>{void endWebsiteSession();setAccount(null);navigate('ads')}}/>
+    <Header page={page} search={search} account={account} onLogout={()=>{void endWebsiteSession();setAccount(null);navigate('ads')}}/>
     <div className="pk-route"><RouteBoundary page={page}><Suspense fallback={<Skeleton/>}>
     {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh}}/> : page==='directory' ? <Directory/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>تنظیم پیام‌های ربات برای حساب‌های تلگرام در دسترس است.</p><a href="/my-ads">اعلانات من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register'){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}}} notice={loginError}/> :
-      (page==='my-shop'||page==='market-admin'||shopPath.test(page))?<ShopPages key={page} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+(account?.user.id||'guest')} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page} viewer={account?.user.id}/>:<Customer {...{page,navigate}}/>}
+      (page==='my-shop'||page==='market-admin'||shopPath.test(page))?<ShopPages key={page} search={search} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+search+'-'+(account?.user.id||'guest')} search={search} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page} viewer={account?.user.id}/>:<Customer {...{page,navigate}}/>}
     </Suspense></RouteBoundary></div>
     <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="/ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="/terms">شرایط استفاده</a><a href="/about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>
   </div>;
