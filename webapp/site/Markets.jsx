@@ -41,7 +41,7 @@ function Rates({data}) {
     <table className="pk-rates-table"><thead><tr><th>ارز / واحد</th>{reference?<th>نرخ مرجع</th>:<><th>خرید</th><th>فروش</th></>}</tr></thead>
     <tbody>{rows.map(c=>{const unit=currencyUnit(c),item=data?.quotes?.[c]?.[source];return <tr key={c} data-selected={detail===c}>
       <th><button className="pk-currency-choice" aria-pressed={detail===c} onClick={()=>{setDetail(c);setAmount(String(unit))}}><span className="sw-flag">{CURRENCIES[c][0]}</span><span>{CURRENCIES[c][1]}<small><bdi>{c==='irr'?'تومان':c.toUpperCase()}</bdi> · {format(unit)} واحد</small></span></button></th>
-      {reference?<td><bdi>{scaled(item,unit)}</bdi></td>:<><td className="pk-rate-buy"><bdi>{scaled(item?.buy,unit)}</bdi></td><td><bdi>{scaled(item?.sell,unit)}</bdi></td>}</tr>})}</tbody></table>
+      {reference?<td><bdi>{scaled(item,unit)}</bdi></td>:<><td className="pk-rate-buy"><bdi>{scaled(item?.buy,unit)}</bdi></td><td><bdi>{scaled(item?.sell,unit)}</bdi></td></>}</tr>})}</tbody></table>
     {!rows.length&&<p className="pk-finance-empty">ارزی پیدا نشد.</p>}
     <p className="pk-rate-note">خرید و فروش از دید صراف، به افغانی.</p>
   </section>
