@@ -44,13 +44,21 @@ try{
  check(primary.length===3&&primary.filter(a=>a.getAttribute('href')==='/market').length===1,'primary finance navigation duplicated');
  check(!primary.some(a=>a.getAttribute('href')==='/metals'),'duplicate metals tab');
  check(marketPages.every(p=>isFinanceSection(p)),'finance route membership');
- check(document.querySelectorAll('.pk-market-nav a').length===5,'sub navigation routes missing');
+ check(document.querySelectorAll('.pk-market-nav a').length===6,'sub navigation routes missing');
  check(document.querySelector('.pk-market-nav a[aria-current=page]').getAttribute('href')==='/market','market tab');
- check(getComputedStyle(document.querySelector('.pk-finance-header')).backgroundColor==='rgb(21, 59, 128)','navy hero');
- check(getComputedStyle(document.querySelector('.pk-market-nav a[aria-current=page] .pk-market-nav-icon')).backgroundColor==='rgb(21, 59, 128)','active icon');
- clickText('.pk-rate-sources button','سرای شهزاده');await wait(()=>document.querySelector('.pk-calc-results').textContent.includes('67'));
- clickText('.pk-currency-choice','یورو');await wait(()=>document.querySelector('.pk-calc-results').textContent.includes('72'));
- clickText('.pk-rate-sources button','صرافی‌های محلی');await wait(()=>document.querySelector('.pk-calc-results').textContent.includes('—'));
+ check(getComputedStyle(document.querySelector('.pk-finance-header')).backgroundColor==='rgba(0, 0, 0, 0)','colored header');
+ check(!document.querySelector('.pk-market-refresh,.pk-exchange-shortcuts'),'redundant controls');
+ check(document.querySelector('.pk-market-status').compareDocumentPosition(document.querySelector('.pk-market-content'))&Node.DOCUMENT_POSITION_PRECEDING,'timestamp not at bottom');
+ check(document.querySelector('.pk-market-nav a[href="/buy"]').textContent.includes('خرید و فروش تتر'),'trade nav missing');
+ check([...document.querySelectorAll('.pk-market-nav a,.pk-market-nav svg')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'),'colored navigation background');
+ const mobile=innerWidth<=760;
+ if(mobile)check(!document.querySelector('.pk-calculator'),'calculator in page flow on mobile');
+ clickText('.pk-currency-choice','دالر امریکایی');
+ await wait(()=>document.querySelector('.pk-calc-results'));
+ if(mobile){check(document.querySelector('dialog.pk-calc-sheet').open,'sheet not open');check(document.body.style.overflow==='hidden','background scroll unlocked');document.querySelector('.pk-sheet-close').click();await wait(()=>!document.querySelector('.pk-calc-sheet'));check(document.body.style.overflow!=='hidden','scroll not restored')}
+ clickText('.pk-rate-sources button','سرای شهزاده');if(mobile)clickText('.pk-currency-choice','دالر امریکایی');await wait(()=>document.querySelector('.pk-calc-results')?.textContent.includes('67'));if(mobile){document.querySelector('dialog').dispatchEvent(new Event('cancel',{cancelable:true}));await wait(()=>!document.querySelector('dialog'))}
+ clickText('.pk-currency-choice','یورو');await wait(()=>document.querySelector('.pk-calc-results')?.textContent.includes('72'));if(mobile){fill('.pk-calc-sheet input','2');await wait(()=>document.querySelector('.pk-calc-results')?.textContent.includes('144'));document.querySelector('.pk-sheet-close').click();await wait(()=>!document.querySelector('dialog'))}
+ clickText('.pk-rate-sources button','صرافی‌های محلی');if(mobile)clickText('.pk-currency-choice','یورو');await wait(()=>document.querySelector('.pk-calc-results')?.textContent.includes('—'));if(mobile){document.querySelector('.pk-sheet-close').click();await wait(()=>!document.querySelector('dialog'))}
  check(document.documentElement.scrollWidth<=innerWidth+1,'currency overflow');
  render(board('metals'));await wait(()=>document.querySelector('.pk-metal-hero'));
  check(document.querySelector('.pk-calc-results').textContent.includes('4,410'),'gold calculation');
@@ -69,6 +77,7 @@ try{
  for(const [side,Component] of [['buy',Buy],['sell',Sell]]){
   render(<Component key={side} {...props}/>);await wait(()=>document.querySelector('.pk-trade .amount-field input'));
   check(!document.querySelector('.pk-trade .stepper'),'old stepper rendered');
+  check(document.querySelector('.pk-trade .pk-market-nav a[aria-current=page]').getAttribute('href')==='/'+side,'trade tab state');
   fill('.pk-trade .amount-field input','۱۰۰');clickText('.pk-trade .btn','محاسبه');
   await wait(()=>document.querySelector('.pk-trade-total strong').textContent.includes(side==='buy'?'6,565':'6,435'));
   clickText('.pk-trade .btn','ادامهٔ درخواست');await wait(()=>document.querySelector('.pk-trade .choice-btn'));

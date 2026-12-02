@@ -144,7 +144,7 @@ body {margin:0}
 .ad-filters .sw-primary{background:var(--pk-navy)}
 .ad-categories{border:0;background:var(--pk-surface);border-radius:12px;padding:14px 12px;align-self:start;box-shadow:var(--pk-elevation)}
 .pk-categories button svg{color:var(--pk-navy)}
-.pk-categories button[aria-pressed=true]{color:var(--pk-navy);background:var(--pk-navy-wash)}
+.pk-categories button[aria-pressed=true]{color:var(--pk-text);background:var(--pk-soft)}
 .pk-categories button[aria-pressed=true] svg{color:var(--pk-action)}
 .ad-card{box-shadow:var(--pk-elevation)}
 .ad-placeholder{color:var(--pk-navy);background:var(--pk-navy-wash)}
@@ -156,7 +156,10 @@ body {margin:0}
 .pk-footer-brand a{color:var(--pk-navy)}
 .sw :is(input,select,textarea):focus-visible{outline:2px solid var(--pk-focus);outline-offset:1px}
 .sw :is(a,button):focus-visible{outline-color:var(--pk-focus)}
-@media(hover:hover){.ad-card,.sw-header nav a,.pk-categories button{transition:box-shadow .16s,border-color .16s,background-color .16s,color .16s}.ad-card:hover{box-shadow:var(--pk-elevation-hover);border-color:#c8d6e9}.sw-header nav a:hover{color:var(--pk-navy);background:var(--pk-navy-wash)}}
+@media(hover:hover){.ad-card,.sw-header nav a,.pk-categories button{transition:box-shadow .16s,border-color .16s,background-color .16s,color .16s}.ad-card:hover{box-shadow:var(--pk-elevation-hover);border-color:#c8d6e9}.sw-header nav a:hover{color:var(--pk-text);background:transparent}}
 @media(max-width:740px){.sw-header-row{min-height:0}.sw-header nav{gap:4px;justify-content:space-between}.sw-header nav a{padding-inline:7px;gap:5px;font-size:.8rem}.sw-header nav a svg{width:17px;height:17px}.pk-marketplace-welcome{padding:14px 12px}.pk-marketplace-welcome p{font-size:.75rem}.ad-categories{padding:6px 4px;box-shadow:none;margin-bottom:12px}.pk-categories{margin:0}}
 @media(max-width:360px){.sw-header nav a{font-size:.72rem;padding-inline:4px;gap:3px}.sw-header nav a svg{width:15px;height:15px}.pk-marketplace-welcome{align-items:flex-start;flex-wrap:wrap}.pk-marketplace-welcome .ad-actions{margin-inline-start:auto}}
 @media(prefers-reduced-motion:reduce){.ad-card,.sw-header nav a,.pk-categories button{transition:none}}
+
+/* Preserve the classifieds gradient; finance returns to neutral white. */
+.pk-route:has(.pk-finance-market,.pk-trade){background:var(--pk-surface)}
