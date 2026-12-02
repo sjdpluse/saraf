@@ -16,3 +16,4 @@ jobs:
           node-version: '22'
       - run: node --test webapp/tests/pakatRoutes.test.mjs webapp/tests/website.test.mjs webapp/tests/pakatGallery.test.mjs webapp/tests/pakatListingDetails.test.mjs webapp/tests/websiteSession.test.mjs
       - run: node webapp/tests/pakatMediaLive.mjs
+      - run: node webapp/tests/pakatProductionSmoke.mjs
