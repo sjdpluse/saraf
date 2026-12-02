@@ -1,5 +1,6 @@
 import {latinDigits} from '../src/lib/digits.mjs';
 import {useEffect,useState} from 'react';
+import MobileCalculator from './MobileCalculator';
 import {ArrowsLeftRight, MagnifyingGlass} from './icons';
 import {CURRENCIES,VALID_CODES} from '../../serverless-poc/tgcloud/lib/currencies';
 import {currencyUnit} from '../../serverless-poc/tgcloud/lib/legacy_display';
@@ -21,6 +22,9 @@ function Currency({value,onChange,label,afn=false,gold=false}) {
 const sources = [['saraf_quote','صرافی‌های محلی'],['local','سرای شهزاده'],['reference_rate','بازار جهانی']];
 function Rates({data}) {
  const [source,select]=useState('saraf_quote'),[search,setSearch]=useState(''),[detail,setDetail]=useState('usd'),[amount,setAmount]=useState('1');
+ const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:760px)').matches),[open,setOpen]=useState(false);
+ useEffect(()=>{const query=window.matchMedia('(max-width:760px)');const change=()=>{setMobile(query.matches);if(!query.matches)setOpen(false)};query.addEventListener('change',change);return()=>query.removeEventListener('change',change)},[]);
+ function choose(c){setDetail(c);setAmount(String(currencyUnit(c)));if(mobile)setOpen(true)}
  const rows=VALID_CODES.filter(c=>(c+' '+CURRENCIES[c][1]).includes(search.trim().toLowerCase()));
  const reference=source==='reference_rate',selected=data?.quotes?.[detail],n=inputNumber(amount);
  let calc=null;
@@ -34,24 +38,24 @@ function Rates({data}) {
  const sell=amountValid(n)&&positive(pair?.buy)?result?.sell_afn??Number((n*pair.buy).toFixed(decimals)):null;
  const referenceTotal=amountValid(n)&&positive(selected?.reference_rate)?n*selected.reference_rate:null;
  const scaled=(v,unit)=>positive(v)?format(v*unit):'—';
- return <div className="pk-market-grid">
-  <section className="pk-finance-panel"><div className="pk-panel-heading"><h2>نرخ ارزها</h2><small>AFN</small></div>
-    <div className="pk-rate-toolbar"><div className="pk-rate-sources" role="group" aria-label="منبع نرخ">{sources.map(([key,title])=><button key={key} aria-pressed={source===key} onClick={()=>select(key)}>{title}</button>)}</div>
-    <label className="pk-rate-search"><MagnifyingGlass size={20}/><input type="search" aria-label="جست‌وجوی ارز" placeholder="جست‌وجوی ارز" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
-    <table className="pk-rates-table"><thead><tr><th>ارز / واحد</th>{reference?<th>نرخ مرجع</th>:<><th>خرید</th><th>فروش</th></>}</tr></thead>
-    <tbody>{rows.map(c=>{const unit=currencyUnit(c),item=data?.quotes?.[c]?.[source];return <tr key={c} data-selected={detail===c}>
-      <th><button className="pk-currency-choice" aria-pressed={detail===c} onClick={()=>{setDetail(c);setAmount(String(unit))}}><span className="sw-flag">{CURRENCIES[c][0]}</span><span>{CURRENCIES[c][1]}<small><bdi>{c==='irr'?'تومان':c.toUpperCase()}</bdi> · {format(unit)} واحد</small></span></button></th>
-      {reference?<td><bdi>{scaled(item,unit)}</bdi></td>:<><td className="pk-rate-buy"><bdi>{scaled(item?.buy,unit)}</bdi></td><td className="pk-rate-sell"><bdi>{scaled(item?.sell,unit)}</bdi></td></>}</tr>})}</tbody></table>
-    {!rows.length&&<p className="pk-finance-empty">ارزی پیدا نشد.</p>}
-    <p className="pk-rate-note">خرید و فروش از دید صراف، به افغانی.</p>
-  </section>
-  <aside className="pk-finance-panel pk-calculator"><div className="pk-panel-heading"><h2>محاسبهٔ ارز</h2><ArrowsLeftRight size={20}/></div>
+ const calculator=<><div className="pk-panel-heading"><h2 id="pk-currency-calculator-title">محاسبهٔ ارز</h2>{mobile?<button type="button" className="pk-sheet-close" aria-label="بستن محاسبه" autoFocus onClick={()=>setOpen(false)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" strokeLinecap="round"/></svg></button>:<ArrowsLeftRight size={20}/>}</div>
     <small>{sources.find(s=>s[0]===source)?.[1]}</small>
     <Currency label="ارز" value={detail} onChange={c=>{setDetail(c);setAmount(String(currencyUnit(c)))}}/>
     <Amount label="مقدار ارز" value={amount} onChange={setAmount}/>
     <div className="pk-calc-results" aria-live="polite">{reference?<div><small>معادل افغانی</small><strong><bdi>{format(referenceTotal)}</bdi> <small>AFN</small></strong></div>:<><div><small>پرداخت برای خرید</small><strong><bdi>{format(buy)}</bdi> <small>AFN</small></strong></div><div><small>دریافت از فروش</small><strong><bdi>{format(sell)}</bdi> <small>AFN</small></strong></div></>}</div>
-    {(!amountValid(n)||(reference?referenceTotal==null:buy==null&&sell==null))&&<small>مقدار یا نرخ معتبر در دسترس نیست.</small>}
-  </aside>
+    {(!amountValid(n)||(reference?referenceTotal==null:buy==null&&sell==null))&&<small>مقدار یا نرخ معتبر در دسترس نیست.</small>}</>;
+ return <div className="pk-market-grid pk-currency-grid">
+  <section className="pk-finance-panel"><div className="pk-panel-heading"><h2>نرخ ارزها</h2><small>AFN</small></div>
+    <div className="pk-rate-toolbar"><div className="pk-rate-sources" role="group" aria-label="منبع نرخ">{sources.map(([key,title])=><button key={key} aria-pressed={source===key} onClick={()=>select(key)}>{title}</button>)}</div>
+    <label className="pk-rate-search"><MagnifyingGlass size={20}/><input type="search" aria-label="جست‌وجوی ارز" placeholder="جست‌وجوی ارز" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
+    <table className="pk-rates-table"><thead><tr><th>ارز / واحد</th>{reference?<th>نرخ مرجع</th>:<><th>خرید</th><th>فروش</th></>}</tr></thead>
+    <tbody>{rows.map(c=>{const unit=currencyUnit(c),item=data?.quotes?.[c]?.[source];return <tr key={c} data-selected={detail===c} onClick={()=>choose(c)}>
+      <th><button className="pk-currency-choice" aria-pressed={mobile?undefined:detail===c} aria-haspopup={mobile?"dialog":undefined} onClick={e=>{e.stopPropagation();choose(c)}}><span className="sw-flag">{CURRENCIES[c][0]}</span><span>{CURRENCIES[c][1]}<small><bdi>{c==='irr'?'تومان':c.toUpperCase()}</bdi> · {format(unit)} واحد</small></span></button></th>
+      {reference?<td><bdi>{scaled(item,unit)}</bdi></td>:<><td className="pk-rate-buy"><bdi>{scaled(item?.buy,unit)}</bdi></td><td className="pk-rate-sell"><bdi>{scaled(item?.sell,unit)}</bdi></td></>}</tr>})}</tbody></table>
+    {!rows.length&&<p className="pk-finance-empty">ارزی پیدا نشد.</p>}
+    <p className="pk-rate-note">خرید و فروش از دید صراف، به افغانی.</p>
+  </section>
+  {mobile?(open&&<MobileCalculator onClose={()=>setOpen(false)}><div className="pk-calculator pk-sheet-content">{calculator}</div></MobileCalculator>):<aside className="pk-finance-panel pk-calculator">{calculator}</aside>}
  </div>;
 }
 function Metals({data}){

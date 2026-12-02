@@ -15,5 +15,5 @@
 
 .sw-directory-results>a{box-shadow:var(--pk-elevation)}
 .sw-directory-results>a>svg{padding:9px;width:42px;height:42px;border-radius:10px;background:var(--pk-navy-wash);color:var(--pk-navy)}
-.sw-directory-layout nav button[aria-pressed=true]{background:var(--pk-navy-wash);color:var(--pk-navy)}
+.sw-directory-layout nav button[aria-pressed=true]{background:var(--pk-soft);color:var(--pk-text)}
 @media(max-width:700px){.sw-directory-results>a>svg{width:32px;height:32px;padding:6px}.sw-directory-results>a{min-width:0;overflow-wrap:anywhere}}

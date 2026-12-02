@@ -1,5 +1,6 @@
 import {useEffect,useRef} from 'react';
 import {format} from './market';
+import MarketNav from './MarketNav';
 import {ArrowsLeftRight,ClipboardText} from './icons';
 import {assetLogo} from '../src/lib/brand';
 import './trade.css';
@@ -10,7 +11,8 @@ export default function TradeLayout({action,asset,amount,quote,step,busy,onBack,
  const q=step==='amount'?null:quote;
  useEffect(()=>{heading.current?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'})},[step]);
  return <main className="sw-wrap pk-trade" dir="rtl">
-  <header className="pk-trade-header"><div><a className="pk-trade-crumb" href="/market">بازار ارز ‹</a><h1>{title} {asset}</h1></div>
+  <MarketNav page={action}/>
+  <header className="pk-trade-header"><div><a className="pk-trade-crumb" href="/market">بازارهای مالی ‹</a><h1>{title} {asset}</h1></div>
    {step==='amount'&&<a className="pk-trade-switch" href={buy?'/sell':'/buy'}><ArrowsLeftRight size={18}/>{buy?'فروش':'خرید'} {asset}</a>}
    {step!=='amount'&&!done&&<button className="pk-trade-switch" type="button" onClick={onBack} disabled={busy}>مرحلهٔ قبل</button>}</header>
   {!done&&<ol className="pk-trade-progress" aria-label="مراحل معامله">{['مقدار و نرخ','کیف پول','تسویه','تأیید'].map((label,i)=><li key={label} aria-current={group===i?'step':undefined} data-complete={i<group}><span>{i<group?'✓':i+1}</span><b>{label}</b></li>)}</ol>}
