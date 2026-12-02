@@ -31,6 +31,11 @@ export async function galleryWrite(db:SupabaseClient, owner:number, body:Record<
   if(body.operation==='create'?!!ad:!ad||ad.revision!==body.revision)return fail(409);
   if(body.action==='prepare'){
     if(!Number.isInteger(body.count)||body.count<0||body.count>8)return fail(400);
+    // Charge accepted attempts, including failed uploads; successful idempotent retries
+    // already returned above. No quota is spent on stale or unauthorized writes.
+    const limit=await db.rpc('pakat_reserve_listing_write',{p_owner:owner,p_photos:body.count});
+    if(limit.error)return fail(503);
+    if(limit.data!==true)return reply({error:'RATE_LIMIT'},429);
     const ids=Array.from({length:body.count},()=>crypto.randomUUID());
     if(ids.length){
       const inserted=await objects().insert(ids.map(id=>({id,owner_id:owner,listing_id:body.id})));

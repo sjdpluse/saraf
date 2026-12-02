@@ -5,12 +5,12 @@ import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
 import {latinDigits} from '../src/lib/digits.mjs';
 import {galleryOf,mediaUrl} from './media/photos';
 import Gallery from './media/Gallery';
-import Challenge from './media/Challenge';
+import useListingLikes from './useListingLikes';
 import PhotoPicker from './media/PhotoPicker';
 import {saveListing} from './media/save';
 import './media/gallery.css';
 import Skeleton from './Skeleton';
-import {navigate} from './routes.mjs';
+import {navigate,pageHref} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
 import {ReportForm} from './MarketExtras';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
@@ -27,21 +27,52 @@ function MapSection({point,onChange,autoLocate=false,mapsKey}){
 }
 const emptyForm={title:'',description:'',city:'',category:'goods',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
 function CategoryOptions(){return Object.entries(categories).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
-function Detail({ad}){
-  return <main className="sw-wrap ad-page"><a href="/ads" className="ad-back">بازگشت به بازار اعلانات</a>
-    <article className="ad-detail">
-      <Gallery ad={ad}/>
-      <small>{categories[ad.category]?.[0]}</small><h1>{ad.title}</h1>
-      <div className="ad-meta"><MapPin/> {ad.city} · {formatAfghanDate(ad.created_at)}</div>
-      <p className="ad-price">{priceLabel(ad.price,ad.currency,ad.negotiable)}</p><h2>توضیحات</h2><p className="ad-description">{ad.description}</p>
-      <h2>تماس با فروشنده</h2><div className="pk-contacts">
-        {ad.contact&&<a href={'tel:'+ad.contact}>تماس <bdi>{ad.contact}</bdi></a>}
-        {ad.whatsapp&&<a href={'https://wa.me/'+ad.whatsapp.slice(1)} target="_blank" rel="noopener noreferrer">واتسپ <bdi>{ad.whatsapp}</bdi></a>}
-        {ad.telegram&&<a href={'https://t.me/'+ad.telegram} target="_blank" rel="noopener noreferrer">تلگرام <bdi>@{ad.telegram}</bdi></a>}</div>
-      {ad.shop&&<p><a href={'/shops/'+ad.shop.slug}>فروشگاه {ad.shop.name}</a></p>}
-      <ReportForm id={ad.id}/>
-      {ad.latitude!=null&&<MapSection point={{latitude:ad.latitude,longitude:ad.longitude}}/>}
-    </article></main>;
+function ShareListing(){
+  const [message,setMessage]=useState('');
+  async function share(){
+    const url=window.location.href;
+    try{
+      if(navigator.share){await navigator.share({url});return}
+      if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);setMessage('لینک کاپی شد.');return}
+      setMessage(url);
+    }catch(e){if(e.name!=='AbortError')setMessage(url)}
+  }
+  return <div className="pk-share-control"><button type="button" className="pk-detail-icon" aria-label="اشتراک اعلان" onClick={share}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2" strokeLinecap="round" strokeLinejoin="round"/></svg></button>{message&&<span className="pk-share-message" role="status">{message}</span>}</div>;
+}
+export function Detail({ad,viewer}){
+  const likes=useListingLikes([ad],viewer),like=likes.button(ad);
+  const category=categories[ad.category]?.[0],price=priceLabel(ad.price,ad.currency,ad.negotiable);
+  const featured=ad.featured_until&&Date.parse(ad.featured_until)>Date.now();
+  const hasContact=!!(ad.contact||ad.whatsapp||ad.telegram);
+  return <main className="sw-wrap ad-page pk-detail-page" dir="rtl">
+    <nav className="pk-detail-crumb" aria-label="مسیر اعلان"><a href="/ads">بازار اعلانات</a>{category&&<><span aria-hidden="true">‹</span><a href={pageHref('category/'+ad.category)}>{category}</a></>}</nav>
+    <article className="pk-detail-layout">
+      <div className="pk-detail-media"><Gallery ad={ad}/></div>
+      <section className="pk-detail-main" aria-labelledby="pk-detail-title">
+        <header className="pk-detail-head">
+          <div className="pk-detail-kicker"><small>{category}</small>{featured&&<span className="pk-featured">Featured</span>}</div>
+          <div className="pk-detail-title-row"><h1 id="pk-detail-title">{ad.title}</h1><div className="pk-detail-actions">
+            <button type="button" className="pk-detail-icon" aria-label={like.liked?'برداشتن لایک':'پسندیدن اعلان'} aria-pressed={like.liked} disabled={like.pending} onClick={()=>likes.toggle(ad.id)}>
+              <svg viewBox="0 0 24 24" width="21" height="21" fill={like.liked?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 20.5S3 15 3 8.9C3 3.6 9.3 2.6 12 7c2.7-4.4 9-3.4 9 1.9 0 6.1-9 11.6-9 11.6Z"/></svg>{like.count>0&&<small>{like.count}</small>}
+            </button><ShareListing/></div></div>
+          {likes.error&&<small role="status">{likes.error}</small>}
+          <div className="pk-detail-meta"><span><MapPin size={17}/>{ad.city}</span><time>{formatAfghanDate(ad.created_at)}</time></div>
+          <div className="pk-detail-price">{price}</div>
+        </header>
+        <section className="pk-detail-description"><h2>توضیحات</h2><p>{ad.description}</p></section>
+      </section>
+      <aside className="pk-detail-side">
+        {hasContact&&<section className="pk-detail-contact"><h2>تماس با فروشنده</h2><div className="pk-detail-contact-links">
+          {ad.contact&&<a className="pk-detail-call" href={'tel:'+ad.contact}><span>تماس</span><bdi>{ad.contact}</bdi></a>}
+          {ad.whatsapp&&<a href={'https://wa.me/'+ad.whatsapp.slice(1)} target="_blank" rel="noopener noreferrer"><span>واتسپ</span><bdi>{ad.whatsapp}</bdi></a>}
+          {ad.telegram&&<a href={'https://t.me/'+ad.telegram} target="_blank" rel="noopener noreferrer"><span>تلگرام</span><bdi>@{ad.telegram}</bdi></a>}
+        </div></section>}
+        {ad.shop&&<a className="pk-detail-shop" href={'/shops/'+ad.shop.slug}><span><small>فروشگاه</small><strong>{ad.shop.name}</strong></span><span aria-hidden="true">‹</span></a>}
+        {ad.latitude!=null&&ad.longitude!=null&&<div className="pk-detail-location"><MapSection point={{latitude:ad.latitude,longitude:ad.longitude}}/></div>}
+        <ReportForm id={ad.id}/>
+      </aside>
+    </article>
+  </main>;
 }
 export function Editor({ad}){
   const [id]=useState(()=>ad?.id||crypto.randomUUID());
@@ -49,7 +80,7 @@ export function Editor({ad}){
   const [items,setItems]=useState(()=>galleryOf(ad).map(key=>({key,preview:mediaUrl(id,key,'thumb')}))),[busy,setBusy]=useState(''),[error,setError]=useState('');
   const [point,setPoint]=useState(()=>ad?.latitude!=null?{latitude:ad.latitude,longitude:ad.longitude}:null);
   const [confirm,setConfirm]=useState(false);
-  const [settings,setSettings]=useState(null),[configRetry,setConfigRetry]=useState(0),[challenge,setChallenge]=useState(''),[cycle,setCycle]=useState(0);
+  const [settings,setSettings]=useState(null);
   const last=useRef(null),errorRef=useRef(null);
   useEffect(()=>{if(error)errorRef.current?.scrollIntoView({block:'nearest',behavior:'auto'})},[error]);
   useEffect(()=>{
@@ -60,10 +91,10 @@ export function Editor({ad}){
     fetch('/api/gallery-config',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(config=>{if(active)setSettings(config)})
       .catch(()=>{if(active)setSettings({})}).finally(()=>clearTimeout(timeout));
     return ()=>{active=false;clearTimeout(timeout);controller.abort()};
-  },[configRetry]);
+  },[]);
   function field(key){return {name:key,value:form[key],onChange:e=>{const value=latinDigits(e.target.value);setForm(previous=>({...previous,[key]:value}))}}}
   async function save(action){
-    if(busy||!challenge)return;
+    if(busy)return;
     setBusy(action);setError('');
     try {
       const clean=value=>value.trim().replace(/[\s()-]/g,'');
@@ -82,10 +113,10 @@ export function Editor({ad}){
       const selected=action==='remove'?[]:items;
       const signature=JSON.stringify([meta,selected.map(x=>x.key)]);
       if(last.current?.signature!==signature)last.current={signature,mutation:crypto.randomUUID()};
-      await saveListing({...meta,mutation:last.current.mutation},selected,challenge);
+      await saveListing({...meta,mutation:last.current.mutation},selected);
       navigate(action==='remove'?'my-ads':'ad/'+id);
     }catch(e){setError(e instanceof TypeError?'اتصال قطع شد. عکس‌ها در این فرم باقی مانده‌اند.':e.message)}
-    finally{setBusy('');setChallenge('');setCycle(n=>n+1)}
+    finally{setBusy('')}
   }
   const categoryLabel=categories[form.category]?.[0]||'';
   const pricePreview=form.price===''?(form.negotiable?'جورآمد':'قیمت محصول'):priceLabel(Number(form.price),form.currency,form.negotiable);
@@ -140,17 +171,16 @@ export function Editor({ad}){
       </div>
       <div className="pk-studio-footer">
         {error&&<p className="pk-studio-error" ref={errorRef} role="alert">{error}</p>}
-        <div className="pk-publish"><Challenge sitekey={settings?settings.sitekey||'':undefined} cycle={cycle} onToken={setChallenge}/>
-          {settings&&!settings.sitekey&&<button type="button" className="sw-text-button" onClick={()=>setConfigRetry(n=>n+1)}>تلاش دوباره</button>}
-          <button className="ad-cta pk-studio-submit" disabled={!challenge||!!busy}>{busy==='photo'?'آماده‌سازی عکس‌ها…':busy?'در حال ثبت…':ad?'ذخیره تغییرات':'نشر اعلان'}</button>
+        <div className="pk-publish"><span className="pk-publish-label">{ad?'تغییرات اعلان':'آمادهٔ نشر؟'}</span>
+          <button className="ad-cta pk-studio-submit" disabled={!!busy}>{busy==='photo'?'آماده‌سازی عکس‌ها…':busy?'در حال ثبت…':ad?'ذخیره تغییرات':'نشر اعلان'}</button>
         </div>
       </div></fieldset>
     </form>
-    {ad&&<div className="pk-studio-delete">{confirm?<p>اعلان از بازار برداشته شود؟ <button disabled={!!busy||!challenge} onClick={()=>save('remove')}>بلی</button> <button disabled={!!busy} onClick={()=>setConfirm(false)}>انصراف</button></p>:
+    {ad&&<div className="pk-studio-delete">{confirm?<p>اعلان از بازار برداشته شود؟ <button disabled={!!busy} onClick={()=>save('remove')}>بلی</button> <button disabled={!!busy} onClick={()=>setConfirm(false)}>انصراف</button></p>:
       <button className="sw-text-button" onClick={()=>setConfirm(true)}>برداشتن اعلان از بازار</button>}</div>}
   </main>;
 }
-export default function Classifieds({page}){
+export default function Classifieds({page,viewer}){
   const [loaded,setLoaded]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   const ad=loaded?.page===page?loaded.ad:null;
   const [view,id]=page.split('/');
@@ -167,5 +197,5 @@ export default function Classifieds({page}){
   if(page==='ad-new')return <Editor key="new"/>;
   if(!ad&&!error)return <Skeleton label="در حال دریافت اعلان…"/>;
   if(!ad)return <main className="sw-wrap ad-page"><a href="/ads">بازار اعلانات</a><p role="status">{error||'در حال دریافت اعلان…'}</p>{error&&<button onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}</main>;
-  return view==='ad-edit'?<Editor key={page} ad={ad}/>:<Detail key={page} ad={ad}/>;
+  return view==='ad-edit'?<Editor key={page} ad={ad}/>:<Detail key={page+'-'+(viewer||'guest')} ad={ad} viewer={viewer}/>;
 }

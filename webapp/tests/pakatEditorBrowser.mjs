@@ -9,23 +9,23 @@ await writeFile(html,'<!doctype html><html lang="fa" dir="rtl"><head><meta name=
 await writeFile(entry,`
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {Editor} from './Classifieds.jsx';
+import {Editor,Detail} from './Classifieds.jsx';
 import './site.css';
-let gpsCalls=0,submitted=null;
+let gpsCalls=0,submitted=null,hasChallenge=false;
 Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok){gpsCalls++;setTimeout(()=>ok({coords:{latitude:34.5,longitude:69.2,accuracy:10}}),30)}}});
-window.turnstile={render(host,opts){setTimeout(()=>opts.callback('qa-token'),0);return 1},remove(){}};
+Object.defineProperty(window,'turnstile',{get(){throw Error('Turnstile must not load')}});
 const original=window.fetch.bind(window);
 window.fetch=async(input,opts)=>{
  const url=String(input);
  if(url==='/api/gallery-config')return Response.json({sitekey:'qa',uploads:true,mapsKey:''});
- if(url==='/api/gallery-save'){submitted=JSON.parse(opts.body.get('listing'));return Response.json({id:submitted.id})}
+ if(url==='/api/gallery-save'){hasChallenge=opts.body.has('challenge');submitted=JSON.parse(opts.body.get('listing'));return Response.json({id:submitted.id})}
  return original(input,opts);
 };
 const wait=async(fn)=>{for(let i=0;i<150;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}throw Error('timeout')};
 const check=(value,message)=>{if(!value)throw Error(message)};
 function fill(name,value){const input=document.querySelector('[name="'+name+'"]');const proto=input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}))}
 try{
- createRoot(document.getElementById('root')).render(<div className="sw"><Editor/></div>);
+ const root=createRoot(document.getElementById('root'));root.render(<div className="sw"><Editor/></div>);
  await wait(()=>document.querySelector('.pk-studio-submit')&&!document.querySelector('.pk-studio-submit').disabled);
  check(gpsCalls===0,'GPS requested before opt-in');
  check(!document.querySelector('.pk-map'),'map loaded before opt-in');
@@ -44,7 +44,18 @@ try{
  document.querySelector('.pk-studio-submit').click();
  await wait(()=>submitted);
  check(submitted.latitude===34.5&&submitted.longitude===69.2&&submitted.title==='QA product'&&submitted.price===250,'submission payload');
- await original('/__qa_result',{method:'POST',body:'PASS viewport '+innerWidth});
+ check(!hasChallenge,'CAPTCHA sent with publish');
+ check(!document.querySelector('.pk-challenge'),'CAPTCHA present in editor');
+ const ad={id:'660104c4-9dfa-4897-bc22-2176aabfecac',title:'QA product',category:'goods',city:'Kabul',description:'A complete test description',price:250,currency:'AFN',created_at:'2026-12-01T12:00:00Z',gallery:['4da678bd-7688-41bb-bbf9-6a76369029e3','660104c4-9dfa-4897-bc22-2176aabfecac'],contact:'0700000123',whatsapp:'+93700000123',telegram:'example',shop:{slug:'qa-shop',name:'QA Shop'}};
+ root.render(<div className="sw"><Detail ad={ad}/></div>);
+ await wait(()=>document.querySelector('#pk-detail-title'));
+ check(document.querySelector('#pk-detail-title').textContent==='QA product','detail title');
+ check(document.querySelector('.pk-detail-price').textContent.includes('250'),'detail price');
+ check(document.querySelector('.pk-detail-call').getAttribute('href')==='tel:0700000123','contact missing');
+ check(document.querySelector('.pk-detail-shop').getAttribute('href')==='/shops/qa-shop','shop missing');
+ document.querySelector('.pk-gallery-next').click();await wait(()=>document.querySelector('.pk-gallery-count')?.textContent==='2 / 2');
+ check(document.documentElement.scrollWidth<=innerWidth+1,'detail horizontal overflow');
+ await original('/__qa_result',{method:'POST',body:'PASS editor and detail viewport '+innerWidth});
 }catch(e){await original('/__qa_result',{method:'POST',body:'FAIL '+e.stack})}
 `);
 let server;
