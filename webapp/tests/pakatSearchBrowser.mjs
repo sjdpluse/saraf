@@ -1,0 +1,87 @@
+import {createServer} from 'vite';
+import {writeFile,unlink} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const root=new URL('../site/',import.meta.url);
+const html=new URL('__qa_search.html',root),entry=new URL('__qa_search.jsx',root);
+await writeFile(html,'<!doctype html><html lang="fa" dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/__qa_search.jsx"></script></body></html>');
+await writeFile(entry,`
+import './site.css';
+const original=window.fetch.bind(window);
+let calls=[];
+window.fetch=async(input,opts)=>{
+ const url=new URL(String(input),location.href);
+ if(url.pathname.endsWith('/listings')){
+  calls.push(Object.fromEntries(url.searchParams));
+  return Response.json({items:[],next:null});
+ }
+ return original(input,opts)
+};
+const wait=async(fn,label)=>{for(let i=0;i<250;i++){if(fn())return;await new Promise(r=>setTimeout(r,25))}throw Error('timeout '+label)};
+const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+function fill(selector,value){const node=document.querySelector(selector);const proto=node.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(node,value);node.dispatchEvent(new Event(node.tagName==='SELECT'?'change':'input',{bubbles:true}))}
+function click(selector){document.querySelector(selector).click()}
+const last=()=>calls.at(-1)||{};
+try{
+ history.replaceState(null,'','/ads');
+ await import('./main.jsx');
+ await wait(()=>document.querySelector('.ad-empty'),'initial listings');
+ check(!document.querySelector('.ad-filters'),'old filter card rendered');
+ check(document.querySelector('.pk-marketplace-welcome'),'gradient welcome removed');
+ const form=document.querySelector('.pk-header-search'),slot=document.querySelector('.pk-search-slot');
+ check(form.getAttribute('data-expanded')==='false','search initially expanded');
+ if(innerWidth>=900&&matchMedia('(hover:hover)').matches){
+   slot.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+   await wait(()=>form.getAttribute('data-expanded')==='true','hover expand');
+   slot.dispatchEvent(new PointerEvent('pointerout',{bubbles:true,pointerType:'mouse',relatedTarget:document.body}));
+   await wait(()=>form.getAttribute('data-expanded')==='false','hover collapse');
+ }
+ click('.pk-search-trigger');await wait(()=>form.getAttribute('data-expanded')==='true','click expand');
+ check(document.activeElement===document.querySelector('.pk-header-search input'),'search focus');
+ fill('.pk-header-search input','موتر ۱۲');
+ form.requestSubmit();await wait(()=>last().q==='موتر 12','search API');
+ check(new URLSearchParams(location.search).get('q')==='موتر 12','query missing from URL');
+ click('.pk-filter-trigger');await wait(()=>document.querySelector('.pk-filter-dialog[open]'),'filter open');
+ const dialog=document.querySelector('.pk-filter-dialog');
+ check(dialog.querySelector('select[name=city]').options.length===35,'province options');
+ fill('select[name=city]','کابل');fill('input[name=min]','۵۰۰');
+ dialog.querySelector('form').requestSubmit();await wait(()=>dialog.querySelector('[role=alert]'),'missing currency validation');
+ check(dialog.open,'invalid filter closed');
+ fill('select[name=currency]','AFN');fill('input[name=max]','1000');fill('select[name=sort]','price-low');fill('select[name=priceType]','fixed');
+ dialog.querySelector('form').requestSubmit();
+ await wait(()=>last().city==='کابل'&&last().min==='500'&&last().max==='1000'&&last().sort==='price-low'&&last().priceType==='fixed','filter API');
+ check(!document.querySelector('.pk-filter-dialog'),'dialog not dismissed');
+ check(last().q==='موتر 12'&&last().currency==='AFN','search or currency lost');
+ check(document.querySelectorAll('.pk-applied-filters button').length>=7,'active filters missing');
+ const categories=[...document.querySelectorAll('.pk-categories button')];categories.find(n=>n.textContent.includes('وسایط نقلیه')).click();
+ await wait(()=>location.pathname==='/vehicles'&&last().category==='vehicles','category route');
+ check(last().min==='500'&&last().q==='موتر 12','category navigation lost filters');
+ history.back();await wait(()=>location.pathname==='/ads'&&last().category==='','back route');
+ check(last().min==='500','back lost filters');
+ click('.pk-filter-trigger');await wait(()=>document.querySelector('.pk-filter-dialog[open]'),'reopen');
+ check(document.querySelector('input[name=min]').value==='500','filter draft lost');
+ document.querySelector('.pk-filter-dialog').dispatchEvent(new Event('cancel',{cancelable:true}));
+ await wait(()=>!document.querySelector('.pk-filter-dialog'),'escape close');
+ check(document.body.style.overflow!=='hidden','scroll locked');
+ click('.pk-filter-trigger');await wait(()=>document.querySelector('.pk-filter-dialog[open]'),'reset open');
+ click('.pk-filter-footer .sw-text-button');await wait(()=>last().min===''&&last().currency===''&&last().q==='موتر 12','reset API');
+ check(document.documentElement.scrollWidth<=innerWidth+1,'header overflow');
+ await original('/__qa_result',{method:'POST',body:'PASS header search, filter popup, validation and URL navigation viewport '+innerWidth});
+}catch(e){await original('/__qa_result',{method:'POST',body:'FAIL '+e.stack})}
+`);
+let server;
+try{
+ let resolveResult;const queue=[];
+ server=await createServer({configFile:fileURLToPath(new URL('../vite.website.config.js',import.meta.url)),server:{host:'127.0.0.1',port:0},plugins:[{name:'pakat-header-search-test',configureServer(s){s.middlewares.use('/__qa_result',async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;res.end('ok');if(resolveResult)resolveResult(body);else queue.push(body)})}}]});
+ await server.listen();
+ const port=server.httpServer.address().port;
+ for(const size of ['1200,1000','390,844']){
+  const child=spawn(process.env.CHROME_BIN||'google-chrome',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--window-size='+size,'--remote-debugging-port=0','http://127.0.0.1:'+port+'/__qa_search.html'],{stdio:['ignore','ignore','pipe']});
+  let err='',timer;child.stderr.on('data',v=>err+=v);
+  try{
+   const value=await Promise.race([new Promise(r=>{resolveResult=r;if(queue.length)r(queue.shift())}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('browser timeout '+err)),60000);child.once('error',reject);child.once('exit',c=>reject(Error('browser exit '+c)))})]);
+   assert.match(value,/^PASS /);console.log(value);
+  }finally{resolveResult=null;clearTimeout(timer);child.kill()}
+ }
+}finally{await server?.close();await unlink(html).catch(()=>{});await unlink(entry).catch(()=>{})}
