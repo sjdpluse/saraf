@@ -1,4 +1,5 @@
 import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
+import {canonicalProvince} from './provinces.mjs';
 import {listingDetails} from './listingDetails.mjs';
 import {sha256Hex} from './session.mjs';
 
@@ -52,7 +53,7 @@ export async function galleryWrite(db:SupabaseClient, owner:number, body:Record<
   if(!Array.isArray(gallery)||gallery.length>8||new Set(gallery).size!==gallery.length||
     !gallery.every(x=>typeof x==='string'&&(photoId.test(x)||x==='legacy'&&ad?.gallery.includes(x))))return fail(400);
   const text=(k:string)=>typeof body[k]==='string'?body[k].trim():'';
-  const title=text('title'),city=text('city'),description=text('description');
+  const title=text('title'),city=canonicalProvince(text('city')),description=text('description');
   const details=listingDetails(body,ad);
   if(!details||title.length<2||title.length>100||city.length<2||city.length>60||description.length<10||description.length>3000||
      !['goods','vehicles','property','jobs','services','other'].includes(body.category)||

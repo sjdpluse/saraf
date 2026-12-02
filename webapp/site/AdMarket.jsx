@@ -7,6 +7,8 @@ import {galleryOf,mediaUrl} from './media/photos';
 import Skeleton from './Skeleton';
 import useListingLikes from './useListingLikes';
 import {navigate} from './routes.mjs';
+import ProvinceSelect from './ProvinceSelect';
+import {canonicalProvince} from '../../supabase/functions/saraf-website/provinces.mjs';
 import {PromotionButtons} from './MarketExtras';
 
 const emptyFilters={q:'',city:'',category:'',currency:'',min:'',max:'',priceType:'',sort:'latest'};
@@ -17,7 +19,7 @@ function Photo({ad}){
     <div className="ad-thumb ad-placeholder"><Icon size={36} aria-hidden="true"/></div>;
 }
 export default function AdMarket({mine,viewer,category='',shop=''}){
-  const initial=()=>{const q=new URLSearchParams(window.location.search);return {...emptyFilters,category,q:q.get('q')||'',city:q.get('city')||'',currency:q.get('currency')||'',min:q.get('min')||'',max:q.get('max')||'',priceType:q.get('priceType')||'',sort:q.get('sort')||'latest'}};
+  const initial=()=>{const q=new URLSearchParams(window.location.search);return {...emptyFilters,category,q:q.get('q')||'',city:canonicalProvince(q.get('city')),currency:q.get('currency')||'',min:q.get('min')||'',max:q.get('max')||'',priceType:q.get('priceType')||'',sort:q.get('sort')||'latest'}};
   const [draft,setDraft]=useState(initial),[filters,setFilters]=useState(initial);
   const [rows,setRows]=useState([]),[next,setNext]=useState(null),[before,setBefore]=useState('');
   const [busy,setBusy]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0);
@@ -47,7 +49,7 @@ export default function AdMarket({mine,viewer,category='',shop=''}){
     {mine&&<p><a href="/my-shop">مدیریت فروشگاه من</a></p>}
     <form className="ad-filters pk-advanced-filters" onSubmit={search}>
       <label className="sw-field">جست‌وجو<input type="search" placeholder="دنبال چه می‌گردید؟" maxLength={100} value={draft.q} onChange={e=>setDraft({...draft,q:latinDigits(e.target.value)})}/></label>
-      <label className="sw-field">شهر یا ولایت<input placeholder="همهٔ شهرها" maxLength={60} value={draft.city} onChange={e=>setDraft({...draft,city:latinDigits(e.target.value)})}/></label>
+      <label className="sw-field">شهر یا ولایت<ProvinceSelect all value={draft.city} onChange={e=>setDraft({...draft,city:e.target.value})}/></label>
       <label className="sw-field">واحد پول<select value={draft.currency} onChange={e=>setDraft({...draft,currency:e.target.value})}><option value="">همه</option><option value="AFN">افغانی</option><option value="USD">دالر</option></select></label>
       <label className="sw-field">کمترین قیمت<input inputMode="numeric" pattern="[0-9]{1,12}" value={draft.min} onChange={e=>setDraft({...draft,min:latinDigits(e.target.value)})}/></label>
       <label className="sw-field">بیشترین قیمت<input inputMode="numeric" pattern="[0-9]{1,12}" value={draft.max} onChange={e=>setDraft({...draft,max:latinDigits(e.target.value)})}/></label>

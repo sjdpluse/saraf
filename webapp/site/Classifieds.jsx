@@ -12,17 +12,19 @@ import './media/gallery.css';
 import Skeleton from './Skeleton';
 import {navigate,pageHref} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
+import ProvinceSelect from './ProvinceSelect';
+import {canonicalProvince} from '../../supabase/functions/saraf-website/provinces.mjs';
 import {ReportForm} from './MarketExtras';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
 function MapSection({point,onChange,autoLocate=false,mapsKey}){
-  const [open,setOpen]=useState(!!point&&!!onChange);
+  const [open,setOpen]=useState(!!point);
   return <section className="pk-map-section">
     <div className="pk-location-heading"><h2>{onChange?'محل فروش':'موقعیت فروشنده'}</h2>{onChange&&<small>اختیاری</small>}</div>
     {onChange&&!open&&<small>محل فروش در اعلان نمایش داده می‌شود.</small>}
     {open?<Suspense fallback={<div role="status">در حال بارگیری…</div>}><ListingMap point={point} onChange={onChange} autoLocate={autoLocate} mapsKey={mapsKey}/></Suspense>:
       <button className="pk-outline pk-location-add" type="button" onClick={()=>setOpen(true)}><MapPin size={18}/>{onChange?'افزودن موقعیت':'نمایش نقشه'}</button>}
     {onChange&&open&&<small>موقعیت انتخاب‌شده عمومی است.</small>}
-    {!onChange&&point&&<a className="ad-back" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer">مسیر در Google Maps ↗</a>}
+    {!onChange&&point&&<a className="pk-map-directions" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2Z" strokeLinejoin="round"/></svg><span>مسیریابی</span><small dir="ltr">Google Maps ↗</small></a>}
   </section>;
 }
 const emptyForm={title:'',description:'',city:'',category:'goods',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
@@ -39,11 +41,36 @@ function ShareListing(){
   }
   return <div className="pk-share-control"><button type="button" className="pk-detail-icon" aria-label="اشتراک اعلان" onClick={share}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2" strokeLinecap="round" strokeLinejoin="round"/></svg></button>{message&&<span className="pk-share-message" role="status">{message}</span>}</div>;
 }
+function SellerContacts({id,viewer}){
+  const [open,setOpen]=useState(false),[data,setData]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  useEffect(()=>{
+    if(viewer&&new URLSearchParams(window.location.search).get('contact')==='1')setOpen(true);
+  },[viewer]);
+  useEffect(()=>{
+    setData(null);setError('');
+    if(!open||!viewer)return;
+    const c=new AbortController();
+    request({},{action:'contacts',id},c.signal).then(value=>{if(!c.signal.aborted)setData(value)})
+      .catch(e=>{if(!c.signal.aborted)setError(e.message)});
+    return()=>c.abort();
+  },[open,viewer,id,retry]);
+  const back='?'+new URLSearchParams({returnAd:id});
+  return <section className="pk-detail-contact">
+    <button type="button" className="pk-contact-reveal" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M20 16.5v3a1.5 1.5 0 0 1-1.6 1.5C10.2 20.6 3.4 13.8 3 5.6A1.5 1.5 0 0 1 4.5 4h3l2 5-2.5 1.5a13 13 0 0 0 6.5 6.5l1.5-2.5 5 2Z" strokeLinejoin="round"/></svg>اطلاعات تماس<span aria-hidden="true">{open?'−':'+'}</span></button>
+    {open&&(!viewer?<div className="pk-contact-gate"><p>برای دیدن اطلاعات تماس وارد حساب پاکت شوید.</p><a className="pk-outline" href={'/login'+back}>ورود</a><a className="pk-outline" href={'/register'+back}>ساخت حساب</a></div>:
+      error?<div role="status"><p>{error}</p><button type="button" className="sw-text-button" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button></div>:
+      !data?<small role="status">در حال دریافت…</small>:<div className="pk-detail-contact-links">
+        {data.contact&&<a className="pk-detail-call" href={'tel:'+data.contact}><span>تماس</span><bdi>{data.contact}</bdi></a>}
+        {data.whatsapp&&<a href={'https://wa.me/'+data.whatsapp.slice(1)} target="_blank" rel="noopener noreferrer"><span>واتسپ</span><bdi>{data.whatsapp}</bdi></a>}
+        {data.telegram&&<a href={'https://t.me/'+data.telegram} target="_blank" rel="noopener noreferrer"><span>تلگرام</span><bdi>@{data.telegram}</bdi></a>}
+        {!data.contact&&!data.whatsapp&&!data.telegram&&<small>اطلاعات تماس موجود نیست.</small>}
+      </div>)}
+  </section>
+}
 export function Detail({ad,viewer}){
   const likes=useListingLikes([ad],viewer),like=likes.button(ad);
   const category=categories[ad.category]?.[0],price=priceLabel(ad.price,ad.currency,ad.negotiable);
   const featured=ad.featured_until&&Date.parse(ad.featured_until)>Date.now();
-  const hasContact=!!(ad.contact||ad.whatsapp||ad.telegram);
   return <main className="sw-wrap ad-page pk-detail-page" dir="rtl">
     <nav className="pk-detail-crumb" aria-label="مسیر اعلان"><a href="/ads">بازار اعلانات</a>{category&&<><span aria-hidden="true">‹</span><a href={pageHref('category/'+ad.category)}>{category}</a></>}</nav>
     <article className="pk-detail-layout">
@@ -62,11 +89,7 @@ export function Detail({ad,viewer}){
         <section className="pk-detail-description"><h2>توضیحات</h2><p>{ad.description}</p></section>
       </section>
       <aside className="pk-detail-side">
-        {hasContact&&<section className="pk-detail-contact"><h2>تماس با فروشنده</h2><div className="pk-detail-contact-links">
-          {ad.contact&&<a className="pk-detail-call" href={'tel:'+ad.contact}><span>تماس</span><bdi>{ad.contact}</bdi></a>}
-          {ad.whatsapp&&<a href={'https://wa.me/'+ad.whatsapp.slice(1)} target="_blank" rel="noopener noreferrer"><span>واتسپ</span><bdi>{ad.whatsapp}</bdi></a>}
-          {ad.telegram&&<a href={'https://t.me/'+ad.telegram} target="_blank" rel="noopener noreferrer"><span>تلگرام</span><bdi>@{ad.telegram}</bdi></a>}
-        </div></section>}
+        <SellerContacts id={ad.id} viewer={viewer}/>
         {ad.shop&&<a className="pk-detail-shop" href={'/shops/'+ad.shop.slug}><span><small>فروشگاه</small><strong>{ad.shop.name}</strong></span><span aria-hidden="true">‹</span></a>}
         {ad.latitude!=null&&ad.longitude!=null&&<div className="pk-detail-location"><MapSection point={{latitude:ad.latitude,longitude:ad.longitude}}/></div>}
         <ReportForm id={ad.id}/>
@@ -76,7 +99,7 @@ export function Detail({ad,viewer}){
 }
 export function Editor({ad}){
   const [id]=useState(()=>ad?.id||crypto.randomUUID());
-  const [form,setForm]=useState(()=>ad?{...emptyForm,...ad,contact:ad.contact||'',whatsapp:ad.whatsapp||'',telegram:ad.telegram||'',price:ad.price??'',negotiable:ad.negotiable||ad.price==null}:emptyForm);
+  const [form,setForm]=useState(()=>ad?{...emptyForm,...ad,city:canonicalProvince(ad.city),contact:ad.contact||'',whatsapp:ad.whatsapp||'',telegram:ad.telegram||'',price:ad.price??'',negotiable:ad.negotiable||ad.price==null}:emptyForm);
   const [items,setItems]=useState(()=>galleryOf(ad).map(key=>({key,preview:mediaUrl(id,key,'thumb')}))),[busy,setBusy]=useState(''),[error,setError]=useState('');
   const [point,setPoint]=useState(()=>ad?.latitude!=null?{latitude:ad.latitude,longitude:ad.longitude}:null);
   const [confirm,setConfirm]=useState(false);
@@ -157,7 +180,7 @@ export function Editor({ad}){
           </section>
           <section className="pk-studio-card" aria-labelledby="listing-location">
             <h2 id="listing-location">موقعیت</h2>
-            <label className="sw-field">شهر یا ولایت<input required minLength={2} maxLength={60} placeholder="مثلاً کابل" {...field('city')}/></label>
+            <label className="sw-field">شهر یا ولایت<ProvinceSelect required {...field('city')}/></label>
             <MapSection point={point} onChange={setPoint} autoLocate={!ad} mapsKey={settings?settings.mapsKey||'':undefined}/>
           </section>
           <section className="pk-studio-card" aria-labelledby="listing-contact">
@@ -165,7 +188,7 @@ export function Editor({ad}){
             <label className="sw-field">شماره تماس<input dir="ltr" type="tel" maxLength={22} placeholder="07XXXXXXXX" {...field('contact')}/></label>
             <label className="sw-field">واتسپ<input dir="ltr" type="tel" maxLength={22} placeholder="+93" {...field('whatsapp')}/></label>
             <label className="sw-field">تلگرام<input dir="ltr" maxLength={33} placeholder="@username" {...field('telegram')}/></label>
-            <small>راه‌های تماس در اعلان نمایش داده می‌شوند.</small>
+            <small>راه‌های تماس برای اعضای پاکت قابل مشاهده است.</small>
           </section>
         </aside>
       </div>
