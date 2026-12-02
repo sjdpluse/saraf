@@ -39,13 +39,14 @@ try{
  else check(Math.abs(side.getBoundingClientRect().top-main.getBoundingClientRect().top)<4,'desktop columns not aligned');
  check(document.documentElement.scrollWidth<=innerWidth+1,'horizontal overflow');
  document.querySelector('.pk-location-add').click();
- await wait(()=>gpsCalls===1&&document.querySelector('.pk-map'));
+ await wait(()=>gpsCalls===1&&document.querySelector('.pk-map')&&document.querySelector('.pk-location-remove')?.textContent==='حذف موقعیت');
  check(gpsCalls===1,'GPS opt-in');
  check(!!document.querySelector('.pk-map'),'map missing');
+ await wait(()=>document.querySelector('.leaflet-marker-icon'));
  
  document.querySelector('.pk-studio-submit').click();
  await wait(()=>submitted);
- check(submitted.latitude===34.5&&submitted.longitude===69.2&&submitted.title==='QA product'&&submitted.price===250&&submitted.city==='کابل','submission payload');
+ check(submitted.latitude===34.5&&submitted.longitude===69.2&&submitted.title==='QA product'&&submitted.price===250&&submitted.city==='کابل','submission payload '+JSON.stringify(submitted));
  check(!hasChallenge,'CAPTCHA sent with publish');
  check(!document.querySelector('.pk-challenge'),'CAPTCHA present in editor');
  const ad={id:'660104c4-9dfa-4897-bc22-2176aabfecac',title:'QA product',category:'goods',city:'Kabul',description:'A complete test description',price:250,currency:'AFN',created_at:'2026-12-01T12:00:00Z',gallery:['4da678bd-7688-41bb-bbf9-6a76369029e3','660104c4-9dfa-4897-bc22-2176aabfecac'],contact:'0700000123',whatsapp:'+93700000123',telegram:'example',shop:{slug:'qa-shop',name:'QA Shop'}};

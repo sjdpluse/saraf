@@ -13,9 +13,9 @@ export default function ListingMap({point,onChange,autoLocate=false,mapsKey}){
   if(!gps.current)gps.current=createLocationRequest(typeof navigator==='undefined'?null:navigator.geolocation);
   useEffect(()=>{
     if(mapsKey!==undefined){setKey(mapsKey);return}
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
-    fetch('/api/gallery-config',{signal:controller.signal}).then(r=>r.ok?r.json():{}).then(c=>setKey(c.mapsKey||'')).catch(()=>{setKey('')}).finally(()=>clearTimeout(timeout));
-    return()=>{clearTimeout(timeout);controller.abort()};
+    let active=true;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+    fetch('/api/gallery-config',{signal:controller.signal}).then(r=>r.ok?r.json():{}).then(c=>{if(active)setKey(c.mapsKey||'')}).catch(()=>{if(active)setKey('')}).finally(()=>clearTimeout(timeout));
+    return()=>{active=false;clearTimeout(timeout);controller.abort()};
   },[mapsKey]);
   function pick(latitude,longitude){
     const next=normalizedPoint(latitude,longitude);if(!next)return;
