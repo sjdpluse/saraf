@@ -1,12 +1,21 @@
 name: Pakat photo quality checks
 on:
   push:
-    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux, feat/pakat-listing-studio, feat/pakat-fast-publish-detail, feat/pakat-provinces-private-contact, fix/pakat-typography]
+    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux, feat/pakat-listing-studio, feat/pakat-fast-publish-detail, feat/pakat-provinces-private-contact, fix/pakat-typography, feat/pakat-finance-experience]
   pull_request:
     branches: [feat/public-saraf-website]
     paths:
       - 'webapp/site/media/**'
       - 'webapp/site/typography.css'
+      - 'webapp/site/MarketBoard.jsx'
+      - 'webapp/site/Markets.jsx'
+      - 'webapp/site/market.css'
+      - 'webapp/site/trade.css'
+      - 'webapp/site/TradeLayout.jsx'
+      - 'webapp/site/Customer.jsx'
+      - 'webapp/src/pages/Buy.jsx'
+      - 'webapp/src/pages/Sell.jsx'
+      - 'webapp/tests/pakatFinanceBrowser.mjs'
       - 'webapp/site/site.css'
       - 'webapp/site/legacyTypography.mjs'
       - 'webapp/site/index.html'
@@ -35,5 +44,6 @@ jobs:
           heif-enc -o /tmp/pakat-fixture.heic /tmp/pakat-fixture.png
       - run: PAKAT_HEIC_FIXTURE=/tmp/pakat-fixture.heic node webapp/tests/pakatPhotoBrowser.mjs
       - run: node webapp/tests/pakatEditorBrowser.mjs
+      - run: node webapp/tests/pakatFinanceBrowser.mjs
       - run: npm --prefix webapp run build:website
       - run: node webapp/tests/pakatTypographyBuild.mjs

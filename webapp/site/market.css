@@ -1,4 +1,4 @@
-@import 'lenis/dist/lenis.css';
+
 .sw-hero {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,30%);align-items:center;gap:16px;margin-block:18px;border-bottom:1px solid var(--pk-line);padding:12px 0}
 .sw-hero h1 {margin:0;font-size:clamp(1.25rem,2.4vw,1.7rem)}
 .sw-hero p,.sw-kicker,.sw-note,.sw-time {color:var(--pk-muted);font-size:.875rem}
@@ -30,3 +30,56 @@
   .sw-market-content {padding:12px 8px}.sw-table th,.sw-table td {font-size:.8125rem;padding:8px 3px}
   .sw-table td {white-space:nowrap}.sw-currency {gap:5px}
 }
+
+/* Pakat finance dashboard, native browser scrolling. */
+.pk-finance-market{max-width:1200px;margin-block:32px 54px}
+.pk-finance-header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:22px}
+.pk-finance-kicker{font-size:.8rem;color:var(--pk-muted);margin-bottom:6px}
+.sw .pk-finance-header h1{font-size:clamp(1.55rem,3vw,2.1rem);line-height:1.35;margin:0 0 8px;font-weight:700}
+.pk-market-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.78rem;color:var(--pk-muted)}
+.pk-market-refresh,.pk-finance-outline,.pk-finance-button{display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:44px;border-radius:8px;border:1px solid var(--pk-line-strong);background:var(--pk-surface);padding:8px 16px;color:var(--pk-text);white-space:nowrap;font-weight:500}
+.sw .pk-finance-button{background:var(--pk-action);border-color:var(--pk-action);color:white}
+.pk-market-nav{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;border-bottom:1px solid var(--pk-line);white-space:nowrap;scrollbar-width:thin}
+.pk-market-nav a{padding:9px 14px;border-radius:8px;color:var(--pk-muted);font-size:.875rem}
+.pk-market-nav a[aria-current=page]{background:var(--pk-soft);color:var(--pk-text);font-weight:700}
+.pk-exchange-shortcuts{margin-block:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--pk-soft);border-radius:10px;padding:12px 16px}
+.pk-exchange-shortcuts>span,.pk-exchange-shortcuts>div{display:flex;align-items:center;gap:8px}
+.pk-exchange-shortcuts>span{font-size:.875rem;font-weight:500}
+.pk-exchange-shortcuts a{min-width:86px}
+.pk-market-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:16px;align-items:start}
+.pk-finance-panel{min-width:0;padding:20px;border:1px solid var(--pk-line);border-radius:12px;background:var(--pk-surface)}
+.pk-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.pk-panel-heading h2{margin:0;font-size:1.06rem;font-weight:700}
+.pk-panel-heading small,.pk-calculator>small,.pk-rate-note{color:var(--pk-muted);font-size:.8rem}
+.pk-rate-toolbar{display:grid;gap:12px;margin-bottom:16px}
+.pk-rate-sources{display:flex;gap:4px;padding:4px;border-radius:9px;background:var(--pk-soft);min-width:0}
+.pk-rate-sources button{flex:1;min-height:40px;border:0;border-radius:6px;background:transparent;color:var(--pk-muted);padding:7px 10px;font-size:.83rem;font-weight:500}
+.pk-rate-sources button[aria-pressed=true]{background:var(--pk-surface);color:var(--pk-text);box-shadow:0 1px 3px #102a4312;font-weight:700}
+.pk-rate-search{display:flex;align-items:center;gap:8px;border:1px solid var(--pk-line-strong);padding:0 12px;border-radius:8px;color:var(--pk-muted)}
+.pk-rate-search input{border:0;background:transparent;min-width:0;width:100%;height:44px;outline:none}
+.pk-rates-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.pk-rates-table th,.pk-rates-table td{text-align:start;padding:13px 8px;border-bottom:1px solid var(--pk-line);font-size:.9rem;overflow-wrap:anywhere}
+.pk-rates-table th:first-child{width:45%}
+.pk-rates-table thead th{color:var(--pk-muted);background:var(--pk-soft);font-size:.8rem;font-weight:500}
+.pk-rates-table tbody tr[data-selected=true]{background:color-mix(in srgb,var(--pk-primary) 4%,white)}
+.pk-currency-choice,.pk-metal-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:none;border:0;color:var(--pk-text);padding:3px 0;min-height:44px;font-weight:500}
+.pk-currency-choice small{display:block;color:var(--pk-muted);font-size:.72rem;font-weight:400}
+.pk-currency-choice .sw-flag{font-size:1.35rem;flex:none}
+.pk-rate-buy{color:var(--pk-success)}
+.pk-rate-note{margin:14px 0 0}
+.pk-calculator{display:grid;gap:14px;position:sticky;top:16px}
+.pk-calculator .pk-panel-heading{margin:0}
+.pk-calc-results{display:grid;gap:1px;border-radius:9px;overflow:hidden;background:var(--pk-line)}
+.pk-calc-results>div{display:grid;gap:6px;padding:16px;background:var(--pk-soft)}
+.pk-calc-results small{font-size:.8rem;color:var(--pk-muted);font-weight:400}
+.pk-calc-results strong{font-size:clamp(1.1rem,2.5vw,1.6rem);font-weight:700;overflow-wrap:anywhere}
+.pk-calc-results .pk-calc-adjust{display:flex;justify-content:space-between;align-items:center}
+.pk-metal-hero{display:flex;align-items:center;gap:15px;padding:20px;border-radius:10px;margin-bottom:16px;background:#faf5e8;color:#604b20}
+.pk-metal-hero.is-silver{background:#eff2f5;color:#34495e}
+.pk-metal-emblem{display:grid;place-items:center;width:56px;height:56px;border:1px solid currentColor;border-radius:50%;font-size:1.25rem;font-weight:700;flex:none}
+.pk-metal-hero>div:last-child{display:grid;gap:5px;min-width:0}
+.pk-metal-hero strong{font-size:clamp(1.25rem,2.8vw,1.8rem);overflow-wrap:anywhere}
+.pk-metal-hero small{font-size:.8rem;font-weight:400}
+.pk-finance-empty{padding:28px 14px;text-align:center;color:var(--pk-muted)}
+.pk-market-content>.sw-calculation,.pk-market-content>.sw-table,.pk-market-content>.sw-grid-fields{max-width:850px;margin-inline:auto}
+@media(max-width:760px){.pk-finance-market{margin-block:18px 30px}.pk-finance-header{align-items:center;margin-bottom:12px}.pk-market-refresh{padding:8px 10px;font-size:.8rem}.pk-market-nav{gap:3px}.pk-market-nav a{padding:9px 10px}.pk-market-grid{grid-template-columns:minmax(0,1fr);gap:12px}.pk-finance-panel{padding:14px}.pk-calculator{position:static}.pk-exchange-shortcuts{padding:10px;flex-wrap:wrap}.pk-exchange-shortcuts a{min-width:64px;padding-inline:12px}.pk-rate-sources button{padding:7px 5px;font-size:.75rem}.pk-rates-table th,.pk-rates-table td{font-size:.82rem;padding:10px 4px}.pk-currency-choice{gap:6px}.pk-currency-choice .sw-flag{font-size:1.1rem}.pk-currency-choice small{font-size:.68rem}.pk-metal-hero{padding:14px}}

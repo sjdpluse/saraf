@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CaretRight,
   TrendUp,
@@ -56,7 +56,8 @@ function resolveNetwork(input, networks) {
   return networks.find((item) => item.code.toLowerCase() === q || item.label.toLowerCase() === q) || null;
 }
 
-export default function Buy({website=false, asset = "USDT", onSelectAsset, navigate, showError, resumeState, onResumeConsumed, onNeedProfile, onNeedVerification }) {
+const MiniLayout=({children})=><div className="app-shell">{children}</div>;
+export default function Buy({website=false, Layout=MiniLayout, asset = "USDT", onSelectAsset, navigate, showError, resumeState, onResumeConsumed, onNeedProfile, onNeedVerification }) {
   const selectedAsset = normalizeAsset(asset);
   const coinLogo = assetLogo(selectedAsset);
   const coinName = ASSET_NAMES_FA[selectedAsset];
@@ -83,6 +84,9 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   const [previewLoading, setPreviewLoading] = useState(false);
   const [cardPreviewUrl, setCardPreviewUrl] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock=useRef(false);
+  const previewRef=useRef(null);
+  useEffect(()=>()=>{if(previewRef.current)URL.revokeObjectURL(previewRef.current)},[]);
   const [orderCode, setOrderCode] = useState(null);
   const [orderId,setOrderId]=useState(null);
   const [cardDelivery,setCardDelivery]=useState('idle');
@@ -136,7 +140,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   }, [networks, finalNetwork]);
 
   function clearPreview() {
-    if (cardPreviewUrl) URL.revokeObjectURL(cardPreviewUrl);
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current=null;
     setCardPreviewUrl(null);
   }
 
@@ -149,13 +154,13 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
         return;
       }
     }
-    if (stepIdx === 0) navigate("home");
+    if (stepIdx === 0) navigate(website?"market":"home");
     else setStepIdx((i) => i - 1);
   }
 
   async function fetchQuote() {
-    const amt = parseFloat(amount);
-    if (!amt || amt <= 0) return showError("لطفاً یک مقدار معتبر وارد کنید.");
+    const amt = website?Number(amount):parseFloat(amount);
+    if (!Number.isFinite(amt) || amt <= 0) return showError("لطفاً یک مقدار معتبر وارد کنید.");
     setLoadingQuote(true);
     try {
       const q = await api.getQuote("buy", amt, selectedAsset);
@@ -293,7 +298,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
     clearPreview();
     try {
       const blob = await api.getCardPreview({ action: "buy", asset: selectedAsset, amount: parseFloat(amount), exchange_name: finalExchange, network: finalNetwork, wallet_address: walletAddress.trim() });
-      setCardPreviewUrl(URL.createObjectURL(blob));
+      previewRef.current=URL.createObjectURL(blob);
+      setCardPreviewUrl(previewRef.current);
       setStepIdx(7);
     } catch (err) {
       showError(err instanceof ApiError ? err.message : "آماده‌سازی صفحهٔ بررسی ناموفق بود.");
@@ -303,6 +309,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   }
 
   async function submitOrder() {
+    if(submitLock.current)return;
+    submitLock.current=true;
     setSubmitting(true);
     try {
       const res = await api.createBuyOrder({ asset: selectedAsset, amount: parseFloat(amount), payment_method: paymentMethod, exchange_name: finalExchange, network: finalNetwork, wallet_address: walletAddress.trim(), receipt_url: receiptUrl, in_person_code: paymentMethod === "in_person" ? inPersonCode : null });
@@ -331,6 +339,7 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
       }
       showError(err instanceof ApiError ? err.message : "ثبت سفارش ناموفق بود.");
     } finally {
+      submitLock.current=false;
       setSubmitting(false);
     }
   }
@@ -340,14 +349,14 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   const customerFeeAfn = Math.max(0, Number(quote?.total_afn || 0) - Number(quote?.base_afn || 0));
 
   return (
-    <div className="app-shell">
-      <div className="header">
+    <Layout action="buy" asset={selectedAsset} amount={amount} quote={quote} step={step} busy={loadingQuote||checkingProfile||loadingPaymentInfo||receiptUploading||previewLoading||submitting} onBack={goBack} exchange={finalExchange} network={networkLabel} method={paymentLabel(paymentMethod)}>
+      {!website&&<div className="header">
         {step !== "done" ? <button className="back-btn" onClick={goBack} aria-label="بازگشت"><CaretRight size={18} weight="bold" /></button> : <div className="header-spacer" />}
         <h1><TrendUp size={18} className="header-icon" weight="bold" /> خرید {selectedAsset}</h1>
         <div className="header-spacer" />
-      </div>
+      </div>}
 
-      {step !== "done" && <div className="stepper">{STEPS.slice(0, -1).map((s, i) => <div key={s} className={`dot ${i <= stepIdx ? "active" : ""}`} />)}</div>}
+      {!website&&step !== "done" && <div className="stepper">{STEPS.slice(0, -1).map((s, i) => <div key={s} className={`dot ${i <= stepIdx ? "active" : ""}`} />)}</div>}
 
       {step === "amount" && (
         <div className="card animate-in">
@@ -448,8 +457,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
           {cardDelivery==='failed'&&orderId&&
             <button className="btn btn-outline" type="button" style={{marginTop:10}}
              onClick={()=>deliverCard(orderId,orderCode)}>🔄 تلاش دوباره برای ارسال کارت (بدون ثبت سفارش جدید)</button>}
-        </div><div className="notice" style={{ textAlign: "right" }}>{selectedAsset} شما پس از تایید پرداخت، ظرف کمتر از 1 ساعت به آدرس ثبت‌شده واریز خواهد شد.<br />پشتیبانی: @SJDPLUS</div><button className="btn btn-secondary" onClick={() => navigate("orders")}><ClipboardText size={17} /> مشاهدهٔ سفارش‌های من</button><button className="btn btn-outline" onClick={() => navigate("home")}><House size={17} /> بازگشت به منوی اصلی</button></div>
+        </div><div className="notice" style={{ textAlign: "right" }}>{website?"درخواست پس از تأیید پرداخت بررسی و تسویه می‌شود.":`${selectedAsset} شما پس از تایید پرداخت، ظرف کمتر از 1 ساعت به آدرس ثبت‌شده واریز خواهد شد.`}<br />پشتیبانی: @SJDPLUS</div><button className="btn btn-secondary" onClick={() => navigate("orders")}><ClipboardText size={17} /> مشاهدهٔ سفارش‌های من</button><button className="btn btn-outline" onClick={() => navigate(website?"market":"home")}><House size={17} /> بازگشت به منوی اصلی</button></div>
       )}
-    </div>
+    </Layout>
   );
 }

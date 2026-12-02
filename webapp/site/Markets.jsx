@@ -6,7 +6,7 @@ import {currencyUnit} from '../../serverless-poc/tgcloud/lib/legacy_display';
 import {originalMetalCalculation,originalCurrencyCalculation} from '../../serverless-poc/tgcloud/lib/legacy_calculators';
 import {format,readMarket} from './market';
 
-const inputNumber = text => Number(latinDigits(text).replace(/٫/g,'.').replace(/٬/g,''));
+const inputNumber = text => Number(latinDigits(text).replace(/٫/g,'.').replace(/[,٬]/g,''));
 const amountValid = n => n > 0 && Number.isFinite(n) && n <= 1e9;
 function Amount({value,onChange,label}) {
   return <label className="sw-field">{label}<input inputMode="decimal" dir="ltr" value={value} onChange={e=>onChange(latinDigits(e.target.value))}/></label>;
@@ -20,47 +20,59 @@ function Currency({value,onChange,label,afn=false,gold=false}) {
 }
 const sources = [['saraf_quote','صرافی‌های محلی'],['local','سرای شهزاده'],['reference_rate','بازار جهانی']];
 function Rates({data}) {
-  const [source,select]=useState('saraf_quote'),[search,setSearch]=useState(''),[detail,setDetail]=useState('');
-  const [amount,setAmount]=useState('1');
-  const rows=VALID_CODES.filter(c=>(c+' '+CURRENCIES[c][1]).includes(search.trim().toLowerCase()));
-  const reference=source==='reference_rate';
-  const selected=data?.quotes?.[detail];
-  const calc=selected && amountValid(inputNumber(amount)) ? originalCurrencyCalculation(inputNumber(amount),selected,detail) : null;
-  return <>
-    <div className="sw-toolbar"><div className="sw-segments" aria-label="منبع نرخ">{sources.map(([key,title])=>
-      <button key={key} aria-pressed={source===key} onClick={()=>select(key)}>{title}</button>)}</div>
-      <label className="sw-search"><MagnifyingGlass/><input aria-label="جستجوی ارز" placeholder="جستجوی ارز" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
-    <table className="sw-table"><thead><tr><th>ارز</th><th>واحد</th>{reference?<th>نرخ مرجع</th>:<><th>خرید</th><th>فروش</th></>}</tr></thead>
-    <tbody>{rows.map(c=>{
-      const q=data?.quotes?.[c],unit=currencyUnit(c),item=q?.[source];
-      const scaled=v=>Number.isFinite(v)?format(v*unit):'—';
-      return <tr key={c}><th><button className="sw-currency" aria-expanded={detail===c} onClick={()=>{setDetail(detail===c?'':c);setAmount(String(unit))}}>
-        <span className="sw-flag">{CURRENCIES[c][0]}</span><span>{CURRENCIES[c][1]}<small>{c==='irr'?'تومان':c.toUpperCase()}</small></span></button></th>
-        <td>{format(unit)}</td>{reference?<td>{scaled(item)}</td>:<><td>{scaled(item?.buy)}</td><td>{scaled(item?.sell)}</td></>}</tr>;
-    })}</tbody></table>{!rows.length && <p>ارزی با این نام پیدا نشد.</p>}
-    {detail && <div className="sw-calculation"><button className="sw-close" onClick={()=>setDetail('')}>بستن</button>
-      <h3>محاسبهٔ خرید و فروش {CURRENCIES[detail][1]}</h3><Amount label="مقدار ارز" value={amount} onChange={setAmount}/>
-      <p>مبلغ خرید شما <b>{format(calc?.saraf?.buy_afn)} افغانی</b></p><p>مبلغ فروش شما <b>{format(calc?.saraf?.sell_afn)} افغانی</b></p></div>}
-    <p className="sw-note">نرخ‌ها به افغانی‌اند. خرید و فروش از دید صراف درج شده است. خط تیره یعنی منبع برای آن ارز نرخ نداده است.</p>
-  </>;
+ const [source,select]=useState('saraf_quote'),[search,setSearch]=useState(''),[detail,setDetail]=useState('usd'),[amount,setAmount]=useState('1');
+ const rows=VALID_CODES.filter(c=>(c+' '+CURRENCIES[c][1]).includes(search.trim().toLowerCase()));
+ const reference=source==='reference_rate',selected=data?.quotes?.[detail],n=inputNumber(amount);
+ let calc=null;
+ if(selected&&amountValid(n)){try{calc=originalCurrencyCalculation(n,selected,detail)}catch{}}
+ // The reference price and each buy/sell pair are distinct sources.
+ const pair=source==='local'?selected?.local:selected?.saraf_quote;
+ const positive=v=>Number.isFinite(v)&&v>0;
+ const decimals=detail==='irr'?2:1;
+ const result=source==='local'?calc?.local:calc?.saraf;
+ const buy=amountValid(n)&&positive(pair?.sell)?result?.buy_afn??Number((n*pair.sell).toFixed(decimals)):null;
+ const sell=amountValid(n)&&positive(pair?.buy)?result?.sell_afn??Number((n*pair.buy).toFixed(decimals)):null;
+ const referenceTotal=amountValid(n)&&positive(selected?.reference_rate)?n*selected.reference_rate:null;
+ const scaled=(v,unit)=>positive(v)?format(v*unit):'—';
+ return <div className="pk-market-grid">
+  <section className="pk-finance-panel"><div className="pk-panel-heading"><h2>نرخ ارزها</h2><small>AFN</small></div>
+    <div className="pk-rate-toolbar"><div className="pk-rate-sources" role="group" aria-label="منبع نرخ">{sources.map(([key,title])=><button key={key} aria-pressed={source===key} onClick={()=>select(key)}>{title}</button>)}</div>
+    <label className="pk-rate-search"><MagnifyingGlass size={20}/><input type="search" aria-label="جست‌وجوی ارز" placeholder="جست‌وجوی ارز" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
+    <table className="pk-rates-table"><thead><tr><th>ارز / واحد</th>{reference?<th>نرخ مرجع</th>:<><th>خرید</th><th>فروش</th></>}</tr></thead>
+    <tbody>{rows.map(c=>{const unit=currencyUnit(c),item=data?.quotes?.[c]?.[source];return <tr key={c} data-selected={detail===c}>
+      <th><button className="pk-currency-choice" aria-pressed={detail===c} onClick={()=>{setDetail(c);setAmount(String(unit))}}><span className="sw-flag">{CURRENCIES[c][0]}</span><span>{CURRENCIES[c][1]}<small><bdi>{c==='irr'?'تومان':c.toUpperCase()}</bdi> · {format(unit)} واحد</small></span></button></th>
+      {reference?<td><bdi>{scaled(item,unit)}</bdi></td>:<><td className="pk-rate-buy"><bdi>{scaled(item?.buy,unit)}</bdi></td><td><bdi>{scaled(item?.sell,unit)}</bdi></td>}</tr>})}</tbody></table>
+    {!rows.length&&<p className="pk-finance-empty">ارزی پیدا نشد.</p>}
+    <p className="pk-rate-note">خرید و فروش از دید صراف، به افغانی.</p>
+  </section>
+  <aside className="pk-finance-panel pk-calculator"><div className="pk-panel-heading"><h2>محاسبهٔ ارز</h2><ArrowsLeftRight size={20}/></div>
+    <small>{sources.find(s=>s[0]===source)?.[1]}</small>
+    <Currency label="ارز" value={detail} onChange={c=>{setDetail(c);setAmount(String(currencyUnit(c)))}}/>
+    <Amount label="مقدار ارز" value={amount} onChange={setAmount}/>
+    <div className="pk-calc-results" aria-live="polite">{reference?<div><small>معادل افغانی</small><strong><bdi>{format(referenceTotal)}</bdi> <small>AFN</small></strong></div>:<><div><small>پرداخت برای خرید</small><strong><bdi>{format(buy)}</bdi> <small>AFN</small></strong></div><div><small>دریافت از فروش</small><strong><bdi>{format(sell)}</bdi> <small>AFN</small></strong></div></>}</div>
+    {(!amountValid(n)||(reference?referenceTotal==null:buy==null&&sell==null))&&<small>مقدار یا نرخ معتبر در دسترس نیست.</small>}
+  </aside>
+ </div>;
 }
-function Metals({data}) {
-  const [symbol,setSymbol]=useState('XAU'),[karat,setKarat]=useState(24),[side,setSide]=useState('buy'),[amount,setAmount]=useState('1');
-  const metal=data?.metals?.[symbol],rows=metal?.rows||[],grams=inputNumber(amount);
-  const result=rows.some(r=>r.karat===karat && r.afnGram>0 && r.usdGram>0) && amountValid(grams)?
-    originalMetalCalculation(symbol,rows,karat,grams,side):null;
-  return <><div className="sw-segments">{[['XAU','طلا'],['XAG','نقره']].map(([id,name])=>
-    <button key={id} aria-pressed={symbol===id} onClick={()=>{setSymbol(id);setKarat(24)}}>{name}</button>)}</div>
-    <p>هر اونس جهانی <b>{format(metal?.price)} دالر</b></p>
-    <table className="sw-table"><thead><tr><th>نوع</th><th>هر گرم (افغانی)</th><th>هر مثقال (افغانی)</th></tr></thead>
-      <tbody>{rows.map(r=><tr key={r.karat}><th>{symbol==='XAU'?format(r.karat)+' عیار':'نقرهٔ خالص'}</th><td>{format(r.afnGram)}</td><td>{format(r.afnMethqal)}</td></tr>)}</tbody></table>
-    {!rows.length && <p className="sw-note">نرخ این فلز به افغانی فعلاً در دسترس نیست.</p>}
-    <div className="sw-calculation"><h3>ماشین‌حساب {symbol==='XAU'?'طلا':'نقره'}</h3><div className="sw-grid-fields">
-      <Amount label="وزن به گرم" value={amount} onChange={setAmount}/>
-      {symbol==='XAU'&&<label className="sw-field">عیار<select value={karat} onChange={e=>setKarat(Number(e.target.value))}>{[24,22,21,18].map(k=><option value={k} key={k}>{format(k)}</option>)}</select></label>}
-      <label className="sw-field">معاملهٔ شما<select value={side} onChange={e=>setSide(e.target.value)}><option value="buy">خرید</option><option value="sell">فروش</option></select></label></div>
-      <p>مجموع تخمینی <b>{format(result?.final_afn)} افغانی</b></p>{result && <small>{result.adjustment_label} {format(result.adjustment_pct)}٪</small>}</div>
-  </>;
+function Metals({data}){
+ const [symbol,setSymbol]=useState('XAU'),[karat,setKarat]=useState(24),[side,setSide]=useState('buy'),[amount,setAmount]=useState('1');
+ const metal=data?.metals?.[symbol],rows=metal?.rows||[],grams=inputNumber(amount);
+ const result=rows.some(r=>r.karat===karat&&r.afnGram>0&&r.usdGram>0)&&amountValid(grams)?originalMetalCalculation(symbol,rows,karat,grams,side):null;
+ const name=symbol==='XAU'?'طلا':'نقره';
+ return <div className="pk-market-grid">
+  <section className="pk-finance-panel"><div className="pk-panel-heading"><h2>نرخ فلزات</h2><div className="pk-rate-sources" role="group" aria-label="فلز">{[['XAU','طلا'],['XAG','نقره']].map(([id,label])=><button key={id} aria-pressed={symbol===id} onClick={()=>{setSymbol(id);setKarat(24)}}>{label}</button>)}</div></div>
+   <div className={'pk-metal-hero '+(symbol==='XAU'?'is-gold':'is-silver')}><div className="pk-metal-emblem" aria-hidden="true">{symbol==='XAU'?'Au':'Ag'}</div><div><small>هر اونس جهانی · {symbol}</small><strong><bdi>{format(metal?.price)}</bdi> <small>USD</small></strong></div></div>
+   <table className="pk-rates-table pk-metal-table"><thead><tr><th>عیار / نوع</th><th>هر گرم</th><th>هر مثقال</th></tr></thead><tbody>{rows.map(r=><tr key={r.karat} data-selected={karat===r.karat}><th><button className="pk-metal-choice" aria-pressed={karat===r.karat} onClick={()=>setKarat(r.karat)}>{symbol==='XAU'?format(r.karat)+' عیار':'نقرهٔ خالص'}</button></th><td><bdi>{format(r.afnGram)}</bdi></td><td><bdi>{format(r.afnMethqal)}</bdi></td></tr>)}</tbody></table>
+   {!rows.length&&<p className="pk-finance-empty">نرخ {name} به افغانی در دسترس نیست.</p>}<p className="pk-rate-note">نرخ‌ها به افغانی، بدون اجرت یا کسر معامله.</p>
+  </section>
+  <aside className="pk-finance-panel pk-calculator"><div className="pk-panel-heading"><h2>محاسبهٔ {name}</h2></div>
+   <div className="pk-rate-sources" role="group" aria-label="نوع معامله">{[['buy','خرید'],['sell','فروش']].map(([id,label])=><button key={id} aria-pressed={side===id} onClick={()=>setSide(id)}>{label}</button>)}</div>
+   <Amount label="وزن به گرم" value={amount} onChange={setAmount}/>
+   {symbol==='XAU'&&<label className="sw-field">عیار<select value={karat} onChange={e=>setKarat(Number(e.target.value))}>{[24,22,21,18].map(k=><option value={k} key={k}>{format(k)}</option>)}</select></label>}
+   <div className="pk-calc-results" aria-live="polite"><div><small>مجموع تخمینی</small><strong><bdi>{format(result?.final_afn)}</bdi> <small>AFN</small></strong></div>{result&&<div className="pk-calc-adjust"><small>{result.adjustment_label}</small><bdi>{format(result.adjustment_pct)}٪</bdi></div>}</div>
+   <small>محاسبه تخمینی است، نه پیشنهاد قطعی معامله.</small>
+  </aside>
+ </div>;
 }
 function Convert({data}) {
   const [from,a]=useState('usd'),[to,b]=useState('afn'),[amount,set]=useState('100');
