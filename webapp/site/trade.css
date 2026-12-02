@@ -1,0 +1,76 @@
+
+/* Website checkout layout: the original financial workflow is shared, its
+   Mini App shell and visual styles are not. All overrides stay inside Pakat. */
+.sw .pk-trade{max-width:1100px;margin-block:12px 42px}
+.pk-trade-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.pk-trade-crumb{font-size:.8rem;color:var(--pk-muted)!important}
+.sw .pk-trade-header h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;margin:4px 0 0;line-height:1.4}
+.pk-trade-switch{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid var(--pk-line-strong);border-radius:8px;background:white;padding:8px 14px;font-weight:500;white-space:nowrap}
+.pk-trade-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0 0 20px}
+.pk-trade-progress li{display:flex;align-items:center;gap:8px;color:var(--pk-muted);border-bottom:2px solid var(--pk-line);padding:10px 0;font-size:.83rem}
+.pk-trade-progress li span{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--pk-soft)}
+.pk-trade-progress li b{font-weight:500}
+.pk-trade-progress li[aria-current=step]{border-color:var(--pk-primary);color:var(--pk-text)}
+.pk-trade-progress li[aria-current=step] span{background:var(--pk-action);color:white}
+.pk-trade-progress li[data-complete=true] span{color:var(--pk-success);background:var(--pk-success-bg)}
+.pk-trade-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);gap:16px;align-items:start}
+.pk-trade-main,.pk-trade-summary{min-width:0;border:1px solid var(--pk-line);border-radius:12px;padding:22px;background:var(--pk-surface)}
+.pk-trade-main>h2,.pk-trade-summary h2{margin:0 0 18px;font-size:1.1rem;font-weight:700;outline:none}
+.pk-trade-fields{border:0;margin:0;padding:0;min-width:0}
+.pk-trade .pk-trade-fields>.card{border:0;padding:0;margin:0;background:transparent;box-shadow:none;border-radius:0;min-width:0}
+.pk-trade .field-label,.pk-trade .asset-selector legend{font-size:.9rem;font-weight:500;color:var(--pk-text)}
+.pk-trade .field{margin-bottom:18px}
+.pk-trade .input{min-width:0;width:100%;min-height:48px;border:1px solid var(--pk-line-strong);border-radius:8px;background:white;color:var(--pk-text);box-shadow:none;padding:12px;font-size:1rem}
+.pk-trade .input:focus{border-color:var(--pk-navy);outline:2px solid var(--pk-navy);outline-offset:1px}
+.pk-trade .amount-field .input{font-size:1.5rem;padding-inline-end:52px}
+.pk-trade .asset-selector{min-width:0;border:0;margin:0 0 20px;padding:0}
+.pk-trade .asset-selector-options,.pk-trade .choice-row,.pk-trade .network-option-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pk-trade .asset-choice,.pk-trade .choice-btn,.pk-trade .network-option{min-width:0;min-height:54px;border:1px solid var(--pk-line);border-radius:9px;background:var(--pk-surface);color:var(--pk-text);box-shadow:none;overflow-wrap:anywhere}
+.pk-trade :is(.asset-choice,.choice-btn,.network-option).selected{border-color:var(--pk-navy);background:var(--pk-soft);color:var(--pk-text)}
+.pk-trade .network-option-copy{min-width:0;overflow-wrap:anywhere}
+.pk-trade .network-option-code{font-size:.95rem}
+.pk-trade .btn{border-radius:8px;min-height:48px;box-shadow:none;font-size:.9rem;font-weight:500}
+.sw .pk-trade :is(.btn-buy,.btn-sell,.btn-primary,.review-confirm-btn){background:var(--pk-action);color:white;border-color:var(--pk-action);box-shadow:none}
+.pk-trade .btn-outline,.pk-trade .btn-secondary{background:var(--pk-surface);color:var(--pk-text);border:1px solid var(--pk-line-strong)}
+.pk-trade .notice{font-size:.85rem;line-height:1.7;border-radius:8px;padding:12px;background:var(--pk-soft);color:var(--pk-muted)}
+.pk-trade .notice.warn{background:var(--pk-warning-bg);color:var(--pk-warning)}
+.pk-trade .quote-box,.pk-trade .info-box{border:1px solid var(--pk-line);border-radius:10px;background:var(--pk-soft);padding:16px}
+.pk-trade .quote-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.88rem;padding-block:9px}
+.pk-trade .quote-total{border-top:1px solid var(--pk-line);padding-top:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pk-trade .quote-total .amount{font-size:1.35rem;color:var(--pk-text)}
+.pk-trade .upload-box{border:1px dashed var(--pk-line-strong);border-radius:9px;min-height:120px;background:var(--pk-soft)}
+.pk-trade .review-stack{display:grid;gap:12px;min-width:0}
+.pk-trade .review-stack .card{padding:16px;border:1px solid var(--pk-line);border-radius:10px;box-shadow:none;background:white;color:var(--pk-text)}
+.pk-trade .review-hero{background:var(--pk-soft)!important}
+.pk-trade .review-money-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pk-trade .review-money-card{min-width:0;background:white;border:1px solid var(--pk-line);border-radius:8px;color:var(--pk-text)}
+.pk-trade .review-detail-row{gap:12px;align-items:start}
+.pk-trade .review-detail-row strong{overflow-wrap:anywhere;min-width:0}
+.pk-trade .review-card-preview{max-width:100%;height:auto}
+.pk-trade .review-confirm-gradient{display:none}
+.pk-trade .review-confirm-btn{border-radius:8px;min-height:48px;box-shadow:none}
+.pk-trade .success-screen{display:grid;gap:14px;text-align:center}
+.pk-trade-summary{position:sticky;top:16px;display:grid;gap:16px}
+.pk-trade-summary-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pk-trade-summary-head h2{margin:0}
+.pk-trade-summary-head img{border-radius:50%;object-fit:contain}
+.pk-trade-summary dl{display:grid;gap:12px;margin:0}
+.pk-trade-summary dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.875rem}
+.pk-trade-summary dt{color:var(--pk-muted)}
+.pk-trade-summary dd{margin:0;font-weight:500;text-align:end;overflow-wrap:anywhere;min-width:0}
+.pk-trade-total{display:grid;gap:5px;padding:16px;background:var(--pk-soft);border-radius:9px}
+.pk-trade-total strong{font-size:1.5rem;overflow-wrap:anywhere}
+.pk-trade-total small{color:var(--pk-muted);font-size:.8rem;font-weight:400}
+.pk-trade-orders{display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--pk-navy)!important}
+.pk-trade .animate-in{animation:none}
+@media(max-width:760px){.sw .pk-trade{width:100%;margin-block:0 20px}.pk-trade-header{margin-bottom:12px;align-items:center}.pk-trade-grid{grid-template-columns:minmax(0,1fr);gap:12px}.pk-trade-main,.pk-trade-summary{padding:16px}.pk-trade-summary{position:static}.pk-trade-progress{gap:5px;margin-bottom:14px}.pk-trade-progress li{flex-direction:column;align-items:center;text-align:center;font-size:.73rem;gap:5px}.pk-trade .network-option-list{grid-template-columns:minmax(0,1fr)}.pk-trade .choice-row{gap:7px}.pk-trade .review-money-grid{grid-template-columns:minmax(0,1fr)}.pk-trade-switch{padding:8px 10px;font-size:.8rem}}
+@media(max-width:360px){.pk-trade .asset-selector-options,.pk-trade .choice-row{grid-template-columns:minmax(0,1fr)}}
+
+.pk-trade .inperson-pass{border:1px solid var(--pk-line);border-radius:10px;background:var(--pk-surface);box-shadow:none}
+.pk-trade .inperson-code{background:var(--pk-soft);color:var(--pk-text);border:0;border-radius:8px}
+.pk-visit-code{display:block;font-size:1.8rem;letter-spacing:.18em;font-weight:700;color:var(--pk-text)}
+.pk-trade .inperson-contact-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pk-trade .inperson-contact-item{min-width:0;overflow-wrap:anywhere}
+.pk-trade .review-hero.buy,.pk-trade .review-hero.sell{border-top:1px solid var(--pk-line)}
+.pk-trade .review-type-pill{background:var(--pk-surface);color:var(--pk-text)}
+@media(max-width:380px){.pk-trade .inperson-contact-grid{grid-template-columns:minmax(0,1fr)}}

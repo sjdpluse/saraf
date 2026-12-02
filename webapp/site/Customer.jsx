@@ -11,6 +11,7 @@ const Guide = lazy(()=>import('../src/pages/JustMarketsGuide'));
 const Verification = lazy(()=>import('../src/pages/JustMarketsVerification'));
 const Deposit = lazy(()=>import('../src/pages/JustMarketsDeposit'));
 import Toast from '../src/components/Toast';
+import TradeLayout from './TradeLayout';
 import '../src/index.css';
 import '../src/ui.css';
 import '../src/flow-refinements.css';
@@ -24,7 +25,7 @@ export default function Customer({page,navigate,asset,setAsset,resume,setResume,
   let view;
   if(page==='buy'||page==='sell') {
     const Form=page==='buy'?Buy:Sell;
-    view=<Form website key={page+asset} asset={asset} onSelectAsset={setAsset} navigate={navigate} showError={showError}
+    view=<Form website Layout={TradeLayout} key={page+asset} asset={asset} onSelectAsset={setAsset} navigate={navigate} showError={showError}
       resumeState={resume?.target===page?resume.state:null} onResumeConsumed={()=>setResume(null)}
       onNeedProfile={s=>kyc('profile',s)} onNeedVerification={(s,t)=>kyc('verify',s,t)}/>;
   } else if(page==='kyc') {

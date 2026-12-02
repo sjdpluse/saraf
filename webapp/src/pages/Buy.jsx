@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CaretRight,
   TrendUp,
@@ -15,6 +15,7 @@ import {
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { api, ApiError } from "../lib/api";
+import {latinDigits} from "../lib/digits.mjs";
 import {rememberOriginalOrderCard,dispatchOriginalOrderCard} from "../lib/originalAutoOrderCard";
 import { hapticSuccess, hapticError, openTelegramChat } from "../lib/telegram";
 import CopyRow from "../components/CopyRow";
@@ -56,7 +57,8 @@ function resolveNetwork(input, networks) {
   return networks.find((item) => item.code.toLowerCase() === q || item.label.toLowerCase() === q) || null;
 }
 
-export default function Buy({website=false, asset = "USDT", onSelectAsset, navigate, showError, resumeState, onResumeConsumed, onNeedProfile, onNeedVerification }) {
+const MiniLayout=({children})=><div className="app-shell">{children}</div>;
+export default function Buy({website=false, Layout=MiniLayout, asset = "USDT", onSelectAsset, navigate, showError, resumeState, onResumeConsumed, onNeedProfile, onNeedVerification }) {
   const selectedAsset = normalizeAsset(asset);
   const coinLogo = assetLogo(selectedAsset);
   const coinName = ASSET_NAMES_FA[selectedAsset];
@@ -80,9 +82,13 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   const [networkCustom, setNetworkCustom] = useState("");
   const [walletAddress, setWalletAddress] = useState("");
   const [stablecoinConfig, setStablecoinConfig] = useState(null);
+  const [configAttempt,setConfigAttempt]=useState(0),[configError,setConfigError]=useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [cardPreviewUrl, setCardPreviewUrl] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock=useRef(false);
+  const previewRef=useRef(null);
+  useEffect(()=>()=>{if(previewRef.current)URL.revokeObjectURL(previewRef.current)},[]);
   const [orderCode, setOrderCode] = useState(null);
   const [orderId,setOrderId]=useState(null);
   const [cardDelivery,setCardDelivery]=useState('idle');
@@ -110,15 +116,16 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   const finalNetwork = network === "other" ? resolveNetwork(networkCustom, networks)?.code : network;
   const canUseAzizi = Number(amount) > AZIZI_MIN_AMOUNT;
 
-  useEffect(() => {
-    api.getStablecoinConfig().then(setStablecoinConfig).catch((e) => {
-      showError(e instanceof ApiError ? e.message : "دریافت شبکه‌های پشتیبانی‌شده ناموفق بود.");
+  useEffect(()=>{
+    let active=true;
+    setConfigError(false);
+    api.getStablecoinConfig().then(value=>{if(active)setStablecoinConfig(value)}).catch(e=>{
+      if(!active)return;
+      setConfigError(true);
+      if(!website)showError(e instanceof ApiError?e.message:"دریافت شبکه‌های پشتیبانی‌شده ناموفق بود.");
     });
-    return () => {
-      if (cardPreviewUrl) URL.revokeObjectURL(cardPreviewUrl);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return()=>{active=false};
+  },[configAttempt]);
 
   useEffect(() => {
     if (resumeState?.amount && resumeState?.quote && normalizeAsset(resumeState.asset) === selectedAsset) {
@@ -136,7 +143,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   }, [networks, finalNetwork]);
 
   function clearPreview() {
-    if (cardPreviewUrl) URL.revokeObjectURL(cardPreviewUrl);
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current=null;
     setCardPreviewUrl(null);
   }
 
@@ -149,13 +157,13 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
         return;
       }
     }
-    if (stepIdx === 0) navigate("home");
+    if (stepIdx === 0) navigate(website?"market":"home");
     else setStepIdx((i) => i - 1);
   }
 
   async function fetchQuote() {
-    const amt = parseFloat(amount);
-    if (!amt || amt <= 0) return showError("لطفاً یک مقدار معتبر وارد کنید.");
+    const amt = website&&/^\d+(?:\.\d+)?$|^\.\d+$/.test(amount)?Number(amount):website?NaN:parseFloat(amount);
+    if (!Number.isFinite(amt) || amt <= 0) return showError("لطفاً یک مقدار معتبر وارد کنید.");
     setLoadingQuote(true);
     try {
       const q = await api.getQuote("buy", amt, selectedAsset);
@@ -293,7 +301,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
     clearPreview();
     try {
       const blob = await api.getCardPreview({ action: "buy", asset: selectedAsset, amount: parseFloat(amount), exchange_name: finalExchange, network: finalNetwork, wallet_address: walletAddress.trim() });
-      setCardPreviewUrl(URL.createObjectURL(blob));
+      previewRef.current=URL.createObjectURL(blob);
+      setCardPreviewUrl(previewRef.current);
       setStepIdx(7);
     } catch (err) {
       showError(err instanceof ApiError ? err.message : "آماده‌سازی صفحهٔ بررسی ناموفق بود.");
@@ -303,6 +312,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   }
 
   async function submitOrder() {
+    if(submitLock.current)return;
+    submitLock.current=true;
     setSubmitting(true);
     try {
       const res = await api.createBuyOrder({ asset: selectedAsset, amount: parseFloat(amount), payment_method: paymentMethod, exchange_name: finalExchange, network: finalNetwork, wallet_address: walletAddress.trim(), receipt_url: receiptUrl, in_person_code: paymentMethod === "in_person" ? inPersonCode : null });
@@ -331,6 +342,7 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
       }
       showError(err instanceof ApiError ? err.message : "ثبت سفارش ناموفق بود.");
     } finally {
+      submitLock.current=false;
       setSubmitting(false);
     }
   }
@@ -340,22 +352,22 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
   const customerFeeAfn = Math.max(0, Number(quote?.total_afn || 0) - Number(quote?.base_afn || 0));
 
   return (
-    <div className="app-shell">
-      <div className="header">
+    <Layout action="buy" asset={selectedAsset} amount={amount} quote={quote} step={step} busy={loadingQuote||checkingProfile||loadingPaymentInfo||receiptUploading||previewLoading||submitting} onBack={goBack} exchange={finalExchange} network={networkLabel} method={paymentLabel(paymentMethod)}>
+      {!website&&<div className="header">
         {step !== "done" ? <button className="back-btn" onClick={goBack} aria-label="بازگشت"><CaretRight size={18} weight="bold" /></button> : <div className="header-spacer" />}
         <h1><TrendUp size={18} className="header-icon" weight="bold" /> خرید {selectedAsset}</h1>
         <div className="header-spacer" />
-      </div>
+      </div>}
 
-      {step !== "done" && <div className="stepper">{STEPS.slice(0, -1).map((s, i) => <div key={s} className={`dot ${i <= stepIdx ? "active" : ""}`} />)}</div>}
+      {!website&&step !== "done" && <div className="stepper">{STEPS.slice(0, -1).map((s, i) => <div key={s} className={`dot ${i <= stepIdx ? "active" : ""}`} />)}</div>}
 
       {step === "amount" && (
         <div className="card animate-in">
           <AssetSelector value={selectedAsset} onChange={onSelectAsset} />
           <div className="field">
-            <label className="field-label">چند {selectedAsset} می‌خواهید بخرید؟</label>
+            <label className="field-label" htmlFor="trade-amount">چند {selectedAsset} می‌خواهید بخرید؟</label>
             <div className="amount-field">
-              <input className="input num" type="number" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <input className="input num" type={website?"text":"number"} inputMode="decimal" autoComplete="off" id="trade-amount" placeholder="0.00" value={amount} onChange={(e) => setAmount(website?latinDigits(e.target.value).replace(/٫/g,"."):e.target.value)} />
               <span className="amount-badge"><img src={coinLogo} alt={selectedAsset} style={{ borderRadius: "50%" }} /></span>
             </div>
             <div className="notice" style={{ marginTop: 10 }}>{coinName} ({selectedAsset})</div>
@@ -389,10 +401,11 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
         </div>
       )}
 
-      {step === "network" && (
+      {step === "network" && website&&!stablecoinConfig&&(<div className="card" role="status">{configError?<><p>دریافت شبکه‌ها ممکن نشد.</p><button className="btn btn-outline" onClick={()=>setConfigAttempt(n=>n+1)}>تلاش دوباره</button></>:<p>در حال دریافت شبکه‌ها…</p>}</div>)}
+      {step === "network" && (!website||stablecoinConfig) && (
         <div className="card animate-in">
           <label className="field-label">شبکهٔ مورد نظر برای دریافت {selectedAsset}</label>
-          <div className="notice" style={{ marginBottom: 12 }}>فقط شبکه‌های پشتیبانی‌شده برای {selectedAsset} نمایش داده می‌شوند.</div>
+          {networks.length===0?<div className="notice warn">شبکهٔ دریافت فعال برای {selectedAsset} موجود نیست.</div>:!website&&<div className="notice" style={{ marginBottom: 12 }}>فقط شبکه‌های پشتیبانی‌شده برای {selectedAsset} نمایش داده می‌شوند.</div>}
           <div className="network-option-list" style={{ marginTop: 4 }}>{networks.map((item) => <NetworkOption key={item.code} item={item} selected={network === item.code} onClick={() => chooseNetwork(item.code)} />)}</div>
           <div style={{ marginTop: 10 }}><button className={`choice-btn ${network === "other" ? "selected" : ""}`} style={{ width: "100%" }} onClick={() => chooseNetwork("other")}><MagnifyingGlass size={16} /> وارد کردن نام شبکه</button></div>
           {network === "other" && <><input className="input" style={{ marginTop: 12 }} placeholder="مثال: Ethereum یا Base" value={networkCustom} onChange={(e) => setNetworkCustom(e.target.value)} /><button className="btn btn-buy" style={{ marginTop: 12 }} onClick={continueCustomNetwork} disabled={!networkCustom.trim()}>بررسی و ادامه</button></>}
@@ -416,7 +429,7 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
             <button className={`choice-btn ${showOnlineProviders || paymentMethod?.startsWith("online_") ? "selected" : ""}`} onClick={() => choosePayment("online")} disabled={loadingPaymentInfo}><Bank size={16} /> آنلاین</button>
           </div>
           {showOnlineProviders && <div style={{ marginTop: 16 }}><label className="field-label">روش پرداخت آنلاین را انتخاب کنید</label><div className="choice-row" style={{ marginTop: 6 }}>{canUseAzizi && <button className={`choice-btn ${paymentMethod === "online_azizi" ? "selected" : ""}`} onClick={() => chooseOnlineProvider("azizi")} disabled={loadingPaymentInfo}>{loadingPaymentInfo ? <span className="spinner" /> : <img src={AZIZI_LOGO_URL} alt="Azizi Bank" style={providerLogoStyle} />} عزیزی بانک</button>}<button className={`choice-btn ${paymentMethod === "online_hesabpay" ? "selected" : ""}`} onClick={() => chooseOnlineProvider("hesabpay")} disabled={loadingPaymentInfo}><img src={HESABPAY_LOGO_URL} alt="HesabPay" style={providerLogoStyle} /> حساب‌پی</button></div>{!canUseAzizi && <div className="notice" style={{ marginTop: 10 }}>برای معاملات تا 500 {selectedAsset}، پرداخت آنلاین فقط از طریق حساب‌پی انجام می‌شود. عزیزی بانک برای مبالغ بیشتر از 500 {selectedAsset} فعال است.</div>}</div>}
-          {showInPersonPass && <div style={{ marginTop: 16 }}><InPersonPass action="buy" asset={selectedAsset} code={inPersonCode} buttonClass="btn-buy" showError={showError} onContinue={async () => { setShowInPersonPass(false); await prepareReview(); }} /></div>}
+          {showInPersonPass && <div style={{ marginTop: 16 }}><InPersonPass website={website} action="buy" asset={selectedAsset} code={inPersonCode} buttonClass="btn-buy" showError={showError} onContinue={async () => { setShowInPersonPass(false); await prepareReview(); }} /></div>}
           {!website && <div className="help-actions-grid" style={{ marginTop: 16 }}>
             <button className="btn btn-outline" onClick={() => openTelegramChat("SJDPLUS", `سلام، در مورد خرید و فروش ${selectedAsset} در صراف معلومات بیشتر می‌خواهم.`)}><ChatCircleDots size={17} /> اطلاعات بیشتر</button>
             <button className="btn btn-outline" onClick={() => openTelegramChat("SJDPLUS", `سلام، برای خرید و فروش ${selectedAsset} در صراف به پشتیبانی نیاز دارم.`)}><Headset size={17} /> پشتیبانی</button>
@@ -448,8 +461,8 @@ export default function Buy({website=false, asset = "USDT", onSelectAsset, navig
           {cardDelivery==='failed'&&orderId&&
             <button className="btn btn-outline" type="button" style={{marginTop:10}}
              onClick={()=>deliverCard(orderId,orderCode)}>🔄 تلاش دوباره برای ارسال کارت (بدون ثبت سفارش جدید)</button>}
-        </div><div className="notice" style={{ textAlign: "right" }}>{selectedAsset} شما پس از تایید پرداخت، ظرف کمتر از 1 ساعت به آدرس ثبت‌شده واریز خواهد شد.<br />پشتیبانی: @SJDPLUS</div><button className="btn btn-secondary" onClick={() => navigate("orders")}><ClipboardText size={17} /> مشاهدهٔ سفارش‌های من</button><button className="btn btn-outline" onClick={() => navigate("home")}><House size={17} /> بازگشت به منوی اصلی</button></div>
+        </div><div className="notice" style={{ textAlign: "right" }}>{website?"درخواست پس از تأیید پرداخت بررسی و تسویه می‌شود.":`${selectedAsset} شما پس از تایید پرداخت، ظرف کمتر از 1 ساعت به آدرس ثبت‌شده واریز خواهد شد.`}<br />پشتیبانی: @SJDPLUS</div><button className="btn btn-secondary" onClick={() => navigate("orders")}><ClipboardText size={17} /> مشاهدهٔ سفارش‌های من</button><button className="btn btn-outline" onClick={() => navigate(website?"market":"home")}><House size={17} /> بازگشت به منوی اصلی</button></div>
       )}
-    </div>
+    </Layout>
   );
 }

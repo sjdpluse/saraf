@@ -59,6 +59,7 @@ function CyberCode({ code }) {
 }
 
 export default function InPersonPass({
+  website=false,
   action,
   asset,
   code,
@@ -122,7 +123,7 @@ export default function InPersonPass({
         <a className="btn btn-secondary" href={IN_PERSON_MAP_URL} target="_blank" rel="noopener noreferrer" style={{ marginTop: 10 }}>
           <MapPin size={18} weight="fill" /> مشاهده آدرس در Google Maps
         </a>
-        <div className="inperson-code"><span>کد مراجعه</span><CyberCode code={code} /></div>
+        <div className="inperson-code"><span>کد مراجعه</span>{website?<strong className="pk-visit-code num">{code}</strong>:<CyberCode code={code} />}</div>
 
         <div className="inperson-contact-grid">
           <div className="inperson-contact-item">
