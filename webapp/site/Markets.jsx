@@ -5,18 +5,17 @@ import {ArrowsLeftRight, MagnifyingGlass} from './icons';
 import {CURRENCIES,VALID_CODES} from '../../serverless-poc/tgcloud/lib/currencies';
 import {currencyUnit} from '../../serverless-poc/tgcloud/lib/legacy_display';
 import {originalMetalCalculation,originalCurrencyCalculation} from '../../serverless-poc/tgcloud/lib/legacy_calculators';
-import {format,readMarket} from './market';
+import {format} from './market';
 
 const inputNumber = text => Number(latinDigits(text).replace(/٫/g,'.').replace(/[,٬]/g,''));
 const amountValid = n => n > 0 && Number.isFinite(n) && n <= 1e9;
 function Amount({value,onChange,label}) {
   return <label className="sw-field">{label}<input inputMode="decimal" dir="ltr" value={value} onChange={e=>onChange(latinDigits(e.target.value))}/></label>;
 }
-function Currency({value,onChange,label,afn=false,gold=false}) {
+function Currency({value,onChange,label,afn=false}) {
   return <label className="sw-field">{label}<select value={value} onChange={e=>onChange(e.target.value)}>
     {afn && <option value="afn">افغانی</option>}
     {VALID_CODES.map(c=><option key={c} value={c}>{CURRENCIES[c][1]}</option>)}
-    {gold && <option value="gold">طلای 24 عیار</option>}
   </select></label>;
 }
 const sources = [['saraf_quote','صرافی‌های محلی'],['local','سرای شهزاده'],['reference_rate','بازار جهانی']];
@@ -87,22 +86,9 @@ function Convert({data}){
  <Amount label="مقدار" value={amount} onChange={set}/><div className="pk-convert-pair"><Currency label="از ارز" value={from} onChange={a} afn/><button type="button" className="pk-swap" aria-label="جابه‌جایی ارزها" onClick={()=>{a(to);b(from)}}><ArrowsLeftRight size={22}/></button><Currency label="به ارز" value={to} onChange={b} afn/></div></section>
  <aside className="pk-finance-panel pk-tool-result" aria-live="polite"><small>معادل {name(to)}</small><strong><bdi>{format(value,4)}</bdi> <small>{to.toUpperCase()}</small></strong><p>بر اساس نرخ مرجع جهانی</p>{value==null&&<small>مقدار یا نرخ معتبر در دسترس نیست.</small>}</aside></div>;
 }
-function History({data}){
- const [target,setTarget]=useState('usd'),[days,setDays]=useState(7),[result,setResult]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
- useEffect(()=>{const c=new AbortController();setResult(null);setError('');
- readMarket({target,days},c.signal).then(r=>{if(!c.signal.aborted)setResult(r)}).catch(()=>{if(!c.signal.aborted)setError('دریافت مقایسه ممکن نشد.')});
- return()=>c.abort()},[target,days,data?.fetchedAt,retry]);
- const basis=b=>b==='local'?'سرای شهزاده':'نرخ جهانی';
- return <div className="pk-market-grid pk-tools-grid"><section className="pk-finance-panel pk-tool-form"><div className="pk-panel-heading"><h2>مقایسه نرخ‌ها</h2></div><Currency label="دارایی" value={target} onChange={setTarget} gold/><div className="pk-rate-sources pk-history-period" role="group" aria-label="بازه زمانی">{[1,7,30,90].map(d=><button key={d} aria-pressed={days===d} onClick={()=>setDays(d)}>{format(d)} روز</button>)}</div></section>
- <aside className="pk-finance-panel pk-history-result" aria-live="polite">{error?<><p>{error}</p><button className="pk-finance-outline" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button></>:!result?<p>در حال دریافت سابقه…</p>:<><div className="pk-calc-results"><div><small>نرخ فعلی</small><strong><bdi>{format(result.current)}</bdi> <small>AFN</small></strong></div><div><small>{format(days)} روز پیش</small><strong><bdi>{format(result.previous)}</bdi> <small>AFN</small></strong></div></div>{result.percent==null?<p>سابقهٔ قابل مقایسه موجود نیست.</p>:<div className="pk-history-change" data-direction={result.percent>0?'up':result.percent<0?'down':'flat'}><small>تغییر نرخ</small><strong><bdi>{result.percent>0?'+':''}{format(result.percent)}%</bdi></strong></div>}{result.oldBasis!==result.currentBasis&&<small>منبع قبلی {basis(result.oldBasis)} و منبع فعلی {basis(result.currentBasis)} است.</small>}</>}</aside></div>;
-}
-const coins={btc:'بیت‌کوین',eth:'اتریوم',sol:'سولانا',bnb:'بایننس کوین',xrp:'ریپل',shib:'شیبا اینو'};
-export default function Markets({page,data}) {
-  if(page==='market')return <Rates data={data}/>;
-  if(page==='metals')return <Metals data={data}/>;
-  if(page==='convert')return <Convert data={data}/>;
-  if(page==='history')return <History data={data}/>;
-  return <section className="pk-finance-panel pk-crypto-panel"><div className="pk-panel-heading"><h2>نرخ رمزارزها</h2><small>USD / AFN</small></div><table className="pk-rates-table"><thead><tr><th>رمزارز</th><th>دالر امریکا</th><th>افغانی</th></tr></thead><tbody>
-    {Object.entries(coins).map(([k,v])=>{const n=data?.crypto?.prices?.[k],valid=Number.isFinite(n)&&n>0;return <tr key={k}><th><span className="pk-coin-row"><span className="pk-coin-badge" data-coin={k} aria-hidden="true">{k==='btc'?'₿':k==='eth'?'Ξ':k.toUpperCase()}</span><span>{v}<small>{k.toUpperCase()}</small></span></span></th><td><bdi>{format(valid?n:null,8)}</bdi></td><td><bdi>{format(valid&&data?.reference?.usd>0?n*data.reference.usd:null,6)}</bdi></td></tr>})}
-  </tbody></table><p className="pk-rate-note">{data?.crypto?.source?'منبع نرخ‌ها '+data.crypto.source:'نرخ رمزارزها فعلاً در دسترس نیست.'}</p></section>;
+export default function Markets({page,data}){
+ if(page==='market')return <Rates data={data}/>;
+ if(page==='metals')return <Metals data={data}/>;
+ if(page==='convert')return <Convert data={data}/>;
+ return null;
 }

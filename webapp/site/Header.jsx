@@ -8,6 +8,6 @@ export default function Header({page,account,onLogout}){
  return <header className="sw-header"><div className="sw-wrap sw-header-row">
  <a className="sw-wordmark" href="/ads" aria-label="پاکت، صفحهٔ نخست"><BrandMark/><span>پاکت</span></a>
  <nav aria-label="منوی اصلی">{link('/ads','بازار اعلانات',Storefront,ads)}{link('/market',marketSection,ChartLine,isFinanceSection(page))}{link('/directory','خدمات',SquaresFour,page==='directory')}</nav>
- <div className="sw-header-account">{account?<><a href="/orders"><UserCircle/>{account.user.first_name||'حساب من'}</a><button aria-label="خروج از حساب" onClick={onLogout}><SignOut/></button></>:<><a href="/login"><UserCircle/> ورود</a><a href="/register">ساخت حساب</a></>}</div>
+ <div className="sw-header-account">{account?<><a href="/my-ads" aria-label="حساب من و اعلانات من"><UserCircle/>{account.user.first_name||'حساب من'}</a><button aria-label="خروج از حساب" onClick={onLogout}><SignOut/></button></>:<><a href="/login"><UserCircle/> ورود</a><a href="/register">ساخت حساب</a></>}</div>
  </div></header>;
 }

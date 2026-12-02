@@ -34,10 +34,12 @@ test('Afghan and Arabic keyboard input uses ASCII digits for display',()=>{
   assert.equal(latinDigits('۰۱۲۳۴۵۶۷۸۹/٠١٢٣٤٥٦٧٨٩'),'0123456789/0123456789');
 });
 
-import {searchServices} from '../site/serviceDirectory.mjs';
+import {services,searchServices} from '../site/serviceDirectory.mjs';
 test('service search intersects category and text, supporting both Dari and Latin queries',()=>{
-  assert.deepEqual(searchServices(' usdt ','معامله').map(x=>x.page),['buy','sell']);
-  assert.deepEqual(searchServices('پيگيري سفارش','').map(x=>x.page),['orders']);
+  assert.deepEqual(searchServices(' usdt ','معامله'),[]);
+  assert.deepEqual(searchServices('پيگيري سفارش',''),[]);
+  assert.deepEqual(searchServices('دالر','بازار').map(x=>x.page),['market']);
+  assert.deepEqual(services.map(s=>s.page),['ads','market','metals','convert','reviews']);
   assert.equal(searchServices('usdt','بازار').length,0);
 });
 

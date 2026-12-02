@@ -12,10 +12,7 @@ import {createRoot} from 'react-dom/client';
 import MarketBoard from './MarketBoard.jsx';
 import Header from './Header.jsx';
 import {marketPages,isFinanceSection} from './marketsNav.js';
-import TradeLayout from './TradeLayout.jsx';
-import Buy from '../src/pages/Buy.jsx';
-import Sell from '../src/pages/Sell.jsx';
-import {api} from '../src/lib/api.js';
+import Directory from './Directory.jsx';
 import './site.css';
 import '../src/index.css';
 import '../src/ui.css';
@@ -23,33 +20,25 @@ import '../src/flow-refinements.css';
 const root=createRoot(document.getElementById('root'));
 const original=window.fetch.bind(window),wait=async(fn)=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,35))}throw Error('timeout')};
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
-const render=el=>root.render(<div className="sw"><Header page={el.props.page||"buy"}/>{el}</div>);
+const render=el=>root.render(<div className="sw"><Header page={el.props.page||"directory"} account={{user:{id:1,first_name:"QA"}}}/>{el}</div>);
 function fill(selector,value){const el=document.querySelector(selector);const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}))}
 function clickText(selector,text){const el=[...document.querySelectorAll(selector)].find(e=>e.textContent.includes(text));check(el,'button missing '+text);el.click()}
 const data={fetchedAt:'2026-12-01T12:00:00Z',quotes:{usd:{saraf_quote:{buy:65,sell:66},local:{buy:64,sell:67},reference_rate:64.5},eur:{local:{buy:70,sell:72},reference_rate:71}},metals:{XAU:{price:2000,rows:[{karat:24,afnGram:4200,usdGram:65,afnMethqal:19353.6}]},XAG:{price:30,rows:[{karat:24,afnGram:65,usdGram:1,afnMethqal:299.52}]}},reference:{usd:65}};
-let orders=[],quotes=[],profileCalls=0;
-api.getStablecoinConfig=async()=>({USDT:{buy_networks:[{code:'TRC20',label:'Tron'}],sell_networks:[{code:'TRC20',label:'Tron',deposit_address:'QA_DEPOSIT'}]}});
-api.getQuote=async(action,amount,asset)=>{quotes.push({action,amount,asset});return {quote_id:1,amount,usd_rate:65,base_afn:6500,total_afn:action==='buy'?6565:6435,payable_usd:101,receivable_usd:99,fee_usd:1,fee_afn:65}};
-api.getProfile=async()=>{profileCalls++;return {has_basic_profile:true,has_identity_verification:true}};
-api.uploadReceipt=async()=>({url:'qa-receipt'});
-api.getCardPreview=async()=>new Blob(['fixture'],{type:'image/png'});
-api.createBuyOrder=async payload=>{orders.push(['buy',payload]);return {order_id:123,order_code:'USDT-00123'}};
-api.createSellOrder=async payload=>{orders.push(['sell',payload]);return {order_id:124,order_code:'USDT-00124'}};
-api.deliverOriginalOrderCard=async()=>({customer:'stored',admins:[{state:'sent'}]});
 try{
- const board=page=><MarketBoard page={page} data={data} busy={false} setRefresh={()=>{}} startTransaction={()=>{}}/>;
+ const board=page=><MarketBoard page={page} data={data} busy={false} setRefresh={()=>{}}/>;
  render(board('market'));await wait(()=>document.querySelector('.pk-rates-table'));
  check(document.querySelectorAll('.pk-rates-table tbody tr').length===14,'currency count');
  const primary=[...document.querySelectorAll('.sw-header nav a')];
  check(primary.length===3&&primary.filter(a=>a.getAttribute('href')==='/market').length===1,'primary finance navigation duplicated');
  check(!primary.some(a=>a.getAttribute('href')==='/metals'),'duplicate metals tab');
  check(marketPages.every(p=>isFinanceSection(p)),'finance route membership');
- check(document.querySelectorAll('.pk-market-nav a').length===6,'sub navigation routes missing');
+ check(document.querySelectorAll('.pk-market-nav a').length===3,'sub navigation routes missing');
  check(document.querySelector('.pk-market-nav a[aria-current=page]').getAttribute('href')==='/market','market tab');
  check(getComputedStyle(document.querySelector('.pk-finance-header')).backgroundColor==='rgba(0, 0, 0, 0)','colored header');
  check(!document.querySelector('.pk-market-refresh,.pk-exchange-shortcuts'),'redundant controls');
  check(document.querySelector('.pk-market-status').compareDocumentPosition(document.querySelector('.pk-market-content'))&Node.DOCUMENT_POSITION_PRECEDING,'timestamp not at bottom');
- check(document.querySelector('.pk-market-nav a[href="/buy"]').textContent.includes('خرید و فروش تتر'),'trade nav missing');
+ check([...document.querySelectorAll('.pk-market-nav a')].map(n=>n.getAttribute('href')).join(',')==='/market,/metals,/convert','removed finance tab survived');
+ check(document.querySelector('.sw-header-account a').getAttribute('href')==='/my-ads','account link broken');
  check([...document.querySelectorAll('.pk-market-nav a,.pk-market-nav svg')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'),'colored navigation background');
  const mobile=innerWidth<=760;
  if(mobile)check(!document.querySelector('.pk-calculator'),'calculator in page flow on mobile');
@@ -70,44 +59,10 @@ try{
  check(document.querySelector('.pk-tool-result').textContent.includes('6,500'),'converter');
  document.querySelector('.pk-swap').click();await wait(()=>document.querySelector('.pk-tool-result').textContent.includes('1.5385'));
  check(document.documentElement.scrollWidth<=innerWidth+1,'converter overflow');
- render(board('crypto'));await wait(()=>document.querySelector('.pk-crypto-panel'));
- check(document.querySelectorAll('.pk-coin-badge').length===6,'crypto assets missing');
- check(document.documentElement.scrollWidth<=innerWidth+1,'crypto overflow');
- const props={website:true,Layout:TradeLayout,asset:'USDT',navigate:()=>{},onSelectAsset:()=>{},showError:e=>{throw Error(e)}};
- for(const [side,Component] of [['buy',Buy],['sell',Sell]]){
-  render(<Component key={side} {...props}/>);await wait(()=>document.querySelector('.pk-trade .amount-field input'));
-  check(!document.querySelector('.pk-trade .stepper'),'old stepper rendered');
-  check(document.querySelector('.pk-trade .pk-market-nav a[aria-current=page]').getAttribute('href')==='/'+side,'trade tab state');
-  fill('.pk-trade .amount-field input','۱۰۰');clickText('.pk-trade .btn','محاسبه');
-  await wait(()=>document.querySelector('.pk-trade-total strong').textContent.includes(side==='buy'?'6,565':'6,435'));
-  clickText('.pk-trade .btn','ادامهٔ درخواست');await wait(()=>document.querySelector('.pk-trade .choice-btn'));
-  clickText('.pk-trade .choice-btn','Binance');await wait(()=>document.querySelector('.pk-trade .network-option'));
-  document.querySelector('.pk-trade .network-option').click();
-  if(side==='buy'){
-   await wait(()=>document.querySelector('.pk-trade textarea'));fill('.pk-trade textarea','QA_WALLET');clickText('.pk-trade .btn','ادامه');
-   await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('آنلاین')));
-   clickText('.pk-trade .choice-btn','آنلاین');await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('حساب‌پی')));clickText('.pk-trade .choice-btn','حساب‌پی');
-   await wait(()=>document.querySelector('.pk-trade input[type=file]'));
-   const file=document.querySelector('.pk-trade input[type=file]'),dt=new DataTransfer();dt.items.add(new File(['fixture'],'receipt.png',{type:'image/png'}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));
-   await wait(()=>[...document.querySelectorAll('.pk-trade .btn')].some(e=>!e.disabled&&e.textContent.includes('بررسی درخواست')));
-   clickText('.pk-trade .btn','بررسی درخواست');
-  }else{
-   await wait(()=>document.querySelector('.pk-trade .info-box'));check(document.querySelector('.pk-trade .info-box').textContent.includes('QA_DEPOSIT'),'deposit missing');
-   clickText('.pk-trade .btn','ارسال کردم');await wait(()=>document.querySelector('.pk-trade input[placeholder*="TxID"]'));
-   fill('.pk-trade input[placeholder*="TxID"]','QA_TXID');clickText('.pk-trade .btn','ادامه');
-   await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('آنلاین')));
-   clickText('.pk-trade .choice-btn','آنلاین');await wait(()=>[...document.querySelectorAll('.pk-trade .choice-btn')].some(e=>e.textContent.includes('حساب‌پی')));clickText('.pk-trade .choice-btn','حساب‌پی');
-   await wait(()=>document.querySelector('.pk-trade input[placeholder*="0775"]'));fill('.pk-trade input[placeholder*="0775"]','0775000123');clickText('.pk-trade .btn','بررسی درخواست');
-  }
-  await wait(()=>document.querySelector('.pk-trade .review-confirm-btn'));
-  check(document.documentElement.scrollWidth<=innerWidth+1,'trade review overflow '+side);
-  check(document.querySelector('.pk-trade-progress li[aria-current=step]').textContent.includes('تأیید'),'review step');
-  document.querySelector('.pk-trade .review-confirm-btn').click();await wait(()=>document.querySelector('.pk-trade .success-screen'));
- }
- check(orders.length===2&&profileCalls===2&&quotes.length===2,'unexpected calls');
- check(orders[0][1].wallet_address==='QA_WALLET'&&orders[0][1].receipt_url==='qa-receipt','buy payload');
- check(orders[1][1].tx_proof==='QA_TXID'&&orders[1][1].bank_info==='0775000123','sell payload');
- await original('/__qa_result',{method:'POST',body:'PASS market and both mocked checkout flows viewport '+innerWidth});
+ render(<Directory/>);await wait(()=>document.querySelector('.sw-directory-results a'));
+ check([...document.querySelectorAll('.sw-directory-results a')].map(n=>n.getAttribute('href')).join(',')==='/ads,/market,/metals,/convert,/reviews','removed service link survived');
+ check(document.documentElement.scrollWidth<=innerWidth+1,'directory overflow');
+ await original('/__qa_result',{method:'POST',body:'PASS retained markets, mobile calculator and service navigation viewport '+innerWidth});
 }catch(e){await original('/__qa_result',{method:'POST',body:'FAIL '+e.stack})}
 `);
 let server;

@@ -162,4 +162,4 @@ body {margin:0}
 @media(prefers-reduced-motion:reduce){.ad-card,.sw-header nav a,.pk-categories button{transition:none}}
 
 /* Preserve the classifieds gradient; finance returns to neutral white. */
-.pk-route:has(.pk-finance-market,.pk-trade){background:var(--pk-surface)}
+.pk-route:has(.pk-finance-market){background:var(--pk-surface)}
