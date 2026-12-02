@@ -3,10 +3,12 @@ import {copyFileSync,readFileSync,writeFileSync} from 'node:fs';
 import {publicTitles,privatePages,pageHref,canonicalOrigin} from './site/routes.mjs';
 import {staticHtml,sitemapXml} from './site/seo.mjs';
 import react from '@vitejs/plugin-react';
+import {legacyTypography} from './site/legacyTypography.mjs';
 import {fileURLToPath} from 'node:url';
 const path = value => fileURLToPath(new URL(value,import.meta.url));
 export default defineConfig({
   root:path('./site'),envDir:path('./'),publicDir:path('../assets'),
+  css:{postcss:{plugins:[legacyTypography()]}},
   plugins:[react(),{name:'pages-routes',writeBundle(){const out=path('../website-dist/');const html=readFileSync(out+'index.html','utf8');
     copyFileSync(path('./site/_routes.json'),out+'_routes.json');
     for(const page of [...Object.keys(publicTitles),...privatePages])writeFileSync(out+pageHref(page)+'.html',staticHtml(html,page));

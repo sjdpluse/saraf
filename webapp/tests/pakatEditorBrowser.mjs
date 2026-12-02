@@ -28,6 +28,18 @@ function fill(name,value){const input=document.querySelector('[name="'+name+'"]'
 try{
  const root=createRoot(document.getElementById('root'));root.render(<div className="sw"><Editor/></div>);
  await wait(()=>document.querySelector('.pk-studio-submit')&&!document.querySelector('.pk-studio-submit').disabled);
+ const fontOf=node=>getComputedStyle(node).fontFamily;
+ const expected=fontOf(document.querySelector('.pk-studio-header h1'));
+ check(expected.includes('Pakat Latin')&&expected.includes('Pakat Dari'),'wrong primary font '+expected);
+ for(const [weight,sample,family] of [[400,'پاکت','Pakat Dari'],[500,'پاکت','Pakat Dari'],[700,'پاکت','Pakat Dari'],[400,'Pakat 123','Pakat Latin']]){
+   const loaded=await document.fonts.load(weight+' 16px "'+family+'"',sample);
+   check(loaded.length>0&&loaded.every(f=>f.status==='loaded'),'font not loaded '+family+' '+weight);
+ }
+ const selector='.pk-studio-header h1';
+ await import('../src/index.css');await import('../src/ui.css');await import('../src/peyda-font.css');
+ check(fontOf(document.querySelector(selector))===expected,'legacy CSS changed typography');
+ check(fontOf(document.querySelector('[name=title]'))===expected,'input typography changed');
+ check(getComputedStyle(document.querySelector('.sw')).getPropertyValue('--font-fa').includes('--pk-font-family')||getComputedStyle(document.querySelector('.sw')).getPropertyValue('--font-fa').includes('Pakat Latin'),'legacy font token leaked');
  check(gpsCalls===0,'GPS requested before opt-in');
  check(!document.querySelector('.pk-map'),'map loaded before opt-in');
  for(const [name,value] of [['title','QA product'],['description','A complete test description'],['price','250'],['contact','0700000123']])fill(name,value);
@@ -43,6 +55,7 @@ try{
  check(gpsCalls===1,'GPS opt-in');
  check(!!document.querySelector('.pk-map'),'map missing');
  await wait(()=>document.querySelector('.leaflet-marker-icon'));
+ check(fontOf(document.querySelector('.pk-studio-header h1'))===expected,'map changed page typography');
  
  document.querySelector('.pk-studio-submit').click();
  await wait(()=>submitted);
@@ -53,6 +66,7 @@ try{
  root.render(<div className="sw"><Detail ad={ad}/></div>);
  await wait(()=>document.querySelector('#pk-detail-title'));
  check(document.querySelector('#pk-detail-title').textContent==='QA product','detail title');
+ check(fontOf(document.querySelector('#pk-detail-title'))===expected,'detail typography changed');
  check(document.querySelector('.pk-detail-price').textContent.includes('250'),'detail price');
  check(!document.querySelector('.pk-detail-call'),'guest contact leaked');
  document.querySelector('.pk-contact-reveal').click();await wait(()=>document.querySelector('.pk-contact-gate'));

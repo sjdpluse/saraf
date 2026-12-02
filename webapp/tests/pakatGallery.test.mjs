@@ -177,7 +177,7 @@ test('brand mark is fully opaque, inset at physical top-left and Dari wordmark i
   drawBrand(ctx,{naturalWidth:144,naturalHeight:72},640,480);
   const mark=calls.find(x=>x[0]==='mark'),word=calls.find(x=>x[0]==='text'),inset=calls.find(x=>x[0]==='translate');
   assert.equal(mark[1],1);assert.equal(word[1],1);assert.equal(word[2],'پاکــت');
-  assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[4]>mark[4]+mark[6]);assert.equal(word[3],mark[3]+mark[5]/2);assert.match(ctx.font,/875 11px Peyda/);assert.equal(ctx.textAlign,'center');assert.equal(mark[5],36);assert.ok(word[5]<=mark[5]*.78);
+  assert.ok(inset[1]>0&&inset[2]>0);assert.ok(word[4]>mark[4]+mark[6]);assert.equal(word[3],mark[3]+mark[5]/2);assert.match(ctx.font,/875 11px "Pakat Dari"/);assert.equal(ctx.textAlign,'center');assert.equal(mark[5],36);assert.ok(word[5]<=mark[5]*.78);
   assert.equal(ctx.direction,'rtl');assert.equal(word.at(-1),'#102A43');assert.equal(calls.some(x=>x[0]==='badge'),false);
 });
 test('encoder starts at high thumbnail quality, respects cap and reduces dimensions on difficult pictures',async(t)=>{

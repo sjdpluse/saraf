@@ -23,7 +23,7 @@ export function tintMark(mark){
 }
 
 export const BRAND_TEXT='پاکــت';
-export const BRAND_FONT='875 11px Peyda';
+export const BRAND_FONT='875 11px "Pakat Dari"';
 export async function loadBrandFont(){
   if(!document.fonts?.load)return;
   await document.fonts.load(BRAND_FONT,BRAND_TEXT);
