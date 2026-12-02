@@ -1,6 +1,6 @@
 import React,{lazy,Suspense,startTransition,useEffect,useLayoutEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {UserCircle,SignOut} from './icons';
+import Header from './Header';
 import {marketNames} from './marketsNav';
 import BrandMark from './BrandMark';
 import Skeleton from './Skeleton';
@@ -76,13 +76,7 @@ function Website() {
   const gate=(customerPages.has(page)||page.startsWith('ad-edit/'))&&!account;
   const classifieds=['ads','ad-new','my-ads'].includes(page)||adPath.test(page);
   return <div className="sw">
-    <header className="sw-header"><div className="sw-wrap sw-header-row">
-      <a className="sw-wordmark" href="/ads" aria-label="پاکت، صفحهٔ نخست"><BrandMark/><span>پاکت</span></a>
-      <nav aria-label="منوی اصلی"><a href="/ads" aria-current={(page==='ads'||page.startsWith('category/'))?'page':undefined}>بازار اعلانات</a><a href="/market" aria-current={page==='market'?'page':undefined}>بازار ارز</a><a href="/metals" aria-current={page==='metals'?'page':undefined}>طلا و نقره</a><a href="/directory" aria-current={page==='directory'?'page':undefined}>فهرست خدمات</a><a href="/about" aria-current={page==='about'?'page':undefined}>دربارهٔ پاکت</a></nav>
-      <div className="sw-header-account">{account?<><a href="/orders"><UserCircle/>{account.user.first_name || 'حساب من'}</a>
-        <button aria-label="خروج از حساب" onClick={()=>{void endWebsiteSession();setAccount(null);setResume(null);navigate('ads')}}><SignOut/></button></>:
-        <><a href="/login"><UserCircle/> ورود</a><a href="/register">ساخت حساب</a></>}</div>
-    </div></header>
+    <Header page={page} account={account} onLogout={()=>{void endWebsiteSession();setAccount(null);setResume(null);navigate('ads')}}/>
     <div className="pk-route"><RouteBoundary page={page}><Suspense fallback={<Skeleton/>}>
     {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh,startTransaction}}/> : page==='directory' ? <Directory startTransaction={startTransaction}/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>وضعیت سفارش‌ها در حساب شما قابل پیگیری است.</p><a href="/orders">سفارش‌های من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register'){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}}} notice={loginError}/> :
       (page==='my-shop'||page==='market-admin'||shopPath.test(page))?<ShopPages key={page} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+(account?.user.id||'guest')} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page} viewer={account?.user.id}/>:<Customer {...{page,navigate,asset,setAsset,resume,setResume,startTransaction}}/>}

@@ -83,3 +83,56 @@
 .pk-finance-empty{padding:28px 14px;text-align:center;color:var(--pk-muted)}
 .pk-market-content>.sw-calculation,.pk-market-content>.sw-table,.pk-market-content>.sw-grid-fields{max-width:850px;margin-inline:auto}
 @media(max-width:760px){.pk-finance-market{margin-block:18px 30px}.pk-finance-header{align-items:center;margin-bottom:12px}.pk-market-refresh{padding:8px 10px;font-size:.8rem}.pk-market-nav{gap:3px}.pk-market-nav a{padding:9px 10px}.pk-market-grid{grid-template-columns:minmax(0,1fr);gap:12px}.pk-finance-panel{padding:14px}.pk-calculator{position:static}.pk-exchange-shortcuts{padding:10px;flex-wrap:wrap}.pk-exchange-shortcuts a{min-width:64px;padding-inline:12px}.pk-rate-sources button{padding:7px 5px;font-size:.75rem}.pk-rates-table th,.pk-rates-table td{font-size:.82rem;padding:10px 4px}.pk-currency-choice{gap:6px}.pk-currency-choice .sw-flag{font-size:1.1rem}.pk-currency-choice small{font-size:.68rem}.pk-metal-hero{padding:14px}}
+
+/* Finance landing: a single family of five independent routes. */
+.pk-finance-header{background:var(--pk-navy);color:white;padding:24px 28px;border-radius:16px;position:relative;overflow:hidden;align-items:center}
+.pk-finance-kicker,.pk-market-status,.pk-market-intro{color:#dce9ff}
+.pk-market-intro{font-size:.9rem;margin:0 0 10px}
+.pk-market-header-action{display:flex;align-items:center;gap:20px}
+.pk-market-emblem{display:grid;place-items:center;width:78px;height:78px;border-radius:20px;background:#ffffff14;border:1px solid #ffffff35;color:#fff}
+.pk-finance-header .pk-market-refresh{background:#ffffff12;border-color:#ffffff55;color:white}
+.pk-market-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;border:0;padding:0;overflow:visible;white-space:normal}
+.pk-market-nav a{display:flex;align-items:center;gap:9px;min-width:0;background:var(--pk-surface);border:1px solid var(--pk-line);border-radius:11px;padding:12px;color:var(--pk-text);box-shadow:var(--pk-elevation)}
+.pk-market-nav-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:9px;background:var(--pk-navy-wash);color:var(--pk-navy)}
+.pk-market-nav [data-market=metals] .pk-market-nav-icon{background:var(--pk-gold-wash);color:var(--pk-warning)}
+.pk-market-nav [data-market=crypto] .pk-market-nav-icon{background:var(--pk-teal-wash);color:#076c79}
+.pk-market-nav [data-market=convert] .pk-market-nav-icon{background:var(--pk-primary-wash);color:var(--pk-action)}
+.pk-market-nav a[aria-current=page]{border-color:var(--pk-navy);background:var(--pk-navy-wash);color:var(--pk-navy)}
+.pk-market-nav a[aria-current=page] .pk-market-nav-icon{background:var(--pk-navy);color:white}
+.pk-exchange-shortcuts{border:1px solid #cce4df;background:var(--pk-teal-wash)}
+.pk-exchange-icon{display:grid;place-items:center;color:#076c79;background:white;width:42px;height:42px;border-radius:10px}
+.pk-exchange-shortcuts .pk-finance-outline{border-color:#92b9ba;color:#076c79}
+.pk-finance-panel{box-shadow:var(--pk-elevation)}
+.pk-panel-heading h2{color:var(--pk-navy)}
+.pk-rate-sources{background:var(--pk-navy-wash)}
+.pk-rate-sources button[aria-pressed=true]{color:var(--pk-navy)}
+.pk-rates-table thead th{background:var(--pk-navy-wash);color:var(--pk-navy)}
+.pk-rates-table tbody tr[data-selected=true]{background:var(--pk-navy-wash)}
+.pk-rate-sell{color:var(--pk-navy)}
+.pk-calc-results>div{background:var(--pk-navy-wash)}
+.pk-calc-results strong{color:var(--pk-navy)}
+.pk-calculator .pk-calc-results>div:first-child{background:var(--pk-teal-wash)}
+.pk-metal-hero{background:var(--pk-gold-wash);border:1px solid #eeddb1}
+.pk-metal-hero.is-silver{background:var(--pk-silver-wash);border-color:#d5dfe9}
+.pk-tool-form,.pk-tool-result,.pk-history-result{display:grid;gap:16px}
+.pk-tool-result{background:var(--pk-navy);color:white;align-content:center;min-height:190px}
+.pk-tool-result>strong{font-size:clamp(1.6rem,4vw,2.5rem);overflow-wrap:anywhere}
+.pk-tool-result p,.pk-tool-result small{font-size:.85rem;color:#dce9ff;margin:0}
+.pk-convert-pair{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);align-items:end;gap:8px}
+.pk-swap{display:grid;place-items:center;height:44px;border:0;border-radius:9px;background:var(--pk-navy-wash);color:var(--pk-navy)!important}
+.pk-history-change{display:flex;justify-content:space-between;align-items:center;background:var(--pk-soft);padding:16px;border-radius:9px}
+.pk-history-change strong{font-size:1.4rem}
+.pk-history-change[data-direction=up]{color:var(--pk-success);background:var(--pk-success-bg)}
+.pk-history-change[data-direction=down]{color:var(--pk-error);background:var(--pk-error-bg)}
+.pk-crypto-panel{max-width:900px;margin-inline:auto}
+.pk-coin-row{display:flex;gap:10px;align-items:center}
+.pk-coin-row small{display:block;color:var(--pk-muted);font-weight:400;font-size:.72rem}
+.pk-coin-badge{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:var(--pk-navy-wash);color:var(--pk-navy);font-size:.68rem}
+.pk-coin-badge[data-coin=btc]{background:#FFF0DB;color:#925100;font-size:1.3rem}
+.pk-coin-badge[data-coin=eth]{background:#EAEDFF;color:#3548a0;font-size:1.3rem}
+.pk-coin-badge[data-coin=sol]{background:var(--pk-teal-wash);color:#076c79}
+@media(hover:hover){.pk-market-nav a{transition:background .15s,box-shadow .15s,border-color .15s}.pk-market-nav a:hover{border-color:var(--pk-navy);box-shadow:var(--pk-elevation-hover)}}
+@media(max-width:900px){.pk-market-nav a{flex-direction:column;text-align:center;justify-content:center;gap:6px;font-size:.78rem;padding:10px 4px}}
+@media(max-width:760px){.pk-finance-header{padding:16px;border-radius:12px;gap:8px}.pk-market-header-action{flex-direction:column;gap:8px;align-items:end}.pk-market-emblem{width:44px;height:44px;border-radius:10px}.pk-market-emblem svg{width:26px;height:26px}.pk-market-intro{font-size:.78rem}.pk-market-nav{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}.pk-market-nav a{flex-direction:row;justify-content:flex-start;text-align:start;gap:5px;padding:9px 6px;min-height:54px;font-size:.73rem;line-height:1.35}.pk-market-nav-icon{width:28px;height:28px;border-radius:6px}.pk-market-nav-icon svg{width:18px;height:18px}.pk-coin-row{gap:5px}.pk-coin-badge{width:28px;height:28px;font-size:.55rem}.pk-coin-badge[data-coin=btc],.pk-coin-badge[data-coin=eth]{font-size:1rem}.pk-tool-result{min-height:150px}}
+@media(max-width:360px){.pk-market-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.pk-convert-pair{grid-template-columns:minmax(0,1fr)}.pk-swap{justify-self:center;width:44px}}
+@media(prefers-reduced-motion:reduce){.pk-market-nav a{transition:none}}

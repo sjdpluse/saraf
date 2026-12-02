@@ -41,8 +41,8 @@ export default function AdMarket({mine,viewer,category='',shop=''}){
   }
   function search(e){e.preventDefault();applyFilters(draft)}
   return <main className="sw-wrap ad-market">
-    <div className="ad-heading">
-      <h1>{mine?'اعلانات من':'بازار اعلانات'}</h1>
+    <div className={"ad-heading"+(!mine&&!shop?" pk-marketplace-welcome":"")}>
+      <div><h1>{mine?'اعلانات من':'بازار اعلانات'}</h1>{!mine&&!shop&&<p>ویترین دیجیتال شما</p>}</div>
       <div className="ad-actions"><a className="ad-account-link" href={mine?'/ads':'/my-ads'}>{mine?'بازار اعلانات':'اعلانات من'}</a>
         <a className="ad-cta" href="/ad-new"><Plus size={17}/>ثبت اعلان</a></div>
     </div>

@@ -41,7 +41,7 @@ function Rates({data}) {
     <table className="pk-rates-table"><thead><tr><th>ارز / واحد</th>{reference?<th>نرخ مرجع</th>:<><th>خرید</th><th>فروش</th></>}</tr></thead>
     <tbody>{rows.map(c=>{const unit=currencyUnit(c),item=data?.quotes?.[c]?.[source];return <tr key={c} data-selected={detail===c}>
       <th><button className="pk-currency-choice" aria-pressed={detail===c} onClick={()=>{setDetail(c);setAmount(String(unit))}}><span className="sw-flag">{CURRENCIES[c][0]}</span><span>{CURRENCIES[c][1]}<small><bdi>{c==='irr'?'تومان':c.toUpperCase()}</bdi> · {format(unit)} واحد</small></span></button></th>
-      {reference?<td><bdi>{scaled(item,unit)}</bdi></td>:<><td className="pk-rate-buy"><bdi>{scaled(item?.buy,unit)}</bdi></td><td><bdi>{scaled(item?.sell,unit)}</bdi></td></>}</tr>})}</tbody></table>
+      {reference?<td><bdi>{scaled(item,unit)}</bdi></td>:<><td className="pk-rate-buy"><bdi>{scaled(item?.buy,unit)}</bdi></td><td className="pk-rate-sell"><bdi>{scaled(item?.sell,unit)}</bdi></td></>}</tr>})}</tbody></table>
     {!rows.length&&<p className="pk-finance-empty">ارزی پیدا نشد.</p>}
     <p className="pk-rate-note">خرید و فروش از دید صراف، به افغانی.</p>
   </section>
@@ -74,30 +74,23 @@ function Metals({data}){
   </aside>
  </div>;
 }
-function Convert({data}) {
-  const [from,a]=useState('usd'),[to,b]=useState('afn'),[amount,set]=useState('100');
-  const rates={...data?.reference,afn:1},n=inputNumber(amount);
-  const value=amountValid(n)&&rates[from]>0&&rates[to]>0 ? n*rates[from]/rates[to]:null;
-  return <div className="sw-calculation"><div className="sw-grid-fields"><Amount label="مقدار" value={amount} onChange={set}/>
-    <Currency label="از ارز" value={from} onChange={a} afn/><Currency label="به ارز" value={to} onChange={b} afn/></div>
-    <button className="sw-text-button" onClick={()=>{a(to);b(from)}}><ArrowsLeftRight/> جابه‌جایی ارزها</button>
-    <div className="sw-result">{format(value,4)} <small>{to==='afn'?'افغانی':CURRENCIES[to][1]}</small></div>
-    <small>بر اساس نرخ مرجع جهانی</small></div>;
+function Convert({data}){
+ const [from,a]=useState('usd'),[to,b]=useState('afn'),[amount,set]=useState('100');
+ const rates={...data?.reference,afn:1},n=inputNumber(amount);
+ const value=amountValid(n)&&rates[from]>0&&rates[to]>0?n*rates[from]/rates[to]:null;
+ const name=c=>c==='afn'?'افغانی':CURRENCIES[c][1];
+ return <div className="pk-market-grid pk-tools-grid"><section className="pk-finance-panel pk-tool-form"><div className="pk-panel-heading"><h2>تبدیل ارز</h2><ArrowsLeftRight size={22}/></div>
+ <Amount label="مقدار" value={amount} onChange={set}/><div className="pk-convert-pair"><Currency label="از ارز" value={from} onChange={a} afn/><button type="button" className="pk-swap" aria-label="جابه‌جایی ارزها" onClick={()=>{a(to);b(from)}}><ArrowsLeftRight size={22}/></button><Currency label="به ارز" value={to} onChange={b} afn/></div></section>
+ <aside className="pk-finance-panel pk-tool-result" aria-live="polite"><small>معادل {name(to)}</small><strong><bdi>{format(value,4)}</bdi> <small>{to.toUpperCase()}</small></strong><p>بر اساس نرخ مرجع جهانی</p>{value==null&&<small>مقدار یا نرخ معتبر در دسترس نیست.</small>}</aside></div>;
 }
-function History({data}) {
-  const [target,setTarget]=useState('usd'),[days,setDays]=useState(7),[result,setResult]=useState(null),[error,setError]=useState('');
-  useEffect(()=>{const c=new AbortController();setResult(null);setError('');
-    readMarket({target,days},c.signal).then(r=>{if(!c.signal.aborted)setResult(r)}).catch(()=>{if(!c.signal.aborted)setError('دریافت مقایسه ممکن نشد.')});
-    return ()=>c.abort();
-  },[target,days,data?.fetchedAt]);
-  const basis=b=>b==='local'?'سرای شهزاده':'نرخ جهانی';
-  return <><div className="sw-grid-fields"><Currency label="دارایی" value={target} onChange={setTarget} gold/>
-    <label className="sw-field">بازهٔ زمانی<select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,30,90].map(d=><option key={d} value={d}>{format(d)} روز</option>)}</select></label></div>
-    <div aria-live="polite" className="sw-calculation">{error || (!result?'در حال دریافت سابقه…':<>
-      <p>نرخ فعلی <b>{format(result.current)} افغانی</b></p><p>{format(days)} روز پیش <b>{format(result.previous)} افغانی</b></p>
-      {result.percent==null?'سابقهٔ قابل مقایسه برای این بازه موجود نیست.':<><div className="sw-result"><bdi>{format(result.percent)}٪</bdi></div>
-      {result.oldBasis!==result.currentBasis && <small>منبع قبلی {basis(result.oldBasis)} و منبع فعلی {basis(result.currentBasis)} است.</small>}</>}
-    </>)}</div></>;
+function History({data}){
+ const [target,setTarget]=useState('usd'),[days,setDays]=useState(7),[result,setResult]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ useEffect(()=>{const c=new AbortController();setResult(null);setError('');
+ readMarket({target,days},c.signal).then(r=>{if(!c.signal.aborted)setResult(r)}).catch(()=>{if(!c.signal.aborted)setError('دریافت مقایسه ممکن نشد.')});
+ return()=>c.abort()},[target,days,data?.fetchedAt,retry]);
+ const basis=b=>b==='local'?'سرای شهزاده':'نرخ جهانی';
+ return <div className="pk-market-grid pk-tools-grid"><section className="pk-finance-panel pk-tool-form"><div className="pk-panel-heading"><h2>مقایسه نرخ‌ها</h2></div><Currency label="دارایی" value={target} onChange={setTarget} gold/><div className="pk-rate-sources pk-history-period" role="group" aria-label="بازه زمانی">{[1,7,30,90].map(d=><button key={d} aria-pressed={days===d} onClick={()=>setDays(d)}>{format(d)} روز</button>)}</div></section>
+ <aside className="pk-finance-panel pk-history-result" aria-live="polite">{error?<><p>{error}</p><button className="pk-finance-outline" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button></>:!result?<p>در حال دریافت سابقه…</p>:<><div className="pk-calc-results"><div><small>نرخ فعلی</small><strong><bdi>{format(result.current)}</bdi> <small>AFN</small></strong></div><div><small>{format(days)} روز پیش</small><strong><bdi>{format(result.previous)}</bdi> <small>AFN</small></strong></div></div>{result.percent==null?<p>سابقهٔ قابل مقایسه موجود نیست.</p>:<div className="pk-history-change" data-direction={result.percent>0?'up':result.percent<0?'down':'flat'}><small>تغییر نرخ</small><strong><bdi>{result.percent>0?'+':''}{format(result.percent)}%</bdi></strong></div>}{result.oldBasis!==result.currentBasis&&<small>منبع قبلی {basis(result.oldBasis)} و منبع فعلی {basis(result.currentBasis)} است.</small>}</>}</aside></div>;
 }
 const coins={btc:'بیت‌کوین',eth:'اتریوم',sol:'سولانا',bnb:'بایننس کوین',xrp:'ریپل',shib:'شیبا اینو'};
 export default function Markets({page,data}) {
@@ -105,7 +98,7 @@ export default function Markets({page,data}) {
   if(page==='metals')return <Metals data={data}/>;
   if(page==='convert')return <Convert data={data}/>;
   if(page==='history')return <History data={data}/>;
-  return <><table className="sw-table"><thead><tr><th>رمزارز</th><th>دالر امریکا</th><th>افغانی</th></tr></thead><tbody>
-    {Object.entries(coins).map(([k,v])=>{const n=data?.crypto?.prices?.[k];return <tr key={k}><th>{v} <small>{k.toUpperCase()}</small></th><td>{format(n,8)}</td><td>{format(n*data?.reference?.usd,6)}</td></tr>})}
-  </tbody></table><p className="sw-note">{data?.crypto?.source?'منبع نرخ‌ها '+data.crypto.source:'نرخ رمزارزها فعلاً در دسترس نیست.'}</p></>;
+  return <section className="pk-finance-panel pk-crypto-panel"><div className="pk-panel-heading"><h2>نرخ رمزارزها</h2><small>USD / AFN</small></div><table className="pk-rates-table"><thead><tr><th>رمزارز</th><th>دالر امریکا</th><th>افغانی</th></tr></thead><tbody>
+    {Object.entries(coins).map(([k,v])=>{const n=data?.crypto?.prices?.[k],valid=Number.isFinite(n)&&n>0;return <tr key={k}><th><span className="pk-coin-row"><span className="pk-coin-badge" data-coin={k} aria-hidden="true">{k==='btc'?'₿':k==='eth'?'Ξ':k.toUpperCase()}</span><span>{v}<small>{k.toUpperCase()}</small></span></span></th><td><bdi>{format(valid?n:null,8)}</bdi></td><td><bdi>{format(valid&&data?.reference?.usd>0?n*data.reference.usd:null,6)}</bdi></td></tr>})}
+  </tbody></table><p className="pk-rate-note">{data?.crypto?.source?'منبع نرخ‌ها '+data.crypto.source:'نرخ رمزارزها فعلاً در دسترس نیست.'}</p></section>;
 }
