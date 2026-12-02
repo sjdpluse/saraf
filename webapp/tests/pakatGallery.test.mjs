@@ -17,7 +17,6 @@ const file=(bytes=full)=>new File([bytes],'photo.webp',{type:'image/webp'});
 function submit(order,options={}){
   const form=new FormData();
   form.set('listing',JSON.stringify({id:listing,mutation,operation:'create',revision:0,order}));
-  form.set('challenge','local-test-token');
   for(const key of order.filter(x=>x.startsWith('new-'))){
     form.set(key+'-display',file());form.set(key+'-thumb',file());
   }
@@ -35,10 +34,13 @@ test('ninth image, duplicates, cross-origin requests and missing R2 fail before 
     assert.equal((await onRequestPost({request,env})).status,status);
   }
 });
-test('rejected Turnstile cannot reserve images or write objects',async(t)=>{
-  const mock=t.mock.method(globalThis,'fetch',async()=>Response.json({success:false}));
-  const res=await onRequestPost({env,request:submit([])});
-  assert.equal(res.status,403);assert.equal(mock.mock.callCount(),1);
+test('unauthenticated and quota-exceeded requests cannot write R2',async(t)=>{
+  let writes=0;
+  const mock=t.mock.method(globalThis,'fetch',async()=>Response.json({error:'RATE_LIMIT'},{status:429}));
+  const missing=await onRequestPost({env,request:submit([],{Authorization:''})});
+  assert.equal(missing.status,401);
+  const res=await onRequestPost({env:{...env,PAKAT_IMAGES:{put(){writes++}}},request:submit(['new-0'])});
+  assert.equal(res.status,429);assert.equal(mock.mock.callCount(),1);assert.equal(writes,0);
 });
 function simulate(t,{breakUpload=false,alreadyDone=false,expired=false}={}){
   const puts=[],writes=[],background=[];
@@ -70,24 +72,26 @@ test('failed object upload leaves listing data untouched',async(t)=>{
   assert.equal(sim.writes.some(x=>x.action==='commit'),false);
   await Promise.all(sim.background);
 });
-test('verified submissions use the supported redirect mode and stop on a gateway redirect',async(t)=>{
+test('authenticated submissions use the supported redirect mode and stop on a gateway redirect',async(t)=>{
   const calls=[];
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     calls.push(url);
-    if(calls.length===1)return Response.json({success:true,hostname:'pakataf.pages.dev',action:'listing_save'});
     assert.equal(options.redirect,'manual');
     return Response.redirect('https://example.org/',307);
   });
   const response=await onRequestPost({request:submit([]),env});
   assert.equal(response.status,502);assert.deepEqual(await response.json(),{error:'LISTING_SERVICE'});
-  assert.equal(calls.length,2);assert.equal(new URL(calls[1]).hostname,'cvernmhpnsgdtegvblyc.supabase.co');
+  assert.equal(calls.length,1);assert.equal(new URL(calls[0]).hostname,'cvernmhpnsgdtegvblyc.supabase.co');
 });
 test('a retry after a lost success response does not duplicate the gallery',async(t)=>{
   const sim=simulate(t,{alreadyDone:true});assert.equal((await sim.run()).status,200);
   assert.equal(sim.puts.length,0);assert.equal(sim.writes.length,1);
 });
-test('Turnstile proof from another hostname is rejected',async(t)=>{
-  const sim=simulate(t,{expired:true});assert.equal((await sim.run()).status,403);assert.equal(sim.writes.length,0);
+test('successful publishing does not depend on Turnstile or a token',async(t)=>{
+  const sim=simulate(t);
+  assert.equal((await sim.run()).status,200);
+  assert.equal(sim.writes[0].action,'prepare');
+  await Promise.all(sim.background);
 });
 test('direct gateway writes are denied before database access',async()=>{
   const result=await galleryWrite(null,7,{action:'commit'},'',{});assert.equal(result.status,403);
@@ -229,4 +233,11 @@ test('Google Maps browser configuration is optional and never exposes server sec
  assert.equal((await empty.json()).mapsKey,'');
  const configured=await onRequestGet({env:{GOOGLE_MAPS_API_KEY:'browser-key',TURNSTILE_SECRET:'private'}});
  const result=await configured.json();assert.equal(result.mapsKey,'browser-key');assert.equal(JSON.stringify(result).includes('private'),false);
+});
+
+test('account quota is checked before creating image reservations',async()=>{
+ const calls=[];
+ const db={from(table){return {select(){return this},eq(){return this},async maybeSingle(){return {data:table==='pakat_media_gate'?{digest:'exists'}:null}},insert(){throw Error('must not allocate')}}},async rpc(name,args){calls.push([name,args]);return {data:false}}};
+ const res=await galleryWrite(db,42,{action:'prepare',operation:'create',id:listing,revision:0,count:8,mutation},env.PAKAT_MEDIA_GATE,{});
+ assert.equal(res.status,429);assert.deepEqual(calls,[['pakat_reserve_listing_write',{p_owner:42,p_photos:8}]]);
 });

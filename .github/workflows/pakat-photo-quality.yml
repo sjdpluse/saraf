@@ -1,7 +1,7 @@
 name: Pakat photo quality checks
 on:
   push:
-    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux, feat/pakat-listing-studio]
+    branches: [fix/pakat-photo-quality, feat/pakat-location-brand, fix/pakat-location-ux, feat/pakat-listing-studio, feat/pakat-fast-publish-detail]
   pull_request:
     branches: [feat/public-saraf-website]
     paths:

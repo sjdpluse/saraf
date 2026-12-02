@@ -69,7 +69,7 @@ export async function onRequestPost({request,env,waitUntil}){
   const origin=new URL(request.url).origin,auth=request.headers.get('Authorization')||'';
   if(request.headers.get('Origin')!==origin)return failure('ORIGIN',403);
   if(!/^Bearer [\w.-]{1,8192}$/.test(auth))return failure('AUTH',401);
-  if(!env.TURNSTILE_SECRET||!env.PAKAT_MEDIA_GATE)return failure('SERVICE',503);
+  if(!env.PAKAT_MEDIA_GATE)return failure('SERVICE',503);
   if(Number(request.headers.get('Content-Length'))>maxRequest)return failure('SIZE',413);
   const form=await boundedForm(request).catch(()=>null);
   if(!form)return failure('UPLOAD',400);
@@ -80,16 +80,6 @@ export async function onRequestPost({request,env,waitUntil}){
   const order=meta.order,newKeys=order.filter(k=>typeof k==='string'&&/^new-[0-7]$/.test(k));
   if(!order.every(k=>typeof k==='string'&&(k==='legacy'||uuid.test(k)||newKeys.includes(k))))return failure('FIELDS',400);
   if(newKeys.length&&!env.PAKAT_IMAGES)return failure('STORAGE',503);
-  const token=form.get('challenge');
-  if(typeof token!=='string'||!token||token.length>2048)return failure('CHALLENGE',403);
-  let verified;
-  try{
-    const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',
-      body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token,remoteip:request.headers.get('CF-Connecting-IP')||''})});
-    if(!verify.ok)return failure('VERIFY_SERVICE',503);
-    verified=await verify.json();
-  }catch{return failure('VERIFY_SERVICE',503)}
-  if(!verified.success||verified.action!=='listing_save'||verified.hostname!==new URL(origin).hostname)return failure('CHALLENGE',403);
   const api=body=>listingRequest(auth,env.PAKAT_MEDIA_GATE,body);
   const files=[];
   try{
