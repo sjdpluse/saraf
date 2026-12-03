@@ -61,7 +61,7 @@ try{
  document.querySelector('.pk-swap').click();await wait(()=>document.querySelector('.pk-tool-result').textContent.includes('1.5385'));
  check(document.documentElement.scrollWidth<=innerWidth+1,'converter overflow');
  render(<Directory/>);await wait(()=>document.querySelector('.sw-directory-results a'));
- check([...document.querySelectorAll('.sw-directory-results a')].map(n=>n.getAttribute('href')).join(',')==='/ads,/market,/metals,/convert,/reviews','removed service link survived');
+ check([...document.querySelectorAll('.sw-directory-results a')].map(n=>n.getAttribute('href')).join(',')==='/ads,/market,/metals,/convert,/messages,/saved,/help,/reviews','removed service link survived');
  check(document.documentElement.scrollWidth<=innerWidth+1,'directory overflow');
  await original('/__qa_result',{method:'POST',body:'PASS retained markets, mobile calculator and service navigation viewport '+innerWidth});
 }catch(e){await original('/__qa_result',{method:'POST',body:'FAIL '+e.stack})}
