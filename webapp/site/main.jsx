@@ -59,7 +59,7 @@ function Website() {
   },[account?.user.id,account?.expires]);
   useEffect(()=>{if((page==='register'||page==='login')&&account){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}},[page,account]);
   useEffect(()=>{
-    const titles={ads:'بازار اعلانات افغانستان','my-ads':'اعلانات من','ad-new':'ثبت اعلان',login:'ورود',register:'ساخت حساب',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',reviews:'نظر مشتریان',notifications:'تنظیم پیام‌ها'};
+    const titles={'market-admin':'مدیریت بازار','my-shop':'مدیریت فروشنده',ads:'بازار اعلانات افغانستان','my-ads':'اعلانات من','ad-new':'ثبت اعلان',login:'ورود',register:'ساخت حساب',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',reviews:'نظر مشتریان',notifications:'تنظیم پیام‌ها'};
     const name=titles[page]||marketNames[page]||(page.startsWith('ad-edit/')?'ویرایش اعلان':'جزئیات اعلان');
     document.title=(publicTitles[page]||name)+' | پاکت';
     const meta=pageMeta(page);for(const [selector,value,attribute] of [['link[rel=canonical]',meta.url,'href'],['meta[property="og:url"]',meta.url,'content'],['meta[property="og:title"]',document.title,'content'],['meta[name=description]',meta.description,'content'],['meta[property="og:description"]',meta.description,'content'],['meta[property="og:image"]',meta.image,'content']])document.querySelector(selector)?.setAttribute(attribute,value);

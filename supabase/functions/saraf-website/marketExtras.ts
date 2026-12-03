@@ -11,14 +11,14 @@ export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:
  const missing=()=>reply({error:'NOT_FOUND'},404);
  const shops=()=>db.from('pakat_shops'), ads=()=>db.from('karaex_listings');
  if(b.action==='shop-own'){
-   const r=await shops().select(shopFields).eq('owner_id',owner).maybeSingle();
+   const r=await shops().select(shopFields+',hidden_at').eq('owner_id',owner).maybeSingle();
    return r.error?unavailable():reply(r.data);
  }
  if(b.action==='shop-save'){
    const clean=(v:unknown)=>typeof v==='string'?v.trim():'';
    const slug=clean(b.slug).toLowerCase(),name=clean(b.name),description=clean(b.description),city=clean(b.city);
    if(!shopSlug.test(slug)||name.length<2||name.length>80||description.length>1000||city.length<2||city.length>60)return invalid();
-   const r=await shops().upsert({owner_id:owner,slug,name,description,city,updated_at:new Date().toISOString()},{onConflict:'owner_id'}).select(shopFields).single();
+   const r=await shops().upsert({owner_id:owner,slug,name,description,city,updated_at:new Date().toISOString()},{onConflict:'owner_id'}).select(shopFields+',hidden_at').single();
    return r.error?r.error.code==='23505'?reply({error:'SHOP_SLUG_TAKEN'},409):unavailable():reply(r.data);
  }
  if(b.action==='promotions-own'){
@@ -53,6 +53,5 @@ export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:
  }
  if(ad.data.owner_id!==owner)return missing();
  if(!['featured','boost'].includes(b.kind))return invalid();
- const r=await db.from('pakat_promotion_requests').insert({listing_id:b.id,owner_id:owner,kind:b.kind});
- return r.error?r.error.code==='23505'?reply({error:'ALREADY_PENDING'},409):unavailable():reply({ok:true});
+ return reply({error:'CHECKOUT_REQUIRED'},409);
 }

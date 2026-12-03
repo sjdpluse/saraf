@@ -55,7 +55,7 @@ async function collect(bucket,api){
 }
 
 // Never forward the session or gate header to a redirect destination.
-async function listingRequest(auth,gate,body){
+export async function listingRequest(auth,gate,body){
   try{
     const response=await fetch(endpoint,{method:'POST',redirect:'manual',
       headers:{Authorization:auth,'X-Pakat-Gate':gate,'Content-Type':'application/json'},

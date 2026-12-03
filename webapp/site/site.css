@@ -163,3 +163,5 @@ body {margin:0}
 
 /* Preserve the classifieds gradient; finance returns to neutral white. */
 .pk-route:has(.pk-finance-market){background:var(--pk-surface)}
+
+.pm-featured-shelf{margin-block-end:1.2rem;border-block-end:1px solid var(--pk-line);padding-block-end:1.2rem}
