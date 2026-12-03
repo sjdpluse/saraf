@@ -11,6 +11,9 @@ export function priceLabel(value,currency='AFN',negotiable=false){
 const photoUrl=(id,view='photo')=>listingsUrl({id,view});
 
 const messages={
+  SHOP_SLUG_TAKEN:'این آدرس قبلاً انتخاب شده است. آدرس دیگری بنویسید.',
+  STORE_ADDRESS_FIXED:'آدرس فروشگاه پس از ساخت ثابت می‌ماند.',
+  ITEM_PRICE_CHANGED:'قیمت اعلان تغییر کرده است. قیمت تازه را ببینید و دوباره درخواست بدهید.',
   CHAT_BLOCKED:'ارسال پیام میان این دو حساب متوقف است.',CHAT_SELF:'این اعلان شماست. پیام‌های خریداران را در صندوق پیام ببینید.',
   CHAT_CLOSED:'این اعلان از بازار برداشته شده و پیام تازه نمی‌پذیرد.',CHAT_CONFLICT:'این پیام قبلاً با متن دیگری ثبت شده است.',
   RATE_LIMIT:'تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.',CHAT_UNAVAILABLE:'پیام‌ها دریافت نشدند. دوباره تلاش کنید.',

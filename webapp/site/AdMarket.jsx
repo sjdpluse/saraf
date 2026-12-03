@@ -23,9 +23,10 @@ function Photo({ad}){
   return cover?<img className="ad-thumb" src={mediaUrl(ad.id,cover,'thumb')} alt="" width="640" height="480" loading="lazy" decoding="async"/>:
     <div className="ad-thumb ad-placeholder"><Icon size={36} aria-hidden="true"/></div>;
 }
-export default function AdMarket({mine,viewer,category='',shop='',seller='',search=window.location.search}){
-  const page=mine?'my-ads':shop?'shops/'+shop:seller?'seller/'+seller:category?'category/'+category:'ads';
+export default function AdMarket({embedded=false,mine,viewer,category='',shop='',seller='',search=window.location.search}){
+  const page=mine?'my-ads':shop?'store/'+shop:seller?'seller/'+seller:category?'category/'+category:'ads';
   const [filters]=useState(()=>readListingFilters(search,page));
+  const [term,setTerm]=useState(filters.q);
   const [rows,setRows]=useState([]),[next,setNext]=useState(null),[before,setBefore]=useState('');
   const [busy,setBusy]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   const [saved,setSaved]=useState(''),[saving,setSaving]=useState(false);
@@ -57,7 +58,7 @@ export default function AdMarket({mine,viewer,category='',shop='',seller='',sear
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});
     return ()=>controller.abort();
   },[mine,shop,seller,filters,before,retry]);
-  function applyFilters(values){const next=listingDestination(page,values);navigate(next.page,next.query)}
+  function applyFilters(values){const next=listingDestination(page,values);if(embedded){const params=new URLSearchParams(next.query);params.set('tab','ads');navigate('my-shop','?'+params)}else navigate(next.page,next.query)}
   const chips=[
     ['q',filters.q],['city',filters.city],['area',filters.area],['photos',filters.photos?'عکس‌دار':''],['age',filters.age?filters.age+' روز گذشته':''],['condition',conditions[filters.condition]],
     ['currency',filters.currency==='AFN'?'افغانی':filters.currency==='USD'?'دالر':''],
@@ -92,15 +93,18 @@ export default function AdMarket({mine,viewer,category='',shop='',seller='',sear
           title={viewer?'پسندیدن اعلان':'برای پسندیدن وارد حساب شوید'} aria-pressed={liked} disabled={pending} onClick={()=>likes.toggle(ad.id)}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill={liked?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>
           <span>{count}</span></button>
+        {shop&&<a className="ad-manage" href={'/purchases?ad='+ad.id}>درخواست خرید</a>}
         {mine&&<><a className="ad-manage" href={'/ad-edit/'+ad.id}>ویرایش یا برداشتن اعلان</a>{!ad.hidden_at&&<a className="ad-manage" href={'/my-shop?promote='+ad.id}>ارتقای اعلان</a>}</>}</article>;
   }
-  return <main className="sw-wrap ad-market">
-    <div className={"ad-heading"+(!mine&&!shop&&!seller?" pk-marketplace-welcome":"")}>
+  const Container=embedded?'section':'main';
+  return <Container className={embedded?'ad-market store-catalog':'sw-wrap ad-market'}>
+    {!shop&&!embedded&&<div className={"ad-heading"+(!mine&&!shop&&!seller?" pk-marketplace-welcome":"")}>
       <div><h1>{mine?'اعلانات من':categories[filters.category]?.[0]||'بازار اعلانات'}</h1></div>
       <div className="ad-actions"><a className="ad-account-link" href={mine?'/ads':'/my-ads'}>{mine?'بازار اعلانات':'اعلانات من'}</a>
         <a className="ad-cta" href="/ad-new"><Plus size={17}/>ثبت اعلان</a></div>
-    </div>
-    {mine&&<nav className="pk-account-tools"><a href="/my-shop">فروشگاه و ارتقای اعلان</a><a href="/messages">پیام‌های خریداران</a><a href="/saved">ذخیره‌های من</a></nav>}
+    </div>}
+    {mine&&!embedded&&<nav className="pk-account-tools"><a href="/my-shop">فروشگاه و ارتقای اعلان</a><a href="/messages">پیام‌های خریداران</a><a href="/saved">ذخیره‌های من</a></nav>}
+    {embedded&&<form className="st-catalog-search" onSubmit={e=>{e.preventDefault();applyFilters({...filters,q:term})}}><input aria-label="جست‌وجو در اعلانات من" type="search" placeholder="عنوان اعلان را جست‌وجو کنید" maxLength={100} value={term} onChange={e=>setTerm(e.target.value)}/><button className="pk-outline">جست‌وجو</button></form>}
     <div className="ad-layout"><aside className="ad-categories"><h2>دسته‌بندی‌ها</h2>
     <nav className="pk-categories" aria-label="دسته‌بندی اعلانات">{[['','همهٔ اعلانات',SquaresFour],...Object.entries(categories).map(([id,[label,Icon]])=>[id,label,Icon])].map(([id,label,Icon])=>
       <button key={id} type="button" aria-pressed={filters.category===id} onClick={()=>applyFilters({...filters,category:id,sub:''})}><Icon size={18}/>{label}</button>)}</nav>{filters.category&&<Suspense fallback={null}><BranchSelect all root={filters.category} value={filters.sub} onChange={sub=>applyFilters({...filters,sub})}/></Suspense>}</aside>
@@ -117,5 +121,5 @@ export default function AdMarket({mine,viewer,category='',shop='',seller='',sear
     {!busy&&!error&&!rows.length&&<p className="ad-empty"><Storefront size={36} aria-hidden="true"/>{Object.entries(filters).some(([k,v])=>k!=='sort'&&!!v)||filters.sort!=='latest'?'اعلانی با این مشخصات پیدا نشد.':mine?'هنوز اعلان ثبت نکرده‌اید.':'هنوز اعلانی منتشر نشده است.'}</p>}
     {!busy&&!error&&next&&<button className="sw-text-button" onClick={()=>{setBusy(true);setBefore(String(next))}}>اعلانات بیشتر</button>}
     </section></div>
-  </main>;
+  </Container>;
 }

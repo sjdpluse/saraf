@@ -6,6 +6,7 @@ import {promotionAction} from './promotions.ts';
 import {marketAction,shopSlug,shopFields} from './marketExtras.ts';
 import {roots} from './categoryRoots.mjs';
 import {browseAttributes} from './discovery.mjs';
+import {storeAction} from './storefront.ts';
 import {chatAction} from './chat.ts';
 import {parseMarketFilters,priceCursor} from './marketFilters.mjs';
 
@@ -82,6 +83,7 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
     if(raw.length>23000) return invalid();
     try {body=JSON.parse(raw)} catch {return invalid()}
     if(!body || typeof body!=='object') return invalid();
+    if(typeof body.action==='string'&&body.action.startsWith('store-'))return storeAction(db,owner,body,headers,request.headers.get('X-Pakat-Gate')||'');
     if(typeof body.action==='string'&&body.action.startsWith('chat-'))return chatAction(db,owner,body,headers);
     if(body.action==='searches'){
       const r=await db.from('pakat_saved_searches').select('id,dest,label').eq('owner_id',owner).order('created_at',{ascending:false}).limit(50);

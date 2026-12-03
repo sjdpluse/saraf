@@ -4,7 +4,7 @@ import {parseMarketFilters} from '../../supabase/functions/saraf-website/marketF
 import {roots,conditions} from '../../supabase/functions/saraf-website/categoryRoots.mjs';
 export const emptyFilters=Object.freeze({q:'',city:'',category:'',currency:'',min:'',max:'',priceType:'',sub:'',area:'',photos:'',age:'',condition:'',sort:'latest'});
 const categories=Object.keys(roots);
-export function listingScope(page){return page==='ads'||page==='my-ads'||page.startsWith('category/')||(page.startsWith('shops/')||page.startsWith('seller/'))}
+export function listingScope(page){return page==='ads'||page==='my-ads'||page.startsWith('category/')||(page.startsWith('store/')||page.startsWith('shops/')||page.startsWith('seller/'))}
 export function readListingFilters(search,page='ads'){
  const p=new URLSearchParams(search);
  const category=page.startsWith('category/')?page.slice(9):page==='ads'?'':p.get('category')||'';
@@ -28,7 +28,7 @@ export function filterError(f){
  return '';
 }
 export function listingDestination(page,filters){
- const local=page==='my-ads'||(page.startsWith('shops/')||page.startsWith('seller/'));
+ const local=page==='my-ads'||(page.startsWith('store/')||page.startsWith('shops/')||page.startsWith('seller/'));
  const target=local?page:filters.category?'category/'+filters.category:'ads';
  const p=new URLSearchParams();
  for(const key of Object.keys(emptyFilters)){

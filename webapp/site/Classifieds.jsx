@@ -94,11 +94,12 @@ export function Detail({ad,viewer}){
         <section className="pk-detail-description"><h2>توضیحات</h2><p>{ad.description}</p></section>
       </section>
       <aside className="pk-detail-side">
+        {ad.shop&&<a className="sw-primary" href={'/purchases?ad='+ad.id}>درخواست خرید</a>}
         <a className="pk-chat-cta" href={'/messages?ad='+ad.id}>پیام به فروشنده</a>
         <SellerContacts id={ad.id} viewer={viewer}/>
         {viewer&&<PrivateNote key={ad.id+'-'+viewer} id={ad.id}/>}
         {!ad.shop&&ad.seller_page&&<a className="pk-detail-shop" href={'/seller/'+ad.seller_page}>سایر اعلانات این فروشنده</a>}
-        {ad.shop&&<a className="pk-detail-shop" href={'/shops/'+ad.shop.slug}><span><small>فروشگاه</small><strong>{ad.shop.name}</strong></span><span aria-hidden="true">‹</span></a>}
+        {ad.shop&&<a className="pk-detail-shop" href={'/store/'+ad.shop.slug}><span><small>فروشگاه</small><strong>{ad.shop.name}</strong></span><span aria-hidden="true">‹</span></a>}
         {ad.latitude!=null&&ad.longitude!=null&&<div className="pk-detail-location"><MapSection point={{latitude:ad.latitude,longitude:ad.longitude}}/></div>}
         <ReportForm id={ad.id}/>
       </aside>

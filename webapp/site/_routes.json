@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/gallery-*","/api/promotion-receipt","/media/*","/ads/*","/ad-edit/*"],"exclude":[]}
+{"version":1,"include":["/api/gallery-*","/api/promotion-receipt","/media/*","/ads/*","/ad-edit/*","/api/store-image","/store-media/*","/store/*","/shops/*"],"exclude":[]}

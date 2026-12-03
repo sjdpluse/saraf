@@ -4,7 +4,7 @@ export const publicTitles=Object.freeze({
   ads:'بازار اعلانات افغانستان',help:'راهنمای پاکت',market:'بازار ارز',metals:'طلا و نقره',convert:'مبدل ارز',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',
   ...Object.fromEntries(Object.entries(roots).map(([id,label])=>['category/'+id,label]))
 });
-export const privatePages=new Set(['login','register','ad-new','my-ads','reviews','notifications','my-shop','market-admin','messages','saved']);
+export const privatePages=new Set(['login','register','ad-new','my-ads','reviews','notifications','my-shop','market-admin','messages','saved','purchases']);
 // Website-only retired routes; Telegram remains independent.
 export const retiredPages=Object.freeze({history:'market',crypto:'market',buy:'market',sell:'market',orders:'my-ads',kyc:'my-ads',justmarkets:'directory','justmarkets-guide':'directory','justmarkets-verification':'directory','justmarkets-deposit':'directory'});
 export function retiredTarget(page){return Object.hasOwn(retiredPages,page)?retiredPages[page]:null}
@@ -15,7 +15,7 @@ const detailPath=new RegExp('^/ads/('+uuid+')$','i');
 const categories=Object.keys(roots);
 export const canonicalOrigin='https://pakataf.pages.dev';
 export const sellerPath=new RegExp('^seller/'+uuid+'$','i');
-export const shopPath=/^shops\/[a-z0-9][a-z0-9-]{2,39}$/;
+export const shopPath=/^(?:store|shops)\/[a-z0-9][a-z0-9-]{2,39}$/;
 export function knownPage(page){return Object.hasOwn(publicTitles,page)||privatePages.has(page)||adPath.test(page)||shopPath.test(page)||sellerPath.test(page)}
 export function pageHref(page){
   page=retiredTarget(page)||page;

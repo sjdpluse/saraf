@@ -1,7 +1,7 @@
 import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const shopSlug=/^[a-z0-9][a-z0-9-]{2,39}$/;
-export const shopFields='slug,name,description,city,updated_at';
+export const shopFields='slug,name,description,city,updated_at,avatar_id,cover_id';
 const actions=new Set(['shop-own','shop-save','report','promote','promotions-own','market-staff','market-queue','market-review']);
 export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:Record<string,string>){
  if(!actions.has(b.action))return null;
@@ -19,7 +19,7 @@ export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:
    const slug=clean(b.slug).toLowerCase(),name=clean(b.name),description=clean(b.description),city=clean(b.city);
    if(!shopSlug.test(slug)||name.length<2||name.length>80||description.length>1000||city.length<2||city.length>60)return invalid();
    const r=await shops().upsert({owner_id:owner,slug,name,description,city,updated_at:new Date().toISOString()},{onConflict:'owner_id'}).select(shopFields+',hidden_at').single();
-   return r.error?r.error.code==='23505'?reply({error:'SHOP_SLUG_TAKEN'},409):unavailable():reply(r.data);
+   return r.error?r.error.code==='23505'?reply({error:'SHOP_SLUG_TAKEN'},409):r.error.code==='23514'?reply({error:'STORE_ADDRESS_FIXED'},409):unavailable():reply(r.data);
  }
  if(b.action==='promotions-own'){
    const r=await db.from('pakat_promotion_requests').select('id,listing_id,kind,status,created_at').eq('owner_id',owner).order('created_at',{ascending:false}).limit(100);

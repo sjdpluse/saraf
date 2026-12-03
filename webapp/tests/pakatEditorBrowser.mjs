@@ -78,7 +78,7 @@ try{
  document.querySelector('.pk-contact-reveal').click();await wait(()=>document.querySelector('.pk-detail-call'));
  check(document.querySelector('.pk-detail-call').getAttribute('href')==='tel:0700000123','member contact missing');
  check(contactCalls===1,'contact fetch count');
- check(document.querySelector('.pk-detail-shop').getAttribute('href')==='/shops/qa-shop','shop missing');
+ check(document.querySelector('.pk-detail-shop').getAttribute('href')==='/store/qa-shop','shop missing');
  document.querySelector('.pk-gallery-next').click();await wait(()=>document.querySelector('.pk-gallery-count')?.textContent==='2 / 2');
  check(document.documentElement.scrollWidth<=innerWidth+1,'detail horizontal overflow');
  await original('/__qa_result',{method:'POST',body:'PASS editor and detail viewport '+innerWidth});
