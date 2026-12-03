@@ -71,6 +71,7 @@
 @container (min-width:1300px){.pk-pin-grid{--pin-columns:6}}
 @container (min-width:1530px){.pk-pin-grid{--pin-columns:7}}
 .pk-pin-grid .ad-card{overflow:visible;box-shadow:none;border:0;border-radius:0}
+.pk-card-image>.pk-featured{position:absolute;inset-block-end:8px;inset-inline-start:8px;font-size:.8rem;font-weight:650;border-radius:7px}
 .pk-pin-grid .pk-card-image{border-radius:16px;overflow:hidden;background:var(--pk-soft)}
 .pk-pin-grid .ad-thumb{aspect-ratio:5/4;object-position:left top}
 .pk-pin-grid .ad-card:nth-child(4n + 2) .ad-thumb{aspect-ratio:1/1.08}

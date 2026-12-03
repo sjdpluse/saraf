@@ -20,8 +20,11 @@ window.fetch=async(input,opts)=>{
  const url=new URL(String(input),location.href);
  if(url.pathname.endsWith('/listings')){
   calls.push(Object.fromEntries(url.searchParams));
-  const filtered=url.searchParams.get('q')||url.searchParams.get('placement');
-  return Response.json({items:filtered?[]:listings,next:null});
+  const eligible=!url.searchParams.get('q')&&!url.searchParams.get('category');
+  if(url.searchParams.get('placement')){
+    return Response.json({items:eligible?[{...listings[4],featured_until:new Date(Date.now()+3600000).toISOString()}]:[],next:null});
+  }
+  return Response.json({items:eligible?listings:[],next:null});
  }
  return original(input,opts)
 };
@@ -33,11 +36,12 @@ const last=()=>calls.at(-1)||{};
 try{
  history.replaceState(null,'','/ads');
  await import('./main.jsx');
- await wait(()=>document.querySelector('.pk-pin-grid[data-packed=true]'),'initial listings');
+ await wait(()=>document.querySelector('.pk-pin-grid[data-packed=true] .pk-featured')&&document.querySelectorAll('.pk-pin-grid .ad-card').length===9,'initial listings');
  function checkGrid(){
    const cards=[...document.querySelectorAll('.pk-pin-grid .ad-card')];
    const rects=cards.map(el=>el.getBoundingClientRect());
-   check(cards.length===9&&cards.every((el,i)=>el.querySelector('h3').textContent===listings[i].title),'DOM listing order');
+   const ranked=[listings[4],...listings.filter((_,index)=>index!==4)];
+   check(cards.length===9&&cards.every((el,i)=>el.querySelector('h3').textContent===ranked[i].title),'promoted and ordinary listing order');
    check(rects.every((r,i)=>i===0||r.top>=rects[i-1].top-1),'visual listing order');
    check(rects.every((a,i)=>rects.slice(i+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),'cards overlap');
    check(document.documentElement.scrollWidth<=innerWidth+1,'feed overflows');
