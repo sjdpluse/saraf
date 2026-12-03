@@ -1,5 +1,5 @@
-import {lazy,Suspense,useEffect,useState} from 'react';
-import {Tag,MapPin,Plus,Storefront,SquaresFour} from './icons';
+import {useEffect,useState} from 'react';
+import {Tag,MapPin,Plus,Storefront} from './icons';
 import {categories,priceLabel,request} from './listings';
 import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
 import {galleryOf,mediaUrl} from './media/photos';
@@ -10,7 +10,8 @@ import {emptyFilters,readListingFilters,listingDestination,activeFilterCount} fr
 
 
 import {conditions,rentalPeriod} from '../../supabase/functions/saraf-website/categoryRoots.mjs';
-const BranchSelect=lazy(()=>import('./BranchSelect'));
+import CategoryNav from './CategoryNav';
+import ListingGrid from './ListingGrid';
 function relativeDate(value){
  const minutes=Math.max(0,Math.floor((Date.now()-Date.parse(value))/60000));
  if(minutes<1)return 'همین حالا';if(minutes<60)return minutes+' دقیقه پیش';
@@ -21,9 +22,12 @@ function Photo({ad}){
   const Icon=categories[ad.category]?.[1]||Tag;
   const cover=galleryOf(ad)[0];
   return cover?<img className="ad-thumb" src={mediaUrl(ad.id,cover,'thumb')} alt="" width="640" height="480" loading="lazy" decoding="async"/>:
-    <div className="ad-thumb ad-placeholder"><Icon size={36} aria-hidden="true"/></div>;
+    <div className="ad-thumb ad-placeholder"><Icon size={32}/><span>{categories[ad.category]?.[0]||'بدون عکس'}</span></div>;
 }
+function CatalogGrid({children}){return <div className="ad-grid">{children}</div>}
 export default function AdMarket({embedded=false,mine,viewer,category='',shop='',seller='',search=window.location.search}){
+  const publicFeed=!mine&&!shop&&!seller;
+  const Grid=publicFeed?ListingGrid:CatalogGrid;
   const page=mine?'my-ads':shop?'store/'+shop:seller?'seller/'+seller:category?'category/'+category:'ads';
   const [filters]=useState(()=>readListingFilters(search,page));
   const [term,setTerm]=useState(filters.q);
@@ -97,25 +101,23 @@ export default function AdMarket({embedded=false,mine,viewer,category='',shop=''
         {mine&&<><a className="ad-manage" href={'/ad-edit/'+ad.id}>ویرایش یا برداشتن اعلان</a>{!ad.hidden_at&&<a className="ad-manage" href={'/my-shop?promote='+ad.id}>ارتقای اعلان</a>}</>}</article>;
   }
   const Container=embedded?'section':'main';
-  return <Container className={embedded?'ad-market store-catalog':'sw-wrap ad-market'}>
-    {!shop&&!embedded&&<div className={"ad-heading"+(!mine&&!shop&&!seller?" pk-marketplace-welcome":"")}>
+  return <Container className={embedded?'ad-market store-catalog':publicFeed?'sw-wrap ad-market pk-feed':'sw-wrap ad-market'}>
+    {!shop&&!embedded&&!seller&&<div className={"ad-heading"+(!mine&&!shop&&!seller?" pk-marketplace-welcome":"")}>
       <div><h1>{mine?'اعلانات من':categories[filters.category]?.[0]||'بازار اعلانات'}</h1></div>
-      <div className="ad-actions"><a className="ad-account-link" href={mine?'/ads':'/my-ads'}>{mine?'بازار اعلانات':'اعلانات من'}</a>
-        <a className="ad-cta" href="/ad-new"><Plus size={17}/>ثبت اعلان</a></div>
+      {!publicFeed&&<div className="ad-actions"><a className="ad-account-link" href={mine?'/ads':'/my-ads'}>{mine?'بازار اعلانات':'اعلانات من'}</a>
+        <a className="ad-cta" href="/ad-new"><Plus size={17}/>ثبت اعلان</a></div>}
     </div>}
     {mine&&!embedded&&<nav className="pk-account-tools"><a href="/my-shop">فروشگاه و ارتقای اعلان</a><a href="/messages">پیام‌های خریداران</a><a href="/saved">ذخیره‌های من</a></nav>}
     {embedded&&<form className="st-catalog-search" onSubmit={e=>{e.preventDefault();applyFilters({...filters,q:term})}}><input aria-label="جست‌وجو در اعلانات من" type="search" placeholder="عنوان اعلان را جست‌وجو کنید" maxLength={100} value={term} onChange={e=>setTerm(e.target.value)}/><button className="pk-outline">جست‌وجو</button></form>}
-    <div className="ad-layout"><aside className="ad-categories"><h2>دسته‌بندی‌ها</h2>
-    <nav className="pk-categories" aria-label="دسته‌بندی اعلانات">{[['','همهٔ اعلانات',SquaresFour],...Object.entries(categories).map(([id,[label,Icon]])=>[id,label,Icon])].map(([id,label,Icon])=>
-      <button key={id} type="button" aria-pressed={filters.category===id} onClick={()=>applyFilters({...filters,category:id,sub:''})}><Icon size={18}/>{label}</button>)}</nav>{filters.category&&<Suspense fallback={null}><BranchSelect all root={filters.category} value={filters.sub} onChange={sub=>applyFilters({...filters,sub})}/></Suspense>}</aside>
+    <div className={embedded?'ad-layout':'pk-catalog-layout'}>{embedded&&<aside className="ad-categories"><CategoryNav page={page} filters={filters} embedded/></aside>}
     <section className="ad-results" aria-label="نتایج اعلانات">
-    {!!featured.length&&<section className="pm-featured-shelf" aria-label="اعلانات ویژه"><h2>اعلانات ویژه</h2><div className="ad-grid">{featured.map(card)}</div></section>}
+    {!!featured.length&&<section className="pm-featured-shelf" aria-label="اعلانات ویژه"><h2>اعلانات ویژه</h2><Grid>{featured.map(card)}</Grid></section>}
     {!mine&&!shop&&!seller&&!filters.category&&!chips.length&&<nav className="pk-discovery-shortcuts" aria-label="دسترسی سریع">{[['/electronics?sub=mobile-phones','موبایل'],['/property?sub=residential-rent','خانهٔ کرایی'],['/vehicles?sub=cars','موتر'],['/jobs','فرصت‌های کار']].map(([href,label])=><a key={href} href={href}>{label}</a>)}</nav>}
-    <h2 id="market-results" tabIndex={-1}>{mine?'اعلانات ثبت‌شده':Object.entries(filters).some(([k,v])=>k!=='sort'&&!!v)||filters.sort!=='latest'?'نتیجهٔ جست‌وجو':'تازه‌ترین اعلانات'}</h2>
+    <h2 id="market-results" className={publicFeed&&!filters.category&&!chips.length&&!featured.length?'pk-sr-only':undefined} tabIndex={-1}>{mine?'اعلانات ثبت‌شده':Object.entries(filters).some(([k,v])=>k!=='sort'&&!!v)||filters.sort!=='latest'?'نتیجهٔ جست‌وجو':'تازه‌ترین اعلانات'}</h2>
     {!mine&&!shop&&!seller&&(filters.category||chips.length>0)&&<div className="pk-save-search"><button className="sw-text-button" disabled={saving} onClick={saveSearch}>ذخیرهٔ این جست‌وجو</button>{saved&&<span role="status">{saved} <a href="/saved">ذخیره‌های من</a></span>}</div>}
     {chips.length>0&&<div className="pk-applied-filters" aria-label="فیلترهای فعال">{chips.map(([key,label])=><button key={key} type="button" aria-label={'حذف '+label} onClick={()=>remove(key)}><span>{label}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>)}{activeFilterCount(filters)>1&&<button type="button" onClick={()=>applyFilters({...emptyFilters,q:filters.q,category:filters.category})}>پاک کردن فیلترها</button>}</div>}
     {likes.error&&<p role="alert">{likes.error}</p>}
-    <div className="ad-grid">{ordinary.map(card)}</div>
+    <Grid>{ordinary.map(card)}</Grid>
     {busy&&<Skeleton cards label="در حال دریافت اعلانات…"/>}
     {error&&<p role="alert">{error} <button className="sw-text-button" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button></p>}
     {!busy&&!error&&!rows.length&&<p className="ad-empty"><Storefront size={36} aria-hidden="true"/>{Object.entries(filters).some(([k,v])=>k!=='sort'&&!!v)||filters.sort!=='latest'?'اعلانی با این مشخصات پیدا نشد.':mine?'هنوز اعلان ثبت نکرده‌اید.':'هنوز اعلانی منتشر نشده است.'}</p>}

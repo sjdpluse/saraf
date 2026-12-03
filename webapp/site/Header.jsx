@@ -1,11 +1,31 @@
 
-import {useEffect,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {request} from './listings';
-import {UserCircle,SignOut,Storefront,ChartLine,SquaresFour} from './icons';
+import {UserCircle,SignOut,Storefront,ChartLine,SquaresFour,ClipboardText,ChatCircleDots,Plus,Tag} from './icons';
 import BrandMark from './BrandMark';
 import HeaderSearch from './HeaderSearch';
-import {listingScope} from './listingSearch.mjs';
+import CategoryNav from './CategoryNav';
+import {listingScope,readListingFilters} from './listingSearch.mjs';
 import {isFinanceSection,marketSection} from './marketsNav';
+function PanelIcon(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg>}
+function CloseIcon(){return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>}
+
+function MenuDrawer({children,onClose}){
+  const ref=useRef(null);
+  useLayoutEffect(()=>{
+    const dialog=ref.current,previous=document.body.style.overflow;
+    dialog.showModal();document.body.style.overflow='hidden';
+    return ()=>{dialog.close();document.body.style.overflow=previous};
+  },[]);
+  return <dialog ref={ref} id="pk-menu-drawer" className="pk-menu-drawer" aria-label="منوی پاکت" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{
+    if(e.target!==e.currentTarget)return;
+    const bounds=e.currentTarget.getBoundingClientRect();
+    if(e.clientX<bounds.left||e.clientX>bounds.right)onClose();
+  }}>
+    <div className="pk-panel-head"><b>پاکت</b><button type="button" className="pk-head-icon" aria-label="بستن منو" onClick={onClose} autoFocus><CloseIcon/></button></div>
+    {children}
+  </dialog>;
+}
 export default function Header({page,account,onLogout,search=''}){
  const [unread,setUnread]=useState(null);
  useEffect(()=>{
@@ -20,12 +40,59 @@ export default function Header({page,account,onLogout,search=''}){
   return()=>{c.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',load);window.removeEventListener('pakat:chat-read',load)};
  },[account?.user.id]);
  const count=account&&unread?.user===account.user.id?unread.count:0;
- const ads=page==='ads'||page.startsWith('category/')||page.startsWith('ad/')||page.startsWith('ad-edit/')||['ad-new','my-ads','my-shop'].includes(page)||page.startsWith('store/')||page.startsWith('shops/');
- const link=(href,label,Icon,active)=><a href={href} aria-current={active?'page':undefined}><Icon size={19}/>{label}</a>;
- return <header className="sw-header">{listingScope(page)&&<a className="pk-skip" href="#market-results">رفتن به فهرست اعلانات</a>}<div className="sw-wrap sw-header-row">
- <a className="sw-wordmark" href="/ads" aria-label="پاکت، صفحهٔ نخست"><BrandMark/><span>پاکت</span></a>
- <nav aria-label="منوی اصلی">{link('/ads','بازار اعلانات',Storefront,ads)}{link('/market',marketSection,ChartLine,isFinanceSection(page))}{link('/directory','خدمات',SquaresFour,page==='directory')}</nav>
- {listingScope(page)&&<HeaderSearch page={page} search={search}/>}
- <div className="sw-header-account"><a className="pk-chat-nav" href="/messages" aria-label={count?'پیام‌های من، '+count+' گفت‌وگوی خوانده‌نشده':'پیام‌های من'} aria-current={page==='messages'?'page':undefined}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.7-.3-3.8-.9L3 21l1.5-4.6a8.5 8.5 0 1 1 16-4.9Z"/><path d="M8 11h8"/></svg><span>پیام‌ها</span>{count>0&&<b className="pk-unread">{count>99?'99+':count}</b>}</a>{account?<><a href="/my-shop" aria-label="حساب من و مدیریت فروشگاه"><UserCircle/>{account.user.first_name||'حساب من'}</a><button aria-label="خروج از حساب" onClick={onLogout}><SignOut/></button></>:<><a href="/login"><UserCircle/> ورود</a><a href="/register">ساخت حساب</a></>}</div>
- </div></header>;
+ const scoped=listingScope(page),scope=scoped?page:'ads';
+ const filters=readListingFilters(scoped?search:'',scope);
+ const [wide,setWide]=useState(()=>matchMedia('(min-width:1000px)').matches);
+ const [docked,setDocked]=useState(()=>{try{return localStorage.getItem('pakat.categories')!=='closed'}catch{return true}});
+ const [drawer,setDrawer]=useState(false);
+ const dockable=wide&&scoped,showPanel=dockable&&docked;
+ useEffect(()=>{
+   const mq=matchMedia('(min-width:1000px)');
+   const change=()=>{setWide(mq.matches);setDrawer(false)};
+   mq.addEventListener('change',change);return ()=>mq.removeEventListener('change',change);
+ },[]);
+ useEffect(()=>{setDrawer(false)},[page,search]);
+ function togglePanel(){
+   if(!dockable){setDrawer(v=>!v);return}
+   setDocked(!docked);
+   try{localStorage.setItem('pakat.categories',docked?'closed':'open')}catch{}
+ }
+ const ads=page==='ads'||page.startsWith('category/')||page.startsWith('ad/')||/^(store|shops|seller)\//.test(page);
+ const links=[
+   ['/ads','بازار اعلانات',Storefront,ads],['/messages','پیام‌ها',ChatCircleDots,page==='messages'],
+   ['/saved','ذخیره‌های من',Tag,page==='saved'],['/my-ads','اعلانات من',ClipboardText,page==='my-ads'||page.startsWith('ad-edit/')],
+   ['/market',marketSection,ChartLine,isFinanceSection(page)],['/directory','خدمات',SquaresFour,page==='directory']
+ ];
+ const accountLink=[account?'/my-shop':'/login',account?'پروفایل و فروشگاه من':'ورود به حساب',UserCircle,['login','my-shop'].includes(page)];
+ function navLink([href,label,Icon,active]){
+   const chat=href==='/messages'&&count>0;
+   return <a key={href} href={href} title={label} aria-label={chat?label+'، '+count+' گفت‌وگوی خوانده‌نشده':label} aria-current={active?'page':undefined} onClick={()=>setDrawer(false)}>
+     <Icon size={23}/><span>{label}</span>{chat&&<b className="pk-rail-unread">{count>99?'99+':count}</b>}
+   </a>;
+ }
+ const toggleProps={'aria-expanded':showPanel||drawer,'aria-controls':showPanel?'pk-side-panel':drawer?'pk-menu-drawer':undefined,onClick:togglePanel};
+ return <>
+   {scoped&&<a className="pk-skip" href="#market-results">رفتن به فهرست اعلانات</a>}
+   <aside className="pk-rail" aria-label="دسترسی‌های پاکت">
+     <a className="pk-rail-brand" href="/ads" aria-label="پاکت، صفحهٔ نخست"><BrandMark/></a>
+     <button className="pk-panel-toggle" type="button" aria-label="دسته‌بندی‌ها" title="دسته‌بندی‌ها" {...toggleProps}><PanelIcon/></button>
+     <nav aria-label="منوی اصلی">{links.map(navLink)}</nav>
+     <div className="pk-rail-account">{navLink(accountLink)}{account&&<button type="button" title="خروج از حساب" aria-label="خروج از حساب" onClick={onLogout}><SignOut size={21}/></button>}</div>
+   </aside>
+   {showPanel&&<aside id="pk-side-panel" className="pk-side-panel" aria-label="دسته‌بندی‌های بازار">
+     <div className="pk-panel-head"><a href="/ads">پاکت</a><button type="button" className="pk-head-icon" title="بستن دسته‌بندی‌ها" aria-label="بستن دسته‌بندی‌ها" {...toggleProps}><PanelIcon/></button></div>
+     <CategoryNav page={scope} filters={filters}/>
+   </aside>}
+   <header className="pk-topbar">
+     <button className="pk-mobile-menu pk-head-icon" type="button" aria-label="منو و دسته‌بندی‌ها" {...toggleProps}><BrandMark/><PanelIcon/></button>
+     <HeaderSearch page={scope} search={scoped?search:''} key={scope}/>
+     <a className="pk-post-link" href="/ad-new" aria-current={page==='ad-new'?'page':undefined}><Plus size={18}/><span>ثبت اعلان</span></a>
+   </header>
+   {drawer&&<MenuDrawer onClose={()=>setDrawer(false)}>
+     <nav className="pk-drawer-links" aria-label="دسترسی سریع">{[...links,accountLink].map(navLink)}</nav>
+     <CategoryNav page={scope} filters={filters} onSelect={()=>setDrawer(false)}/>
+     {account?<button className="pk-drawer-exit" onClick={()=>{setDrawer(false);onLogout()}}><SignOut size={18}/>خروج از حساب</button>:
+       <a className="pk-drawer-exit" href="/register" onClick={()=>setDrawer(false)}>ساخت حساب</a>}
+   </MenuDrawer>}
+ </>;
 }

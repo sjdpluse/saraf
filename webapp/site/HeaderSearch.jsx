@@ -47,33 +47,26 @@ function Filters({initial,anchor,onClose,onApply}){
 }
 export default function HeaderSearch({page,search=''}){
  const applied=readListingFilters(search,page);
- const [query,setQuery]=useState(applied.q),[expanded,setExpanded]=useState(false),[filterOpen,setFilterOpen]=useState(false);
- const input=useRef(null),form=useRef(null),trigger=useRef(null),searchButton=useRef(null),focusAfterOpen=useRef(false);
+ const [query,setQuery]=useState(applied.q),[filterOpen,setFilterOpen]=useState(false);
+ const input=useRef(null),trigger=useRef(null);
  const count=activeFilterCount(applied);
- useEffect(()=>{setQuery(applied.q);setExpanded(false);setFilterOpen(false)},[page,search]);
- useLayoutEffect(()=>{if(expanded&&focusAfterOpen.current){focusAfterOpen.current=false;input.current?.focus({preventScroll:true})}},[expanded]);
+ useEffect(()=>{setQuery(applied.q);setFilterOpen(false)},[page,search]);
  useEffect(()=>{
-  if(!expanded)return;
-  const dismiss=e=>{if(!form.current?.contains(e.target)&&!trigger.current?.contains(e.target))setExpanded(false)};
-  document.addEventListener('pointerdown',dismiss);
-  return()=>document.removeEventListener('pointerdown',dismiss);
- },[expanded]);
- function expand(focus=false){if(focus){if(expanded)input.current?.focus({preventScroll:true});else focusAfterOpen.current=true}setExpanded(true)}
- useEffect(()=>{
-  const shortcut=e=>{if(e.key!=='/'||e.altKey||e.metaKey||e.ctrlKey||e.target?.closest?.('input,textarea,select,[contenteditable=true],dialog')||filterOpen)return;e.preventDefault();expand(true)};
-  window.addEventListener('keydown',shortcut);return()=>window.removeEventListener('keydown',shortcut);
- },[expanded,filterOpen]);
- function apply(values){const next=listingDestination(page,values);setExpanded(false);setFilterOpen(false);navigate(next.page,next.query)}
- function submit(e){e.preventDefault();if(!expanded){expand(true);return}apply({...applied,q:query});searchButton.current?.focus({preventScroll:true})}
+   const shortcut=e=>{
+     if(e.key!=='/'||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]')||e.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+     e.preventDefault();input.current?.focus();
+   };
+   window.addEventListener('keydown',shortcut);return ()=>window.removeEventListener('keydown',shortcut);
+ },[]);
+ function apply(values){const next=listingDestination(page,values);setFilterOpen(false);navigate(next.page,next.query)}
+ const placeholder=page==='my-ads'?'جست‌وجو در اعلانات من':/^(store|shops|seller)\//.test(page)?'جست‌وجو در اعلانات فروشنده':'جست‌وجو در بازار پاکت';
  return <div className="pk-header-tools">
-  <div className="pk-search-slot" onPointerEnter={e=>{if(e.pointerType==='mouse'&&matchMedia('(hover:hover) and (min-width:900px)').matches)expand()}} onPointerLeave={()=>{if(!form.current?.contains(document.activeElement))setExpanded(false)}}>
-   <form ref={form} role="search" className="pk-header-search" data-expanded={expanded} onSubmit={submit} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setExpanded(false)}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setExpanded(false);searchButton.current?.focus({preventScroll:true})}}}>
-    <button ref={searchButton} type="submit" className="pk-head-icon pk-search-trigger" aria-label="جست‌وجوی اعلانات" aria-expanded={expanded} onClick={e=>{if(!expanded){e.preventDefault();expand(true)}}}><MagnifyingGlass size={22}/></button>
-    <input ref={input} type="search" aria-label="عبارت جست‌وجو" placeholder="دنبال چه می‌گردید؟" maxLength={100} value={query} tabIndex={expanded?0:-1} disabled={!expanded} onChange={e=>setQuery(latinDigits(e.target.value))}/>
-    {expanded&&query&&<button type="button" className="pk-head-icon pk-search-clear" aria-label="پاک کردن جست‌وجو" onClick={()=>{setQuery('');apply({...applied,q:''})}}><CloseIcon/></button>}
+   <form role="search" className="pk-header-search" onSubmit={e=>{e.preventDefault();apply({...applied,q:query})}}>
+     <button type="submit" className="pk-head-icon pk-search-trigger" aria-label="جست‌وجوی اعلانات"><MagnifyingGlass size={21}/></button>
+     <input ref={input} type="search" aria-label={placeholder} placeholder={placeholder} maxLength={100} value={query} onChange={e=>setQuery(latinDigits(e.target.value))}/>
+     {query&&<button type="button" className="pk-head-icon" aria-label="پاک کردن جست‌وجو" onClick={()=>{setQuery('');apply({...applied,q:''});input.current?.focus()}}><CloseIcon/></button>}
    </form>
-  </div>
-  <button ref={trigger} type="button" className="pk-head-icon pk-filter-trigger" aria-label="فیلتر اعلانات" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={()=>{setExpanded(false);setFilterOpen(true)}}><FilterIcon/>{count>0&&<span className="pk-filter-count" aria-label={count+' فیلتر فعال'}>{count}</span>}</button>
-  {filterOpen&&<Filters initial={{...applied,q:query}} anchor={trigger} onClose={()=>setFilterOpen(false)} onApply={apply}/>}
+   <button ref={trigger} type="button" className="pk-head-icon pk-filter-trigger" aria-label="فیلتر اعلانات" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={()=>setFilterOpen(true)}><FilterIcon/>{count>0&&<span className="pk-filter-count" aria-label={count+' فیلتر فعال'}>{count}</span>}</button>
+   {filterOpen&&<Filters initial={{...applied,q:query}} anchor={trigger} onClose={()=>setFilterOpen(false)} onApply={apply}/>}
  </div>;
 }

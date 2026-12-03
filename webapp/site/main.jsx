@@ -11,6 +11,7 @@ import {approvalOrigin,approvalHash} from './telegramApproval.mjs';
 import {restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransport';
 import {readWebsiteSession,maintainWebsiteSession,sessionKey} from '../src/lib/websiteSession.mjs';
 import './site.css';
+import './workspace.css';
 import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles,shopPath,sellerPath,contactReturn} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
 

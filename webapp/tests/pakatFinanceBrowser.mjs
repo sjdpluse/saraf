@@ -14,6 +14,7 @@ import Header from './Header.jsx';
 import {marketPages,isFinanceSection} from './marketsNav.js';
 import Directory from './Directory.jsx';
 import './site.css';
+import './workspace.css';
 import '../src/index.css';
 import '../src/ui.css';
 import '../src/flow-refinements.css';
@@ -28,8 +29,8 @@ try{
  const board=page=><MarketBoard page={page} data={data} busy={false} setRefresh={()=>{}}/>;
  render(board('market'));await wait(()=>document.querySelector('.pk-rates-table'));
  check(document.querySelectorAll('.pk-rates-table tbody tr').length===14,'currency count');
- const primary=[...document.querySelectorAll('.sw-header nav a')];
- check(primary.length===3&&primary.filter(a=>a.getAttribute('href')==='/market').length===1,'primary finance navigation duplicated');
+ const primary=[...document.querySelectorAll('.pk-rail nav a')];
+ check(primary.filter(a=>a.getAttribute('href')==='/market').length===1,'primary finance navigation duplicated');
  check(!primary.some(a=>a.getAttribute('href')==='/metals'),'duplicate metals tab');
  check(marketPages.every(p=>isFinanceSection(p)),'finance route membership');
  check(document.querySelectorAll('.pk-market-nav a').length===3,'sub navigation routes missing');
@@ -38,7 +39,7 @@ try{
  check(!document.querySelector('.pk-market-refresh,.pk-exchange-shortcuts'),'redundant controls');
  check(document.querySelector('.pk-market-status').compareDocumentPosition(document.querySelector('.pk-market-content'))&Node.DOCUMENT_POSITION_PRECEDING,'timestamp not at bottom');
  check([...document.querySelectorAll('.pk-market-nav a')].map(n=>n.getAttribute('href')).join(',')==='/market,/metals,/convert','removed finance tab survived');
- check(document.querySelector('.sw-header-account a').getAttribute('href')==='/my-ads','account link broken');
+ check(document.querySelector('.pk-rail-account a').getAttribute('href')==='/my-shop','account link broken');
  check([...document.querySelectorAll('.pk-market-nav a,.pk-market-nav svg')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'),'colored navigation background');
  const mobile=innerWidth<=760;
  if(mobile)check(!document.querySelector('.pk-calculator'),'calculator in page flow on mobile');
@@ -51,7 +52,7 @@ try{
  check(document.documentElement.scrollWidth<=innerWidth+1,'currency overflow');
  render(board('metals'));await wait(()=>document.querySelector('.pk-metal-hero'));
  check(document.querySelector('.pk-calc-results').textContent.includes('4,410'),'gold calculation');
- check(document.querySelector('.sw-header nav a[aria-current=page]').getAttribute('href')==='/market','metals primary state');
+ check(document.querySelector('.pk-rail nav a[aria-current=page]').getAttribute('href')==='/market','metals primary state');
  check(document.querySelector('.pk-market-nav a[aria-current=page]').getAttribute('href')==='/metals','metals secondary state');
  clickText('.pk-rate-sources button','نقره');await wait(()=>document.querySelector('.pk-metal-hero').textContent.includes('XAG'));
  check(document.documentElement.scrollWidth<=innerWidth+1,'metals overflow');

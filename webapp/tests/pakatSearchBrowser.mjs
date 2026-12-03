@@ -10,11 +10,18 @@ await writeFile(entry,`
 import './site.css';
 const original=window.fetch.bind(window);
 let calls=[];
+const listings=Array.from({length:9},(_,i)=>({
+  id:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),
+  title:'اعلان '+(i+1),description:'اعلان آزمایشی',category:'vehicles',city:'کابل',
+  price:100+i,currency:'AFN',created_at:'2026-01-01T00:00:00Z',
+  gallery:[],item_condition:i%2?'used':null
+}));
 window.fetch=async(input,opts)=>{
  const url=new URL(String(input),location.href);
  if(url.pathname.endsWith('/listings')){
   calls.push(Object.fromEntries(url.searchParams));
-  return Response.json({items:[],next:null});
+  const filtered=url.searchParams.get('q')||url.searchParams.get('placement');
+  return Response.json({items:filtered?[]:listings,next:null});
  }
  return original(input,opts)
 };
@@ -26,19 +33,38 @@ const last=()=>calls.at(-1)||{};
 try{
  history.replaceState(null,'','/ads');
  await import('./main.jsx');
- await wait(()=>document.querySelector('.ad-empty'),'initial listings');
- check(!document.querySelector('.ad-filters'),'old filter card rendered');
- check(document.querySelector('.pk-marketplace-welcome'),'gradient welcome removed');
- const form=document.querySelector('.pk-header-search'),slot=document.querySelector('.pk-search-slot');
- check(form.getAttribute('data-expanded')==='false','search initially expanded');
- if(innerWidth>=900&&matchMedia('(hover:hover)').matches){
-   slot.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
-   await wait(()=>form.getAttribute('data-expanded')==='true','hover expand');
-   slot.dispatchEvent(new PointerEvent('pointerout',{bubbles:true,pointerType:'mouse',relatedTarget:document.body}));
-   await wait(()=>form.getAttribute('data-expanded')==='false','hover collapse');
+ await wait(()=>document.querySelector('.pk-pin-grid[data-packed=true]'),'initial listings');
+ function checkGrid(){
+   const cards=[...document.querySelectorAll('.pk-pin-grid .ad-card')];
+   const rects=cards.map(el=>el.getBoundingClientRect());
+   check(cards.length===9&&cards.every((el,i)=>el.querySelector('h3').textContent===listings[i].title),'DOM listing order');
+   check(rects.every((r,i)=>i===0||r.top>=rects[i-1].top-1),'visual listing order');
+   check(rects.every((a,i)=>rects.slice(i+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),'cards overlap');
+   check(document.documentElement.scrollWidth<=innerWidth+1,'feed overflows');
  }
- click('.pk-search-trigger');await wait(()=>form.getAttribute('data-expanded')==='true','click expand');
- check(document.activeElement===document.querySelector('.pk-header-search input'),'search focus');
+ checkGrid();
+ check(!document.querySelector('.ad-filters'),'old filter card rendered');
+ const form=document.querySelector('.pk-header-search');
+ check(form.querySelector('input').getBoundingClientRect().width>70,'search not visible');
+ window.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true}));
+ check(document.activeElement===form.querySelector('input'),'search shortcut focus');
+ async function openCategories(){
+   if(document.querySelector('#pk-side-panel')||document.querySelector('.pk-menu-drawer[open]'))return;
+   click(innerWidth<=660?'.pk-mobile-menu':'.pk-panel-toggle');
+   await wait(()=>document.querySelector('.pk-category-list'),'open category navigation');
+ }
+ if(innerWidth>=1000){
+   const rail=document.querySelector('.pk-rail').getBoundingClientRect();
+   check(rail.left>=document.querySelector('.pk-feed').getBoundingClientRect().right,'rail not on the right');
+   click('.pk-panel-toggle');await wait(()=>!document.querySelector('#pk-side-panel'),'collapse sidebar');
+   await openCategories();
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   checkGrid();
+ }else{
+   await openCategories();check(document.querySelector('.pk-menu-drawer').open,'mobile drawer');
+   document.querySelector('.pk-menu-drawer').dispatchEvent(new Event('cancel',{cancelable:true}));
+   await wait(()=>!document.querySelector('.pk-menu-drawer'),'close menu');
+ }
  fill('.pk-header-search input','موتر ۱۲');
  form.requestSubmit();await wait(()=>last().q==='موتر 12','search API');
  check(new URLSearchParams(location.search).get('q')==='موتر 12','query missing from URL');
@@ -54,9 +80,18 @@ try{
  check(!document.querySelector('.pk-filter-dialog'),'dialog not dismissed');
  check(last().q==='موتر 12'&&last().currency==='AFN','search or currency lost');
  check(document.querySelectorAll('.pk-applied-filters button').length>=7,'active filters missing');
- const categories=[...document.querySelectorAll('.pk-categories button')];categories.find(n=>n.textContent.includes('وسایط نقلیه')).click();
+ await openCategories();click('.pk-category-list a[href^="/vehicles"]');
  await wait(()=>location.pathname==='/vehicles'&&last().category==='vehicles','category route');
  check(last().min==='500'&&last().q==='موتر 12','category navigation lost filters');
+ await openCategories();
+ await wait(()=>document.querySelector('.pk-category-branches a'),'subcategory links');
+ const cars=document.querySelector('.pk-category-branches a');
+ check(new URL(cars.href).searchParams.get('q')==='موتر 12','subcategory lost search');
+ cars.click();await wait(()=>last().sub==='cars','subcategory filter');
+ await openCategories();
+ await wait(()=>document.querySelector('.pk-category-branches ul a'),'nested vehicle categories');
+ if(document.querySelector('.pk-menu-drawer'))click('.pk-menu-drawer .pk-panel-head button');
+ history.back();await wait(()=>location.pathname==='/vehicles'&&!last().sub,'back to root category');
  history.back();await wait(()=>location.pathname==='/ads'&&last().category==='','back route');
  check(last().min==='500','back lost filters');
  click('.pk-filter-trigger');await wait(()=>document.querySelector('.pk-filter-dialog[open]'),'reopen');
