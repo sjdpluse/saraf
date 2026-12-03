@@ -11,7 +11,7 @@ import {approvalOrigin,approvalHash} from './telegramApproval.mjs';
 import {restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransport';
 import {readWebsiteSession,maintainWebsiteSession,sessionKey} from '../src/lib/websiteSession.mjs';
 import './site.css';
-import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles,shopPath,contactReturn} from './routes.mjs';
+import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles,shopPath,sellerPath,contactReturn} from './routes.mjs';
 import {pageMeta} from './seo.mjs';
 
 const MarketBoard = lazy(()=>import('./MarketBoard'));
@@ -20,6 +20,9 @@ const AccountGate = lazy(()=>import('./AccountGate'));
 const TelegramApproval = lazy(()=>import('./TelegramApproval'));
 const Customer = lazy(()=>import('./Customer'));
 const ShopPages=lazy(()=>import('./MarketExtras').then(m=>({default:m.ShopPages})));
+const Messages=lazy(()=>import('./Messages'));
+const Help=lazy(()=>import('./Help'));
+const Saved=lazy(()=>import('./Saved'));
 const Classifieds = lazy(()=>import('./Classifieds'));
 function Website() {
   const [page,setPage]=useState(()=>readPage(window.location)),[search,setSearch]=useState(()=>window.location.search),[data,setData]=useState(null),[busy,setBusy]=useState(false),[marketError,setMarketError]=useState('');
@@ -59,8 +62,8 @@ function Website() {
   },[account?.user.id,account?.expires]);
   useEffect(()=>{if((page==='register'||page==='login')&&account){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}},[page,account]);
   useEffect(()=>{
-    const titles={'market-admin':'مدیریت بازار','my-shop':'مدیریت فروشنده',ads:'بازار اعلانات افغانستان','my-ads':'اعلانات من','ad-new':'ثبت اعلان',login:'ورود',register:'ساخت حساب',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',reviews:'نظر مشتریان',notifications:'تنظیم پیام‌ها'};
-    const name=titles[page]||marketNames[page]||(page.startsWith('ad-edit/')?'ویرایش اعلان':'جزئیات اعلان');
+    const titles={messages:'پیام‌های من',saved:'ذخیره‌های من','market-admin':'مدیریت بازار','my-shop':'مدیریت فروشنده',ads:'بازار اعلانات افغانستان','my-ads':'اعلانات من','ad-new':'ثبت اعلان',login:'ورود',register:'ساخت حساب',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',reviews:'نظر مشتریان',notifications:'تنظیم پیام‌ها'};
+    const name=titles[page]||marketNames[page]||(sellerPath.test(page)||shopPath.test(page)?'اعلانات فروشنده':page.startsWith('ad-edit/')?'ویرایش اعلان':'جزئیات اعلان');
     document.title=(publicTitles[page]||name)+' | پاکت';
     const meta=pageMeta(page);for(const [selector,value,attribute] of [['link[rel=canonical]',meta.url,'href'],['meta[property="og:url"]',meta.url,'content'],['meta[property="og:title"]',document.title,'content'],['meta[name=description]',meta.description,'content'],['meta[property="og:description"]',meta.description,'content'],['meta[property="og:image"]',meta.image,'content']])document.querySelector(selector)?.setAttribute(attribute,value);
   },[page]);
@@ -70,9 +73,9 @@ function Website() {
     <Header page={page} search={search} account={account} onLogout={()=>{void endWebsiteSession();setAccount(null);navigate('ads')}}/>
     <div className="pk-route"><RouteBoundary page={page}><Suspense fallback={<Skeleton/>}>
     {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh}}/> : page==='directory' ? <Directory/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>تنظیم پیام‌های ربات برای حساب‌های تلگرام در دسترس است.</p><a href="/my-ads">اعلانات من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register'){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}}} notice={loginError}/> :
-      (page==='my-shop'||page==='market-admin'||shopPath.test(page))?<ShopPages key={page} search={search} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+search+'-'+(account?.user.id||'guest')} search={search} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page} viewer={account?.user.id}/>:<Customer {...{page,navigate}}/>}
+      page==='help'?<Help/>:page==='messages'?<Messages key={account.user.id} search={search}/>:page==='saved'?<Saved key={account.user.id}/>: (page==='my-shop'||page==='market-admin'||shopPath.test(page)||sellerPath.test(page))?<ShopPages key={page} search={search} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+search+'-'+(account?.user.id||'guest')} search={search} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page} viewer={account?.user.id}/>:<Customer {...{page,navigate}}/>}
     </Suspense></RouteBoundary></div>
-    <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="/ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="/terms">شرایط استفاده</a><a href="/about">دربارهٔ پاکت</a><a href="https://t.me/SJDPLUS">پشتیبانی</a></div></div></footer>
+    <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="/ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="/terms">شرایط استفاده</a><a href="/about">دربارهٔ پاکت</a><a href="/help">راهنما و پشتیبانی</a></div></div></footer>
   </div>;
 }
 const approval=window.location.origin===approvalOrigin && window.location.pathname==='/' && window.location.hash===approvalHash;

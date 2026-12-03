@@ -8,7 +8,7 @@ export function listingDetails(body, existing) {
   const negotiable = body.negotiable ?? (body.price === null || existing?.negotiable === true);
   const latitude = body.latitude === undefined ? existing?.latitude ?? null : body.latitude;
   const longitude = body.longitude === undefined ? existing?.longitude ?? null : body.longitude;
-  if ((!contact && !whatsapp && !telegram) || (contact && !phone.test(contact)) ||
+  if ((contact && !phone.test(contact)) ||
       (whatsapp && (typeof whatsapp !== 'string' || !/^\+[1-9][0-9]{6,14}$/.test(whatsapp))) ||
       (telegram && (typeof telegram !== 'string' || !/^[a-z][a-z0-9_]{3,31}$/i.test(telegram))) ||
       !['AFN','USD'].includes(currency) || typeof negotiable !== 'boolean' || (!negotiable && body.price === null) ||

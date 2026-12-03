@@ -4,12 +4,15 @@ import {canonicalProvince,provinceAliases} from './provinces.mjs';
 import {galleryWrite} from './gallery.ts';
 import {promotionAction} from './promotions.ts';
 import {marketAction,shopSlug,shopFields} from './marketExtras.ts';
+import {roots} from './categoryRoots.mjs';
+import {browseAttributes} from './discovery.mjs';
+import {chatAction} from './chat.ts';
 import {parseMarketFilters,priceCursor} from './marketFilters.mjs';
 
-const summary = 'id,seq,title,category,city,price,created_at,has_photo,gallery,excerpt,currency,negotiable,featured_until,boosted_at,hidden_at,likes:pakat_like_counts(total,version)';
+const summary = 'id,seq,title,category,subcategory,district,item_condition,rental_deposit,photo_count,city,price,created_at,has_photo,gallery,excerpt,currency,negotiable,featured_until,boosted_at,hidden_at,likes:pakat_like_counts(total,version)';
 const detail = summary + ',description,latitude,longitude,revision';
 const contactFields='contact,whatsapp,telegram';
-const categories = new Set(['goods','vehicles','property','jobs','services','other']);
+const categories = new Set(Object.keys(roots));
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const pageSize = 24;
 
@@ -20,10 +23,20 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   const unavailable = () => reply({error:'LISTINGS_UNAVAILABLE'},503);
   const table = () => db.from('karaex_listings');
   const params = new URL(request.url).searchParams;
+  if(request.method==='GET'&&params.has('sellerProfile')){
+    const publicId=params.get('sellerProfile');if(!publicId||!uuid.test(publicId))return missing();
+    const profile=await db.from('pakat_seller_pages').select('owner_id,first_listing_at').eq('public_id',publicId).maybeSingle();
+    if(profile.error)return unavailable();if(!profile.data)return missing();
+    const count=await table().select('id',{count:'exact',head:true}).eq('owner_id',profile.data.owner_id).is('hidden_at',null);
+    return count.error?unavailable():!count.count?missing():reply({active_count:count.count,first_listing_at:profile.data.first_listing_at});
+  }
   if(request.method==='GET'&&params.has('shopProfile')){
     const slug=params.get('shopProfile')!;if(!shopSlug.test(slug))return missing();
-    const r=await db.from('pakat_shops').select(shopFields).eq('slug',slug).is('hidden_at',null).maybeSingle();
-    return r.error?unavailable():r.data?reply(r.data):missing();
+    const r=await db.from('pakat_shops').select(shopFields+',owner_id,opened_at').eq('slug',slug).is('hidden_at',null).maybeSingle();
+    if(r.error)return unavailable();if(!r.data)return missing();
+    const {owner_id,...profile}=r.data;
+    const count=await table().select('id',{count:'exact',head:true}).eq('owner_id',owner_id).is('hidden_at',null);
+    return count.error?unavailable():reply({...profile,active_count:count.count});
   }
   if(request.method === 'GET' && params.has('id')){
     const id = params.get('id')!;
@@ -39,7 +52,10 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
       if(error)return unavailable();if(!data)return missing();
       const {owner_id,contact:_contact,whatsapp:_whatsapp,telegram:_telegram,...safe}=data;
       const shop=await db.from('pakat_shops').select(shopFields).eq('owner_id',owner_id).is('hidden_at',null).maybeSingle();
-      return shop.error?unavailable():reply({...safe,shop:shop.data});
+      if(shop.error)return unavailable();
+      if(shop.data)return reply({...safe,shop:shop.data});
+      const seller=await db.from('pakat_seller_pages').select('public_id').eq('owner_id',owner_id).maybeSingle();
+      return seller.error?unavailable():reply({...safe,shop:null,seller_page:seller.data?.public_id??null});
     }
     let bytes:string|null=null;
     if(view==='thumbnail'){
@@ -66,6 +82,46 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
     if(raw.length>23000) return invalid();
     try {body=JSON.parse(raw)} catch {return invalid()}
     if(!body || typeof body!=='object') return invalid();
+    if(typeof body.action==='string'&&body.action.startsWith('chat-'))return chatAction(db,owner,body,headers);
+    if(body.action==='searches'){
+      const r=await db.from('pakat_saved_searches').select('id,dest,label').eq('owner_id',owner).order('created_at',{ascending:false}).limit(50);
+      return r.error?unavailable():reply(r.data);
+    }
+    if(body.action==='search-forget'){
+      if(!uuid.test(body.id))return invalid();
+      const r=await db.from('pakat_saved_searches').delete().eq('id',body.id).eq('owner_id',owner);
+      return r.error?unavailable():reply({ok:true});
+    }
+    if(body.action==='search-save'){
+      if(typeof body.dest!=='string'||body.dest.length>1000||!/^\/[a-z]+(?:\?[^#\\]*)?$/.test(body.dest)||typeof body.label!=='string'||!body.label.trim()||body.label.length>180)return invalid();
+      const url=new URL(body.dest,'https://pakat.invalid'),root=url.pathname.slice(1);
+      if(root!=='ads'&&!categories.has(root)||!parseMarketFilters(url.searchParams)||!browseAttributes(url.searchParams,root==='ads'?'':root))return invalid();
+      const r=await db.rpc('pakat_save_search',{actor:owner,path:body.dest,caption:body.label.trim()});
+      return r.error?unavailable():r.data?reply({ok:true}):reply({error:'SEARCH_LIMIT'},409);
+    }
+    if(body.action==='saved-list'){
+      if(body.before!=null&&(!Number.isSafeInteger(body.before)||body.before<=0))return invalid();
+      let q=table().select(summary+',pakat_listing_likes!inner(viewer_id)').eq('pakat_listing_likes.viewer_id',owner).is('hidden_at',null).order('seq',{ascending:false}).limit(pageSize+1);
+      if(body.before)q=q.lt('seq',body.before);
+      const r=await q;if(r.error)return unavailable();
+      const items=r.data.slice(0,pageSize).map(({pakat_listing_likes,...ad})=>ad);
+      return reply({items,next:r.data.length>pageSize?items.at(-1)?.seq:null});
+    }
+    if(body.action==='note-read'||body.action==='note-save'){
+      if(!uuid.test(body.id))return invalid();
+      const notes=()=>db.from('pakat_ad_notes');
+      if(body.action==='note-read'){
+        const r=await notes().select('note').eq('owner_id',owner).eq('listing_id',body.id).maybeSingle();
+        return r.error?unavailable():reply({note:r.data?.note||''});
+      }
+      if(typeof body.note!=='string'||body.note.length>1000)return invalid();
+      const note=body.note.trim();
+      const ad=await table().select('id').eq('id',body.id).is('hidden_at',null).maybeSingle();
+      if(ad.error)return unavailable();if(!ad.data)return missing();
+      const r=note?await notes().upsert({owner_id:owner,listing_id:body.id,note},{onConflict:'owner_id,listing_id'}):
+         await notes().delete().eq('owner_id',owner).eq('listing_id',body.id);
+      return r.error?unavailable():reply({note});
+    }
     const promo=await promotionAction(db,owner,body,headers,request.headers.get('X-Pakat-Gate')||'');if(promo)return promo;
     const extra=await marketAction(db,owner,body,headers);if(extra)return extra;
     if(body.action==='liked'){
@@ -97,6 +153,12 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   if(body?.action!=='mine')query=query.is('hidden_at',null);
   const shop=params.get('shop');
   if(shop){if(!shopSlug.test(shop))return invalid();const r=await db.from('pakat_shops').select('owner_id').eq('slug',shop).is('hidden_at',null).maybeSingle();if(r.error)return unavailable();if(!r.data)return missing();query=query.eq('owner_id',r.data.owner_id)}
+  const seller=params.get('seller');
+  if(seller){
+    if(body||shop||!uuid.test(seller))return invalid();
+    const r=await db.from('pakat_seller_pages').select('owner_id').eq('public_id',seller).maybeSingle();
+    if(r.error)return unavailable();if(!r.data)return missing();query=query.eq('owner_id',r.data.owner_id)
+  }
   if(f.currency)query=query.eq('currency',f.currency);
   if(f.min)query=query.gte('price',Number(f.min));
   if(f.max)query=query.lte('price',Number(f.max));
@@ -111,6 +173,13 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   const category=params.get('category'), city=params.get('city')?.trim(), search=params.get('q')?.trim();
   if(category){if(!categories.has(category))return invalid();query=query.eq('category',category)}
   const literal=(value:string)=>value.replace(/[\\%_]/g,'\\$&').replace(/\*/g,' ');
+  const discovery=browseAttributes(params,category);
+  if(!discovery)return invalid();
+  if(discovery.subs)query=query.in('subcategory',discovery.subs);
+  if(discovery.area)query=query.like('district','%'+literal(discovery.area)+'%');
+  if(discovery.has_image)query=query.gt('photo_count',0);
+  if(discovery.since_at)query=query.gte('created_at',discovery.since_at);
+  if(discovery.quality)query=query.eq('item_condition',discovery.quality);
   if(city){const name=canonicalProvince(city);if(!name)return invalid();query=query.in('city',provinceAliases(name))}
   if(search){
     if(search.length>100)return invalid();
@@ -119,9 +188,9 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   }
   let featuredIds:string[]|undefined;
   if(params.get('placement')==='featured'){
-    if(body||shop||f.cursor||f.sort!=='latest')return invalid();
+    if(body||shop||seller||f.cursor||f.sort!=='latest')return invalid();
     const words=(search||'').replace(/ك/g,'ک').replace(/ي/g,'ی').replace(/[‌*]/g,' ').toLowerCase().split(/\s+/).filter(Boolean);
-    const window=await db.rpc('pakat_featured_window',{cat:category||null,cities:city?provinceAliases(canonicalProvince(city)):null,words,
+    const window=await db.rpc('pakat_discovery_featured',{...discovery,cat:category||null,cities:city?provinceAliases(canonicalProvince(city)):null,words,
       unit:f.currency||null,low_price:f.min?Number(f.min):null,high_price:f.max?Number(f.max):null,can_negotiate:f.type?f.type==='negotiable':null});
     if(window.error)return unavailable();
     featuredIds=(window.data||[]).map((r:{listing_id:string})=>r.listing_id);

@@ -1,9 +1,10 @@
+import {roots} from '../../supabase/functions/saraf-website/categoryRoots.mjs';
 // Public website only. Telegram Mini App keeps its independent router.
 export const publicTitles=Object.freeze({
-  ads:'بازار اعلانات افغانستان',market:'بازار ارز',metals:'طلا و نقره',convert:'مبدل ارز',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',
-  'category/goods':'لوازم و وسایل','category/vehicles':'وسایط نقلیه','category/property':'ملک و خانه','category/jobs':'کار و استخدام','category/services':'خدمات','category/other':'سایر اعلانات'
+  ads:'بازار اعلانات افغانستان',help:'راهنمای پاکت',market:'بازار ارز',metals:'طلا و نقره',convert:'مبدل ارز',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',
+  ...Object.fromEntries(Object.entries(roots).map(([id,label])=>['category/'+id,label]))
 });
-export const privatePages=new Set(['login','register','ad-new','my-ads','reviews','notifications','my-shop','market-admin']);
+export const privatePages=new Set(['login','register','ad-new','my-ads','reviews','notifications','my-shop','market-admin','messages','saved']);
 // Website-only retired routes; Telegram remains independent.
 export const retiredPages=Object.freeze({history:'market',crypto:'market',buy:'market',sell:'market',orders:'my-ads',kyc:'my-ads',justmarkets:'directory','justmarkets-guide':'directory','justmarkets-verification':'directory','justmarkets-deposit':'directory'});
 export function retiredTarget(page){return Object.hasOwn(retiredPages,page)?retiredPages[page]:null}
@@ -11,10 +12,11 @@ export function retiredRedirects(){return Object.entries(retiredPages).map(([old
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 export const adPath=new RegExp('^(ad|ad-edit)/'+uuid+'$','i');
 const detailPath=new RegExp('^/ads/('+uuid+')$','i');
-const categories=['goods','vehicles','property','jobs','services','other'];
+const categories=Object.keys(roots);
 export const canonicalOrigin='https://pakataf.pages.dev';
+export const sellerPath=new RegExp('^seller/'+uuid+'$','i');
 export const shopPath=/^shops\/[a-z0-9][a-z0-9-]{2,39}$/;
-export function knownPage(page){return Object.hasOwn(publicTitles,page)||privatePages.has(page)||adPath.test(page)||shopPath.test(page)}
+export function knownPage(page){return Object.hasOwn(publicTitles,page)||privatePages.has(page)||adPath.test(page)||shopPath.test(page)||sellerPath.test(page)}
 export function pageHref(page){
   page=retiredTarget(page)||page;
   if(page==='home'||page==='menu')page='ads';

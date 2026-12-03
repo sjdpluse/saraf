@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {MagnifyingGlass} from './icons';
 import {latinDigits} from '../src/lib/digits.mjs';
 import ProvinceSelect from './ProvinceSelect';
@@ -6,6 +6,8 @@ import {activeFilterCount,emptyFilters,filterError,listingDestination,readListin
 import {navigate} from './routes.mjs';
 import './header-search.css';
 
+import {conditions} from '../../supabase/functions/saraf-website/categoryRoots.mjs';
+const BranchSelect=lazy(()=>import('./BranchSelect'));
 function CloseIcon(){return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" strokeLinecap="round"/></svg>}
 function FilterIcon(){return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="var(--pk-surface)"/><circle cx="16" cy="12" r="2" fill="var(--pk-surface)"/><circle cx="10" cy="18" r="2" fill="var(--pk-surface)"/></svg>}
 function Filters({initial,anchor,onClose,onApply}){
@@ -29,6 +31,11 @@ function Filters({initial,anchor,onClose,onApply}){
   <form className="pk-filter-form" onSubmit={submit} noValidate>
    <div className="pk-filter-head"><h2 id="pk-filter-title">فیلتر اعلانات</h2><button type="button" className="pk-head-icon" aria-label="بستن فیلترها" onClick={onClose} autoFocus><CloseIcon/></button></div>
    <label className="sw-field">ولایت<ProvinceSelect all name="city" value={draft.city} onChange={e=>field('city',e.target.value)}/></label>
+   <label className="sw-field">محله یا ناحیه<input name="area" maxLength={60} placeholder="نام محله را بنویسید" value={draft.area} onChange={e=>field('area',e.target.value)}/></label>
+   {draft.category&&<Suspense fallback={null}><BranchSelect all root={draft.category} value={draft.sub} onChange={v=>field('sub',v)}/></Suspense>}
+   <label className="sw-field">زمان نشر<select name="age" value={draft.age} onChange={e=>field('age',e.target.value)}><option value="">همهٔ زمان‌ها</option><option value="1">24 ساعت گذشته</option><option value="7">7 روز گذشته</option><option value="30">30 روز گذشته</option></select></label>
+   <label className="sw-field">وضعیت کالا<select value={draft.condition} onChange={e=>field('condition',e.target.value)}><option value="">همه</option>{Object.entries(conditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+   <label><input type="checkbox" checked={draft.photos==='1'} onChange={e=>field('photos',e.target.checked?'1':'')}/> فقط اعلان‌های عکس‌دار</label>
    <label className="sw-field">واحد پول<select name="currency" value={draft.currency} onChange={e=>field('currency',e.target.value)}><option value="">همه</option><option value="AFN">افغانی</option><option value="USD">دالر</option></select></label>
    <div className="pk-filter-price"><label className="sw-field">کمترین قیمت<input name="min" inputMode="numeric" maxLength={12} value={draft.min} onChange={e=>field('min',latinDigits(e.target.value))}/></label><label className="sw-field">بیشترین قیمت<input name="max" inputMode="numeric" maxLength={12} value={draft.max} onChange={e=>field('max',latinDigits(e.target.value))}/></label></div>
    <label className="sw-field">نوع قیمت<select name="priceType" value={draft.priceType} onChange={e=>field('priceType',e.target.value)}><option value="">همه</option><option value="fixed">ثابت</option><option value="negotiable">جورآمد</option></select></label>
@@ -52,6 +59,10 @@ export default function HeaderSearch({page,search=''}){
   return()=>document.removeEventListener('pointerdown',dismiss);
  },[expanded]);
  function expand(focus=false){if(focus){if(expanded)input.current?.focus({preventScroll:true});else focusAfterOpen.current=true}setExpanded(true)}
+ useEffect(()=>{
+  const shortcut=e=>{if(e.key!=='/'||e.altKey||e.metaKey||e.ctrlKey||e.target?.closest?.('input,textarea,select,[contenteditable=true],dialog')||filterOpen)return;e.preventDefault();expand(true)};
+  window.addEventListener('keydown',shortcut);return()=>window.removeEventListener('keydown',shortcut);
+ },[expanded,filterOpen]);
  function apply(values){const next=listingDestination(page,values);setExpanded(false);setFilterOpen(false);navigate(next.page,next.query)}
  function submit(e){e.preventDefault();if(!expanded){expand(true);return}apply({...applied,q:query});searchButton.current?.focus({preventScroll:true})}
  return <div className="pk-header-tools">

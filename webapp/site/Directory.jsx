@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {ArrowsLeftRight,CurrencyCircleDollar,MagnifyingGlass,Scales,ChatCircleDots} from './icons';
 import {services,searchServices} from './serviceDirectory.mjs';
 
-const icons={ads:MagnifyingGlass,market:CurrencyCircleDollar,metals:Scales,convert:ArrowsLeftRight,reviews:ChatCircleDots};
+const icons={messages:ChatCircleDots,saved:MagnifyingGlass,help:ChatCircleDots,ads:MagnifyingGlass,market:CurrencyCircleDollar,metals:Scales,convert:ArrowsLeftRight,reviews:ChatCircleDots};
 const categories=['',...new Set(services.map(service=>service.category))];
 export default function Directory(){
   const [query,setQuery]=useState(''),[category,setCategory]=useState('');

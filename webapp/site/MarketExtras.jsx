@@ -2,6 +2,7 @@ import {useEffect,useState,lazy,Suspense} from 'react';
 import {request} from './listings';
 import {customerCredential} from '../src/lib/customerTransport';
 import {navigate} from './routes.mjs';
+import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
 const Admin=lazy(()=>import('./MarketAdmin'));
 const SellerPromotions=lazy(()=>import('./Promotions'));
 const AdMarket=lazy(()=>import('./AdMarket'));
@@ -18,9 +19,9 @@ function ShopEditor({search}){
  async function save(e){e.preventDefault();setBusy(true);setMessage('');try{const s=await request({},{action:'shop-save',...form});setSaved(s);setForm(s);setMessage('فروشگاه ذخیره شد.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  return <main className="sw-wrap ad-page pm-console"><h1>مدیریت فروشنده</h1><a href="/my-ads">اعلانات من</a>{staff&&<p><a href="/market-admin">مدیریت بازار</a></p>}{loaded?<><SellerPromotions key={search} listing={new URLSearchParams(search).get('promote')}/><details className="pm-section"><summary>مشخصات فروشگاه من</summary><form className="pk-market-tools" onSubmit={save}>{[['name','نام فروشگاه',80],['slug','آدرس انگلیسی فروشگاه',40],['city','شهر',60],['description','معرفی فروشگاه',1000]].map(([k,label,max])=><label key={k} className="sw-field">{label}<input required={k!=='description'} maxLength={max} pattern={k==='slug'?'[a-z0-9][a-z0-9-]{2,39}':undefined} dir={k==='slug'?'ltr':undefined} value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/></label>)}<button disabled={busy} className="sw-primary">ذخیره فروشگاه</button></form>{saved&&(saved.hidden_at?<p>نمایش عمومی فروشگاه توسط مدیریت متوقف شده است.</p>:<a href={'/shops/'+saved.slug}>مشاهدهٔ فروشگاه عمومی</a>)}</details></>:<button onClick={()=>setRetry(n=>n+1)}>بارگیری دوباره</button>}{message&&<p role="status">{message}</p>}</main>
 }
-function PublicShop({slug,viewer,search}){
+function PublicShop({slug,seller,viewer,search}){
  const [shop,setShop]=useState(null),[error,setError]=useState('');
- useEffect(()=>{const c=new AbortController();request({shopProfile:slug},null,c.signal).then(setShop).catch(e=>{if(!c.signal.aborted)setError(e.message)});return()=>c.abort()},[slug]);
- return error?<main className="sw-wrap"><p role="alert">{error}</p></main>:!shop?<p role="status">در حال بارگیری فروشگاه…</p>:<><section className="sw-wrap pk-shop-profile"><h1>{shop.name}</h1><p>{shop.city}</p><p>{shop.description}</p></section><Suspense fallback={<p>در حال دریافت اعلانات…</p>}><AdMarket key={slug+'-'+search} search={search} shop={slug} viewer={viewer}/></Suspense></>
+ useEffect(()=>{const c=new AbortController();request(seller?{sellerProfile:slug}:{shopProfile:slug},null,c.signal).then(setShop).catch(e=>{if(!c.signal.aborted)setError(e.message)});return()=>c.abort()},[slug,seller]);
+ return error?<main className="sw-wrap"><p role="alert">{error}</p></main>:!shop?<p role="status">در حال بارگیری فروشگاه…</p>:<><section className="sw-wrap pk-shop-profile"><h1>{shop.name||'اعلانات این فروشنده'}</h1><p>{[shop.city,shop.active_count+' اعلان فعال'].filter(Boolean).join(' · ')}</p>{(shop.opened_at||shop.first_listing_at)&&<small>{shop.opened_at?'آغاز فعالیت فروشگاه':'نخستین نشر ثبت‌شده'} · {formatAfghanDate(shop.opened_at||shop.first_listing_at).split('،')[0]}</small>}{shop.description&&<p>{shop.description}</p>}</section><Suspense fallback={<p>در حال دریافت اعلانات…</p>}><AdMarket key={slug+'-'+search} search={search} shop={seller?'':slug} seller={seller?slug:''} viewer={viewer}/></Suspense></>
 }
-export function ShopPages({page,viewer,search=''}){return page==='my-shop'?<ShopEditor search={search}/>:page==='market-admin'?<Admin/>:<PublicShop slug={page.slice(6)} viewer={viewer} search={search}/>}
+export function ShopPages({page,viewer,search=''}){return page==='my-shop'?<ShopEditor search={search}/>:page==='market-admin'?<Admin/>:<PublicShop seller={page.startsWith('seller/')} slug={page.split('/')[1]} viewer={viewer} search={search}/>}

@@ -1,5 +1,6 @@
 import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
 import {canonicalProvince} from './provinces.mjs';
+import {listingAttributes} from './discovery.mjs';
 import {listingDetails} from './listingDetails.mjs';
 import {sha256Hex} from './session.mjs';
 
@@ -23,7 +24,7 @@ export async function galleryWrite(db:SupabaseClient, owner:number, body:Record<
   }
   if(!photoId.test(body.id)||!photoId.test(body.mutation)||!['create','edit','remove'].includes(body.operation))return fail(400);
   const table=()=>db.from('karaex_listings');
-  const current=await table().select('gallery,revision,last_mutation,owner_id,currency,negotiable,whatsapp,telegram,latitude,longitude').eq('id',body.id).maybeSingle();
+  const current=await table().select('gallery,revision,last_mutation,owner_id,category,subcategory,district,item_condition,rental_deposit,currency,negotiable,whatsapp,telegram,latitude,longitude').eq('id',body.id).maybeSingle();
   if(current.error)return fail(503);
   const ad=current.data;
   if(ad && ad.owner_id!==owner)return fail(404);
@@ -55,10 +56,10 @@ export async function galleryWrite(db:SupabaseClient, owner:number, body:Record<
   const text=(k:string)=>typeof body[k]==='string'?body[k].trim():'';
   const title=text('title'),city=canonicalProvince(text('city')),description=text('description');
   const details=listingDetails(body,ad);
-  if(!details||title.length<2||title.length>100||city.length<2||city.length>60||description.length<10||description.length>3000||
-     !['goods','vehicles','property','jobs','services','other'].includes(body.category)||
+  const attributes=listingAttributes(body,ad);
+  if(!attributes||!details||title.length<2||title.length>100||city.length<2||city.length>60||description.length<10||description.length>3000||
      !(body.price===null||Number.isSafeInteger(body.price)&&body.price>=0&&body.price<=999999999999))return fail(400);
-  const fields={title,city,description,...details,category:body.category,price:body.price,gallery,last_mutation:body.mutation,
+  const fields={title,city,description,...details,...attributes,category:body.category,price:body.price,gallery,last_mutation:body.mutation,
     revision:(ad?.revision??0)+1,...!gallery.includes('legacy')&&{photo:null,thumbnail:null}};
   const write=ad?table().update(fields).eq('id',body.id).eq('owner_id',owner).eq('revision',body.revision):
     table().insert({...fields,id:body.id,owner_id:owner});

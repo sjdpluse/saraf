@@ -1,7 +1,8 @@
 import {Armchair,Buildings,Car,Briefcase,Wrench,Tag} from './icons';
 import {listingsUrl,customerCredential} from '../src/lib/customerTransport';
-const categories={goods:['لوازم و وسایل',Armchair],vehicles:['وسایط نقلیه',Car],property:['ملک و خانه',Buildings],
-  jobs:['کار و استخدام',Briefcase],services:['خدمات',Wrench],other:['سایر',Tag]};
+import {roots} from '../../supabase/functions/saraf-website/categoryRoots.mjs';
+const icons={goods:Armchair,property:Buildings,vehicles:Car,jobs:Briefcase,services:Wrench,industry:Wrench};
+const categories=Object.fromEntries(Object.entries(roots).map(([id,label])=>[id,[label,icons[id]||Tag]]));
 const afn=new Intl.NumberFormat('en-US');
 export function priceLabel(value,currency='AFN',negotiable=false){
   if(value==null)return 'توافقی';
@@ -10,6 +11,10 @@ export function priceLabel(value,currency='AFN',negotiable=false){
 const photoUrl=(id,view='photo')=>listingsUrl({id,view});
 
 const messages={
+  CHAT_BLOCKED:'ارسال پیام میان این دو حساب متوقف است.',CHAT_SELF:'این اعلان شماست. پیام‌های خریداران را در صندوق پیام ببینید.',
+  CHAT_CLOSED:'این اعلان از بازار برداشته شده و پیام تازه نمی‌پذیرد.',CHAT_CONFLICT:'این پیام قبلاً با متن دیگری ثبت شده است.',
+  RATE_LIMIT:'تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.',CHAT_UNAVAILABLE:'پیام‌ها دریافت نشدند. دوباره تلاش کنید.',
+  SEARCH_LIMIT:'50 جست‌وجو ذخیره کرده‌اید. برای افزودن جست‌وجوی تازه یکی را بردارید.',
   PRICE_CHANGED:'تعرفه تغییر کرده است. قیمت تازه را ببینید و دوباره انتخاب کنید.',
   DISABLED:'فروش این خدمت فعلاً بسته است.', MISSING:'این درخواست یا اعلان در دسترس شما نیست.',
   REASON:'دلیل تصمیم را بنویسید.', MISMATCH:'مبلغ یا شمارهٔ تراکنش با صورتحساب برابر نیست.',

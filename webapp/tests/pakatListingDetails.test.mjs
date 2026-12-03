@@ -13,7 +13,8 @@ test('WhatsApp-only and Telegram-only listings support USD, map points and negot
 });
 test('invalid contacts, unsupported currencies and incomplete map points cannot be saved',()=>{
   const valid={contact:'0700000123',price:150};
-  for(const changes of [{contact:null},{currency:'EUR'},{latitude:34},{latitude:91,longitude:69},
+  assert.equal(listingDetails({...valid,contact:null}).contact,null); // Pakat chat is a contact method.
+  for(const changes of [{contact:'bad'},{currency:'EUR'},{latitude:34},{latitude:91,longitude:69},
     {whatsapp:'abc'},{telegram:'https://example.org'},{price:null,negotiable:false}]){
     assert.equal(listingDetails({...valid,...changes}),null);
   }

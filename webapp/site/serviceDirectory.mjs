@@ -3,6 +3,9 @@ export const services = [
   {page:'market', category:'بازار', title:'نرخ ارزها', keywords:'دالر دلار کلدار روپیه تومان افغانی سرای شهزاده صرافی نرخ جهانی usd'},
   {page:'metals', category:'بازار', title:'طلا و نقره', keywords:'عیار فلزات هر گرم مثقال اونس gold silver'},
   {page:'convert', category:'ابزارها', title:'مبدل ارز', keywords:'تبدیل محاسبه نرخ ماشین حساب'},
+  {page:'messages',category:'حساب',title:'پیام‌های من',keywords:'چت پاسخ خریدار فروشنده'},
+  {page:'saved',category:'حساب',title:'ذخیره‌های من',keywords:'اعلانات پسندیده جست‌وجو'},
+  {page:'help',category:'راهنما',title:'راهنما و پشتیبانی',keywords:'نصب پاکت ثبت اعلان راهنمای فروش'},
   {page:'reviews', category:'حساب', title:'نظر مشتریان', keywords:'دیدگاه امتیاز تجربه'},
 ];
 

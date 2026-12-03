@@ -22,7 +22,7 @@ export default function AccountGate({page,onLogin,notice}) {
     catch(e){if(method==='telegram'){setTelegramLogin(null);setConfigFailed(false);setRetry(n=>n+1)} setError(e.name==='TypeError'||e.name==='TimeoutError'?'اتصال برقرار نشد. دوباره تلاش کنید.':e.message)}
     finally{setBusy('')}
   }
-  const title=page==='ad-new'?'ثبت اعلان':page==='my-ads'?'اعلانات من':'حساب پاکت';
+  const title=page==='messages'?'برای پیام دادن وارد پاکت شوید':page==='saved'?'برای دیدن ذخیره‌ها وارد شوید':page==='ad-new'?'ثبت اعلان':page==='my-ads'?'اعلانات من':'حساب پاکت';
   return <main className="sw-wrap sw-gate"><section className="sw-services">
     <UserCircle size={40}/><h1>{title}</h1>
     <div className="sw-segments">{[[false,'ورود'],[true,'ساخت حساب']].map(([value,label])=>

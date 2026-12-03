@@ -15,6 +15,10 @@ import {pageMeta} from './seo.mjs';
 import ProvinceSelect from './ProvinceSelect';
 import {canonicalProvince} from '../../supabase/functions/saraf-website/provinces.mjs';
 import {ReportForm} from './MarketExtras';
+import BranchSelect from './BranchSelect';
+import PrivateNote from './PrivateNote';
+import {categoryLabel as branchLabel} from '../../supabase/functions/saraf-website/categoryTree.mjs';
+import {conditions,supportsCondition,rentalPeriod} from '../../supabase/functions/saraf-website/categoryRoots.mjs';
 const ListingMap=lazy(()=>import('./media/ListingMap'));
 function MapSection({point,onChange,autoLocate=false,mapsKey}){
   const [open,setOpen]=useState(!!point);
@@ -27,7 +31,7 @@ function MapSection({point,onChange,autoLocate=false,mapsKey}){
     {!onChange&&point&&<a className="pk-map-directions" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(point.latitude+','+point.longitude)} target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2Z" strokeLinejoin="round"/></svg><span>مسیریابی</span><small dir="ltr">Google Maps ↗</small></a>}
   </section>;
 }
-const emptyForm={title:'',description:'',city:'',category:'goods',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
+const emptyForm={title:'',description:'',city:'',category:'goods',subcategory:'',district:'',item_condition:'',price:'',contact:'',whatsapp:'',telegram:'',currency:'AFN',negotiable:false};
 function CategoryOptions(){return Object.entries(categories).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
 function ShareListing(){
   const [message,setMessage]=useState('');
@@ -63,13 +67,14 @@ function SellerContacts({id,viewer}){
         {data.contact&&<a className="pk-detail-call" href={'tel:'+data.contact}><span>تماس</span><bdi>{data.contact}</bdi></a>}
         {data.whatsapp&&<a href={'https://wa.me/'+data.whatsapp.slice(1)} target="_blank" rel="noopener noreferrer"><span>واتسپ</span><bdi>{data.whatsapp}</bdi></a>}
         {data.telegram&&<a href={'https://t.me/'+data.telegram} target="_blank" rel="noopener noreferrer"><span>تلگرام</span><bdi>@{data.telegram}</bdi></a>}
-        {!data.contact&&!data.whatsapp&&!data.telegram&&<small>اطلاعات تماس موجود نیست.</small>}
+        {!data.contact&&!data.whatsapp&&!data.telegram&&<small>فروشنده از طریق پیام‌های پاکت پاسخ می‌دهد.</small>}
       </div>)}
   </section>
 }
 export function Detail({ad,viewer}){
   const likes=useListingLikes([ad],viewer),like=likes.button(ad);
   const category=categories[ad.category]?.[0],price=priceLabel(ad.price,ad.currency,ad.negotiable);
+  const period=rentalPeriod(ad.category,ad.subcategory);
   const featured=ad.featured_until&&Date.parse(ad.featured_until)>Date.now();
   return <main className="sw-wrap ad-page pk-detail-page" dir="rtl">
     <nav className="pk-detail-crumb" aria-label="مسیر اعلان"><a href="/ads">بازار اعلانات</a>{category&&<><span aria-hidden="true">‹</span><a href={pageHref('category/'+ad.category)}>{category}</a></>}</nav>
@@ -77,19 +82,22 @@ export function Detail({ad,viewer}){
       <div className="pk-detail-media"><Gallery ad={ad}/></div>
       <section className="pk-detail-main" aria-labelledby="pk-detail-title">
         <header className="pk-detail-head">
-          <div className="pk-detail-kicker"><small>{category}</small>{featured&&<span className="pk-featured">Featured</span>}</div>
+          <div className="pk-detail-kicker"><small>{branchLabel(ad.category,ad.subcategory)||category}</small>{featured&&<span className="pk-featured">ویژه</span>}</div>
           <div className="pk-detail-title-row"><h1 id="pk-detail-title">{ad.title}</h1><div className="pk-detail-actions">
             <button type="button" className="pk-detail-icon" aria-label={like.liked?'برداشتن لایک':'پسندیدن اعلان'} aria-pressed={like.liked} disabled={like.pending} onClick={()=>likes.toggle(ad.id)}>
               <svg viewBox="0 0 24 24" width="21" height="21" fill={like.liked?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 20.5S3 15 3 8.9C3 3.6 9.3 2.6 12 7c2.7-4.4 9-3.4 9 1.9 0 6.1-9 11.6-9 11.6Z"/></svg>{like.count>0&&<small>{like.count}</small>}
             </button><ShareListing/></div></div>
           {likes.error&&<small role="status">{likes.error}</small>}
-          <div className="pk-detail-meta"><span><MapPin size={17}/>{ad.city}</span><time>{formatAfghanDate(ad.created_at)}</time></div>
-          <div className="pk-detail-price">{price}</div>
+          <div className="pk-detail-meta"><span><MapPin size={17}/>{[ad.city,ad.district].filter(Boolean).join('، ')}</span><time>{formatAfghanDate(ad.created_at)}</time></div>
+          <div className="pk-detail-price">{period?'کرایهٔ '+period+' · ':''}{price}</div>{period&&ad.rental_deposit!=null&&<small>پول پیش · {priceLabel(ad.rental_deposit,ad.currency)}</small>}{ad.item_condition&&<small>وضعیت کالا · {conditions[ad.item_condition]}</small>}
         </header>
         <section className="pk-detail-description"><h2>توضیحات</h2><p>{ad.description}</p></section>
       </section>
       <aside className="pk-detail-side">
+        <a className="pk-chat-cta" href={'/messages?ad='+ad.id}>پیام به فروشنده</a>
         <SellerContacts id={ad.id} viewer={viewer}/>
+        {viewer&&<PrivateNote key={ad.id+'-'+viewer} id={ad.id}/>}
+        {!ad.shop&&ad.seller_page&&<a className="pk-detail-shop" href={'/seller/'+ad.seller_page}>سایر اعلانات این فروشنده</a>}
         {ad.shop&&<a className="pk-detail-shop" href={'/shops/'+ad.shop.slug}><span><small>فروشگاه</small><strong>{ad.shop.name}</strong></span><span aria-hidden="true">‹</span></a>}
         {ad.latitude!=null&&ad.longitude!=null&&<div className="pk-detail-location"><MapSection point={{latitude:ad.latitude,longitude:ad.longitude}}/></div>}
         <ReportForm id={ad.id}/>
@@ -125,14 +133,13 @@ export function Editor({ad}){
       const whatsapp=clean(form.whatsapp).replace(/^00/,'+').replace(/^0(?=[0-9]{9}$)/,'+93').replace(/^([1-9][0-9]{6,14})$/,'+$1');
       const telegram=form.telegram.trim().replace(/^@/,'');
       if(action!=='remove'){
-        if(!contact&&!whatsapp&&!telegram)throw Error('حداقل یک راه تماس وارد کنید.');
         if(contact&&!/^\+?[0-9]{7,15}$/.test(contact))throw Error('شمارهٔ تماس را بررسی کنید.');
         if(whatsapp&&!/^\+[1-9][0-9]{6,14}$/.test(whatsapp))throw Error('شمارهٔ واتسپ را با کد کشور وارد کنید.');
         if(telegram&&!/^[a-z][a-z0-9_]{3,31}$/i.test(telegram))throw Error('آی‌دی تلگرام را با حروف انگلیسی، عدد یا خط زیر وارد کنید.');
       }
       const meta={id,title:form.title,city:form.city,description:form.description,contact:contact||null,whatsapp:whatsapp||null,telegram:telegram||null,
         latitude:point?.latitude??null,longitude:point?.longitude??null,currency:form.currency,negotiable:form.negotiable,
-        category:form.category,price:form.price===''?null:Number(form.price),operation:action,revision:ad?.revision??0};
+        category:form.category,subcategory:form.subcategory||null,district:form.district||null,item_condition:form.item_condition||null,rental_deposit:rentalPeriod(form.category,form.subcategory)&&form.rental_deposit!=null&&form.rental_deposit!==''?Number(form.rental_deposit):null,price:form.price===''?null:Number(form.price),operation:action,revision:ad?.revision??0};
       const selected=action==='remove'?[]:items;
       const signature=JSON.stringify([meta,selected.map(x=>x.key)]);
       if(last.current?.signature!==signature)last.current={signature,mutation:crypto.randomUUID()};
@@ -142,8 +149,8 @@ export function Editor({ad}){
     finally{setBusy('')}
   }
   const categoryLabel=categories[form.category]?.[0]||'';
+  const period=rentalPeriod(form.category,form.subcategory);
   const pricePreview=form.price===''?(form.negotiable?'جورآمد':'قیمت محصول'):priceLabel(Number(form.price),form.currency,form.negotiable);
-  const hasContact=!!(form.contact.trim()||form.whatsapp.trim()||form.telegram.trim());
   return <main className="sw-wrap ad-page pk-editor-page pk-listing-studio" dir="rtl">
     <header className="pk-studio-header">
       <div><a className="ad-back" href={ad?'/my-ads':'/ads'}>{ad?'اعلانات من':'بازار اعلانات'} <span aria-hidden="true">‹</span></a>
@@ -155,8 +162,10 @@ export function Editor({ad}){
         <div className="pk-studio-main">
           <section className="pk-studio-card" aria-labelledby="listing-info">
             <h2 id="listing-info">مشخصات اعلان</h2>
-            <label className="sw-field">عنوان<input required minLength={2} maxLength={100} placeholder="مثلاً آیفون ۱۴، ۱۲۸ گیگابایت" {...field('title')}/></label>
-            <label className="sw-field">دسته‌بندی<select {...field('category')}><CategoryOptions/></select></label>
+            <label className="sw-field">عنوان<input required minLength={2} maxLength={100} placeholder="مثلاً آیفون 14، 128 گیگابایت" {...field('title')}/></label>
+            <label className="sw-field">دسته‌بندی<select name="category" value={form.category} onChange={e=>setForm({...form,category:e.target.value,subcategory:'',item_condition:''})}><CategoryOptions/></select></label>
+            <BranchSelect root={form.category} value={form.subcategory} onChange={subcategory=>setForm({...form,subcategory})}/>
+            {supportsCondition(form.category)&&<label className="sw-field">وضعیت کالا<select {...field('item_condition')} value={form.item_condition||''}><option value="">انتخاب کنید (اختیاری)</option>{Object.entries(conditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
             <label className="sw-field">توضیحات<textarea rows={5} required minLength={10} maxLength={3000} placeholder="مشخصات و وضعیت محصول را بنویسید." {...field('description')}/></label>
           </section>
           <section className="pk-studio-card pk-studio-media"><PhotoPicker items={items} onChange={setItems} enabled={settings?!!settings.uploads:undefined}
@@ -165,8 +174,9 @@ export function Editor({ad}){
             <h2 id="listing-price">قیمت</h2>
             <div className="sw-segments" role="group" aria-label="نوع قیمت">{[[false,'قیمت ثابت'],[true,'جورآمد']].map(([value,label])=>
               <button type="button" key={label} aria-pressed={form.negotiable===value} onClick={()=>setForm(previous=>({...previous,negotiable:value}))}>{label}</button>)}</div>
-            <div className="pk-price-fields"><label className="sw-field">{form.negotiable?'مبلغ (اختیاری)':'مبلغ'}<input dir="ltr" inputMode="numeric" required={!form.negotiable} pattern="[0-9]{1,12}" placeholder="0" {...field('price')}/></label>
+            <div className="pk-price-fields"><label className="sw-field">{(period?'کرایهٔ '+period:'مبلغ')+(form.negotiable?' (اختیاری)':'')}<input dir="ltr" inputMode="numeric" required={!form.negotiable} pattern="[0-9]{1,12}" placeholder="0" {...field('price')}/></label>
               <label className="sw-field">واحد پول<select {...field('currency')}><option value="AFN">افغانی (AFN)</option><option value="USD">دالر (USD)</option></select></label></div>
+            {period&&<label className="sw-field">پول پیش به {form.currency==='USD'?'دالر':'افغانی'} (اختیاری)<input {...field('rental_deposit')} value={form.rental_deposit??''} dir="ltr" inputMode="numeric" pattern="[0-9]{1,12}" placeholder="0"/></label>}
           </section>
         </div>
         <aside className="pk-studio-side">
@@ -181,10 +191,12 @@ export function Editor({ad}){
           <section className="pk-studio-card" aria-labelledby="listing-location">
             <h2 id="listing-location">موقعیت</h2>
             <label className="sw-field">شهر یا ولایت<ProvinceSelect required {...field('city')}/></label>
+            <label className="sw-field">محله یا ناحیه (اختیاری)<input {...field('district')} value={form.district||''} maxLength={60} placeholder="مثلاً دشت برچی"/></label>
             <MapSection point={point} onChange={setPoint} autoLocate={!ad} mapsKey={settings?settings.mapsKey||'':undefined}/>
           </section>
           <section className="pk-studio-card" aria-labelledby="listing-contact">
-            <div className="pk-studio-card-title"><h2 id="listing-contact">راه‌های تماس</h2><small>{hasContact?'':'حداقل یکی'}</small></div>
+            <div className="pk-studio-card-title"><h2 id="listing-contact">راه‌های تماس</h2><small>اختیاری</small></div>
+            <p>خریداران می‌توانند در پاکت به شما پیام بدهند. اگر تماس بیرون از سایت را هم می‌پذیرید، یکی از گزینه‌ها را اضافه کنید.</p>
             <label className="sw-field">شماره تماس<input dir="ltr" type="tel" maxLength={22} placeholder="07XXXXXXXX" {...field('contact')}/></label>
             <label className="sw-field">واتسپ<input dir="ltr" type="tel" maxLength={22} placeholder="+93" {...field('whatsapp')}/></label>
             <label className="sw-field">تلگرام<input dir="ltr" maxLength={33} placeholder="@username" {...field('telegram')}/></label>
@@ -194,7 +206,7 @@ export function Editor({ad}){
       </div>
       <div className="pk-studio-footer">
         {error&&<p className="pk-studio-error" ref={errorRef} role="alert">{error}</p>}
-        <div className="pk-publish"><span className="pk-publish-label">{ad?'تغییرات اعلان':'آمادهٔ نشر؟'}</span>
+        <div className="pk-publish">
           <button className="ad-cta pk-studio-submit" disabled={!!busy}>{busy==='photo'?'آماده‌سازی عکس‌ها…':busy?'در حال ثبت…':ad?'ذخیره تغییرات':'نشر اعلان'}</button>
         </div>
       </div></fieldset>

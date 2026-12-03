@@ -39,7 +39,7 @@ test('service search intersects category and text, supporting both Dari and Lati
   assert.deepEqual(searchServices(' usdt ','معامله'),[]);
   assert.deepEqual(searchServices('پيگيري سفارش',''),[]);
   assert.deepEqual(searchServices('دالر','بازار').map(x=>x.page),['market']);
-  assert.deepEqual(services.map(s=>s.page),['ads','market','metals','convert','reviews']);
+  assert.deepEqual(services.map(s=>s.page),['ads','market','metals','convert','messages','saved','help','reviews']);
   assert.equal(searchServices('usdt','بازار').length,0);
 });
 
