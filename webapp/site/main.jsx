@@ -12,11 +12,15 @@ import {restoreWebsiteAccount,endWebsiteSession} from '../src/lib/customerTransp
 import {readWebsiteSession,maintainWebsiteSession,sessionKey} from '../src/lib/websiteSession.mjs';
 import './site.css';
 import './workspace.css';
+import './directory.css';
 import {privatePages as customerPages,adPath,currentPage as readPage,navigate,installNavigation,migrateLegacy,publicTitles,shopPath,sellerPath,contactReturn} from './routes.mjs';
-import {pageMeta} from './seo.mjs';
+import {pageMeta,syncMarketingHead} from './seo.mjs';
+import {marketingMeta} from './commerceContent.mjs';
 
 const MarketBoard = lazy(()=>import('./MarketBoard'));
 const Directory = lazy(()=>import('./Directory'));
+const About=lazy(()=>import('./CommercePages').then(m=>({default:m.About})));
+const Plans=lazy(()=>import('./CommercePages').then(m=>({default:m.Plans})));
 const AccountGate = lazy(()=>import('./AccountGate'));
 const TelegramApproval = lazy(()=>import('./TelegramApproval'));
 const Customer = lazy(()=>import('./Customer'));
@@ -66,7 +70,8 @@ function Website() {
   useEffect(()=>{
     const titles={purchases:'درخواست‌های خرید من',messages:'پیام‌های من',saved:'ذخیره‌های من','market-admin':'مدیریت بازار','my-shop':'مدیریت فروشنده',ads:'بازار اعلانات افغانستان','my-ads':'اعلانات من','ad-new':'ثبت اعلان',login:'ورود',register:'ساخت حساب',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',reviews:'نظر مشتریان',notifications:'تنظیم پیام‌ها'};
     const name=titles[page]||marketNames[page]||(sellerPath.test(page)||shopPath.test(page)?'اعلانات فروشنده':page.startsWith('ad-edit/')?'ویرایش اعلان':'جزئیات اعلان');
-    document.title=(publicTitles[page]||name)+' | پاکت';
+    document.title=marketingMeta[page]?.title||(publicTitles[page]||name)+' | پاکت';
+    syncMarketingHead(document,page);
     const meta=pageMeta(page);for(const [selector,value,attribute] of [['link[rel=canonical]',meta.url,'href'],['meta[property="og:url"]',meta.url,'content'],['meta[property="og:title"]',document.title,'content'],['meta[name=description]',meta.description,'content'],['meta[property="og:description"]',meta.description,'content'],['meta[property="og:image"]',meta.image,'content']])document.querySelector(selector)?.setAttribute(attribute,value);
   },[page]);
   const gate=(customerPages.has(page)||page.startsWith('ad-edit/'))&&!account;
@@ -74,10 +79,10 @@ function Website() {
   return <div className="sw">
     <Header page={page} search={search} account={account} onLogout={()=>{void endWebsiteSession();setAccount(null);navigate('ads')}}/>
     <div className="pk-route"><RouteBoundary page={page}><Suspense fallback={<Skeleton/>}>
-    {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh}}/> : page==='directory' ? <Directory/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>تنظیم پیام‌های ربات برای حساب‌های تلگرام در دسترس است.</p><a href="/my-ads">اعلانات من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register'){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}}} notice={loginError}/> :
+    {page==='not-found'?<main className="sw-wrap ad-page"><h1>صفحه پیدا نشد</h1><a href="/ads">بازگشت به بازار اعلانات</a></main>:atMarket ? <MarketBoard {...{page,data,busy,marketError,setRefresh}}/> : page==='directory' ? <Directory/> : page==='about'?<About/>:page==='plans'?<Plans/> : page==='notifications' && account?.user.websiteOnly ? <main className="sw-wrap sw-gate"><p>تنظیم پیام‌های ربات برای حساب‌های تلگرام در دسترس است.</p><a href="/my-ads">اعلانات من</a></main> : gate && checking ? <Skeleton label="در حال بازیابی حساب…"/> : gate ? <AccountGate key={page} page={page} onLogin={value=>{setAccount(value);if(page==='login'||page==='register'){const target=contactReturn(window.location.search);navigate(target,target==='ads'?'':'?contact=1')}}} notice={loginError}/> :
       page==='purchases'?<Purchases key={account.user.id+search} search={search}/>:page==='help'?<Help/>:page==='messages'?<Messages key={account.user.id} search={search}/>:page==='saved'?<Saved key={account.user.id}/>: (page==='my-shop'||page==='market-admin'||shopPath.test(page)||sellerPath.test(page))?<ShopPages key={page+'-'+(account?.user.id||'guest')} search={search} page={page} viewer={account?.user.id}/>:(page==='ads'||page==='my-ads'||page.startsWith('category/'))?<AdMarket key={page+'-'+search+'-'+(account?.user.id||'guest')} search={search} viewer={account?.user.id} mine={page==='my-ads'} category={page.startsWith('category/')?page.slice(9):''}/>:classifieds?<Classifieds key={page} page={page} viewer={account?.user.id}/>:<Customer {...{page,navigate}}/>}
     </Suspense></RouteBoundary></div>
-    <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="/ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="/terms">شرایط استفاده</a><a href="/about">دربارهٔ پاکت</a><a href="/help">راهنما و پشتیبانی</a></div></div></footer>
+    <footer className="pk-footer"><div className="sw-wrap sw-footer"><div className="pk-footer-brand"><a href="/ads" lang="en" dir="ltr"><BrandMark/> Pakat</a><span lang="en" dir="ltr">Your Digital Showcase</span></div><div className="sw-footer-meta"><bdi>Pakat · SJDplus</bdi><a href="https://www.instagram.com/pakat.af/" aria-label="اینستاگرام پاکت" dir="ltr">@pakat.af</a><a href="/directory">فهرست خدمات</a><a href="/plans">پلن فروشنده</a><a href="/terms">شرایط استفاده</a><a href="/about">دربارهٔ پاکت</a><a href="/help">راهنما و پشتیبانی</a></div></div></footer>
   </div>;
 }
 const approval=window.location.origin===approvalOrigin && window.location.pathname==='/' && window.location.hash===approvalHash;

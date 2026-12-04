@@ -6,9 +6,9 @@ import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
 import {openPhoto} from './media/imageDecoder.mjs';
 import './promotions.css';
 
-export const kindNames={boost:'بالا آوردن اعلان',featured:'اعلان ویژه'};
+export const kindNames={boost:'بالا آوردن اعلان',featured:'اعلان ویژه',membership:'پلن فروشنده'};
 export const states={awaiting_payment:'منتظر رسید',pending:'در انتظار بررسی',approved:'تأیید شده',rejected:'رد شده',cancelled:'لغو شده'};
-export const amountText=n=>Number(n).toLocaleString('en-US')+' افغانی';
+export const amountText=n=>Number(n).toLocaleString('fa-AF')+' افغانی';
 export const marketCall=(action,body={},signal)=>request({},{action,...body},signal);
 export function useQuery(action,body={},revision=0){
   const key=JSON.stringify(body);
@@ -66,7 +66,7 @@ function SendReceipt({invoice,refresh}){
     try{await receiptRequest(invoice.id,false,ref.trim(),await receiptImage(file));refresh()}catch(e){setError(e.message)}finally{setBusy(false)}
   }
   async function cancel(){setBusy(true);setError('');try{await marketCall('promo-cancel',{id:invoice.id});refresh()}catch(e){setError(e.message)}finally{setBusy(false)}}
-  return <div className="pm-checkout">{!invoice.listing_id||invoice.listing?.hidden_at?<p role="alert">این اعلان برداشته شده است. پرداخت تازه انجام ندهید. اگر پیشتر پرداخت کرده‌اید، رسید را برای پیگیری بفرستید.</p>:<p>در حساب‌پی، <strong>{amountText(invoice.amount_afn)}</strong> را به شمارهٔ <strong dir="ltr">{invoice.recipient}</strong> انتقال دهید. اگر قبلاً پرداخت کرده‌اید، فقط رسید همان انتقال را بفرستید.</p>}
+  return <div className="pm-checkout">{invoice.kind!=='membership'&&(!invoice.listing_id||invoice.listing?.hidden_at)?<p role="alert">این اعلان برداشته شده است. پرداخت تازه انجام ندهید. اگر پیشتر پرداخت کرده‌اید، رسید را برای پیگیری بفرستید.</p>:<p>در حساب‌پی، <strong>{amountText(invoice.amount_afn)}</strong> را به شمارهٔ <strong dir="ltr">{invoice.recipient}</strong> انتقال دهید. اگر قبلاً پرداخت کرده‌اید، فقط رسید همان انتقال را بفرستید.</p>}
     <form onSubmit={send}><label className="sw-field">شمارهٔ تراکنش حساب‌پی<input required dir="ltr" value={ref} minLength={4} maxLength={64} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{3,63}" onChange={e=>setRef(latinDigits(e.target.value))}/></label>
     <label className="sw-field">عکس رسید<input type="file" required accept="image/*" onChange={e=>setFile(e.target.files[0])}/></label>
     <button className="sw-primary" disabled={busy||!file}>{busy?'در حال ثبت…':'ارسال رسید برای بررسی'}</button></form>
@@ -90,12 +90,13 @@ export function Invoice({item,admin=false,refresh}){
   const [viewed,setViewed]=useState(false);
   return <article className="pm-invoice"><header><div><small>{kindNames[item.kind]}</small><h3>{item.listing_id?<a href={'/ads/'+item.listing_id}>{item.title_snapshot}</a>:item.title_snapshot}</h3></div><span className={'pm-status pm-'+item.status}>{states[item.status]}</span></header>
     <dl className="pm-facts"><dt>مبلغ</dt><dd>{item.amount_afn?amountText(item.amount_afn):'سابقهٔ پیشین بدون مبلغ ثبت‌شده'}</dd>
+    {item.discount_afn>0&&<><dt>قیمت عادی بوست</dt><dd>{amountText(item.amount_afn+item.discount_afn)}</dd><dt>تخفیف عضویت</dt><dd>{amountText(item.discount_afn)}</dd></>}
     {item.duration_days>0&&<><dt>مدت ویژه</dt><dd>{item.duration_days} روز</dd></>}
     <dt>تاریخ درخواست</dt><dd>{formatAfghanDate(item.created_at)}</dd>
     {item.transfer_ref&&<><dt>شمارهٔ تراکنش اعلام‌شده</dt><dd><bdi>{item.transfer_ref}</bdi></dd></>}
     {item.submitted_at&&<><dt>ارسال رسید</dt><dd>{formatAfghanDate(item.submitted_at)}</dd></>}
     {item.reviewed_at&&<><dt>آخرین تصمیم</dt><dd>{formatAfghanDate(item.reviewed_at)}</dd></>}
-    {item.active_until&&<><dt>پایان ویژه‌سازی</dt><dd>{formatAfghanDate(item.active_until)}</dd></>}
+    {item.active_until&&<><dt>{item.kind==='membership'?'پایان این دورهٔ عضویت':'پایان ویژه‌سازی'}</dt><dd>{formatAfghanDate(item.active_until)}</dd></>}
     {item.review_note&&<><dt>یادداشت مدیر</dt><dd>{item.review_note}</dd></>}
     <dt>شمارهٔ درخواست</dt><dd className="pm-id" dir="ltr">{item.id}</dd></dl>
     {item.submitted_at&&<Receipt id={item.id} onViewed={()=>setViewed(true)}/>}
@@ -106,16 +107,17 @@ export function Payments({admin=false,revision,refresh,exclude}){
   const [status,setStatus]=useState(admin?'pending':''),[page,setPage]=useState(0);
   const result=useQuery(admin?'promo-admin':'promo-own',{status,page},revision);
   const items=result.data?.items.filter(i=>i.id!==exclude);
-  return <section className="pm-section"><div className="pm-section-head"><h2>{admin?'درخواست‌های پرداخت':'سابقهٔ ارتقا'}</h2><label>وضعیت <select value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="">همه</option>{Object.entries(states).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
+  return <section className="pm-section"><div className="pm-section-head"><h2>{admin?'درخواست‌های پرداخت':'سابقهٔ پرداخت‌ها'}</h2><label>وضعیت <select value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="">همه</option>{Object.entries(states).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
     <Feedback result={result}/>{items?.map(i=><Invoice key={i.id} item={i} admin={admin} refresh={refresh}/>)}{items?.length===0&&<p>درخواستی در این فهرست وجود ندارد.</p>}<Pager page={page} more={result.data?.more} setPage={setPage}/></section>;
 }
 export default function SellerPromotions({listing}){
   const [revision,setRevision]=useState(0),[id,setId]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const refresh=()=>setRevision(n=>n+1);
-  const plans=useQuery('promo-plans',{},revision),ad=useQuery(listing?'owned':null,{id:listing}),detail=useQuery(id?'promo-detail':null,{id},revision);
+  const plans=useQuery('promo-quotes',{},revision),ad=useQuery(listing?'owned':null,{id:listing}),detail=useQuery(id?'promo-detail':null,{id},revision);
   async function open(p){setBusy(true);setError('');try{const r=await marketCall('promo-open',{id:listing,kind:p.kind,amount:p.amount_afn,days:p.days});setId(r.id);refresh()}catch(e){setError(e.message);refresh()}finally{setBusy(false)}}
   return <><section className="pm-section"><h2>{ad.data?'ارتقای «'+ad.data.title+'»':'تعرفهٔ ارتقای اعلان'}</h2><Feedback result={plans}/><Feedback result={ad}/>
     <div className="pm-plans">{plans.data?.map(p=><article key={p.kind}><h3>{kindNames[p.kind]}</h3><strong>{amountText(p.amount_afn)}</strong><p>{p.kind==='boost'?'پس از تأیید، یک‌بار به ابتدای تازه‌ترین اعلانات می‌آید.':p.days+' روز نشان ویژه و یک‌بار بالا آمدن. 4 جایگاه ویژه بین اعلانات مرتبط هر ساعت به نوبت می‌چرخد.'}</p>
+    {p.standard_amount_afn>p.amount_afn&&<p>قیمت عادی {amountText(p.standard_amount_afn)} · تخفیف عضویت {amountText(p.standard_amount_afn-p.amount_afn)}</p>}
     {!p.enabled?<small>فروش این خدمت فعلاً بسته است.</small>:ad.data?<button className="sw-primary" disabled={busy} onClick={()=>open(p)}>دریافت صورتحساب</button>:!listing&&<a href="/my-ads">انتخاب اعلان من</a>}</article>)}</div>
     {error&&<p role="alert">{error}</p>}</section>
     <Feedback result={detail}/>{detail.data&&<Invoice key={detail.data.id} item={detail.data} refresh={refresh}/>}

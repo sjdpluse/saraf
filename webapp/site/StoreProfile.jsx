@@ -1,6 +1,7 @@
 import {lazy,useEffect,useState} from 'react';
 import {request} from './listings';
 import {formatAfghanDate} from '../src/lib/afghanDate.mjs';
+import {navigate} from './routes.mjs';
 import './store.css';
 const AdMarket=lazy(()=>import('./AdMarket'));
 
@@ -31,7 +32,7 @@ export function PublicStore({slug,seller,viewer,search}){
   const [shop,setShop]=useState(null),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
   useEffect(()=>{
     const c=new AbortController();setError('');
-    request(seller?{sellerProfile:slug}:{shopProfile:slug},null,c.signal).then(v=>{if(!c.signal.aborted)setShop(v)}).catch(e=>{if(!c.signal.aborted)setError(e.message)});
+    request(seller?{sellerProfile:slug}:{shopProfile:slug},null,c.signal).then(v=>{if(!c.signal.aborted){if(seller&&v.shop_slug)navigate('store/'+v.shop_slug);else setShop(v)}}).catch(e=>{if(!c.signal.aborted)setError(e.message)});
     return ()=>c.abort();
   },[slug,seller,refresh]);
   useEffect(()=>{

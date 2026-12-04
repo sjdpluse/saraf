@@ -7,8 +7,10 @@ const events={'invoice.submit':'ارسال رسید','invoice.approve':'تأیی
 const reasons={fraud:'تقلب یا فریب',prohibited:'کالای ممنوع',misleading:'معلومات نادرست',duplicate:'اعلان تکراری',other:'سایر'};
 function Plan({item,refresh}){
   const [amount,setAmount]=useState(String(item.amount_afn)),[days,setDays]=useState(String(item.days)),[enabled,setEnabled]=useState(item.enabled),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  async function save(e){e.preventDefault();setBusy(true);setError('');try{await marketCall('promo-plan',{kind:item.kind,amount:Number(amount),days:Number(days),enabled});refresh()}catch(e){setError(e.message)}finally{setBusy(false)}}
+  const [discount,setDiscount]=useState(String(item.member_discount_afn||0));
+  async function save(e){e.preventDefault();setBusy(true);setError('');try{await marketCall('promo-plan',{kind:item.kind,amount:Number(amount),days:Number(days),enabled,member_discount:Number(discount)});refresh()}catch(e){setError(e.message)}finally{setBusy(false)}}
   return <form className="pm-invoice" onSubmit={save}><h3>{kindNames[item.kind]}</h3><label className="sw-field">قیمت به افغانی<input required type="number" min="1" max="1000000" value={amount} onChange={e=>setAmount(e.target.value)}/></label>{item.kind==='featured'&&<label className="sw-field">مدت به روز<input required type="number" min="1" max="90" value={days} onChange={e=>setDays(e.target.value)}/></label>}
+    {item.kind==='boost'&&<><label className="sw-field">مبلغ تخفیف بوست برای اعضای پلن فروشنده (افغانی)<input type="number" required min="0" max={Math.max(0,Number(amount)-1)} step="1" value={discount} onChange={e=>setDiscount(e.target.value)}/></label><p>قیمت هر بوست برای عضو با این تعرفه {amountText(Math.max(0,Number(amount)-Number(discount)))} است.</p></>}
     <label><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> فروش فعال است</label><div><button className="sw-primary" disabled={busy}>ذخیرهٔ تعرفه</button></div>{error&&<p role="alert">{error}</p>}</form>;
 }
 function Plans({revision,refresh}){
@@ -30,8 +32,8 @@ function ManageRow({group,row,refresh}){
   const shop=group==='shops',report=group==='reports';
   const title=shop?row.name:report?row.listing?.title:row.title;
   const href=shop?'/shops/'+row.slug:'/ads/'+(report?row.listing_id:row.id);
-  return <article className="pm-invoice"><header><h3>{row.hidden_at?title:<a href={href}>{title||'اعلان'}</a>}</h3>
-    <span>{report?({pending:'منتظر بررسی',hidden:'برداشته شد',dismissed:'رد شد'})[row.status]:row.hidden_at?'پنهان':'عمومی'}</span></header>
+  return <article className="pm-invoice"><header><h3>{row.hidden_at||(shop&&!row.membership_active)?title:<a href={href}>{title||'اعلان'}</a>}</h3>
+    <span>{report?({pending:'منتظر بررسی',hidden:'برداشته شد',dismissed:'رد شد'})[row.status]:row.hidden_at?'پنهان':shop&&!row.membership_active?'عضویت غیرفعال':'عمومی'}</span></header>
     <p>{report?reasons[row.reason]:row.city} · {formatAfghanDate(row.updated_at||row.created_at)}</p>{row.note&&<p>{row.note}</p>}
     {shop&&<label className="sw-field">دلیل تغییر نمایش فروشگاه<input maxLength={500} value={note} onChange={e=>setNote(e.target.value)}/></label>}
     <div className="pm-actions">{report?row.status==='pending'&&<><button disabled={busy} onClick={()=>act('hide')}>تأیید گزارش و برداشتن اعلان</button><button disabled={busy} onClick={()=>act('dismiss')}>رد گزارش</button></>:<button disabled={busy||(shop&&note.trim().length<3)} onClick={()=>act(row.hidden_at?'restore':'hide')}>{row.hidden_at?'بازگرداندن به بازار':shop?'پنهان کردن صفحهٔ فروشگاه':'برداشتن از بازار'}</button>}</div>{error&&<p role="alert">{error}</p>}</article>;

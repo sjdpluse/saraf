@@ -11,6 +11,7 @@ export function priceLabel(value,currency='AFN',negotiable=false){
 const photoUrl=(id,view='photo')=>listingsUrl({id,view});
 
 const messages={
+  MEMBERSHIP_REQUIRED:'برای ساخت یا ویرایش ویترین، پلن فروشنده را فعال کنید.',
   SHOP_SLUG_TAKEN:'این آدرس قبلاً انتخاب شده است. آدرس دیگری بنویسید.',
   STORE_ADDRESS_FIXED:'آدرس فروشگاه پس از ساخت ثابت می‌ماند.',
   ITEM_PRICE_CHANGED:'قیمت اعلان تغییر کرده است. قیمت تازه را ببینید و دوباره درخواست بدهید.',

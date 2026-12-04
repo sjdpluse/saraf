@@ -24,16 +24,22 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   const unavailable = () => reply({error:'LISTINGS_UNAVAILABLE'},503);
   const table = () => db.from('karaex_listings');
   const params = new URL(request.url).searchParams;
+  if(request.method==='GET'&&params.has('sellerPlans')){
+    const result=await db.rpc('pakat_promotion_quotes',{actor:null});
+    return result.error?unavailable():reply(result.data);
+  }
   if(request.method==='GET'&&params.has('sellerProfile')){
     const publicId=params.get('sellerProfile');if(!publicId||!uuid.test(publicId))return missing();
     const profile=await db.from('pakat_seller_pages').select('owner_id,first_listing_at').eq('public_id',publicId).maybeSingle();
     if(profile.error)return unavailable();if(!profile.data)return missing();
+    const shop=await db.from('pakat_visible_shops').select('slug').eq('owner_id',profile.data.owner_id).maybeSingle();
+    if(shop.error)return unavailable();if(!shop.data)return missing();
     const count=await table().select('id',{count:'exact',head:true}).eq('owner_id',profile.data.owner_id).is('hidden_at',null);
-    return count.error?unavailable():!count.count?missing():reply({active_count:count.count,first_listing_at:profile.data.first_listing_at});
+    return count.error?unavailable():!count.count?missing():reply({shop_slug:shop.data.slug,active_count:count.count,first_listing_at:profile.data.first_listing_at});
   }
   if(request.method==='GET'&&params.has('shopProfile')){
     const slug=params.get('shopProfile')!;if(!shopSlug.test(slug))return missing();
-    const r=await db.from('pakat_shops').select(shopFields+',owner_id,opened_at').eq('slug',slug).is('hidden_at',null).maybeSingle();
+    const r=await db.from('pakat_visible_shops').select(shopFields+',owner_id,opened_at').eq('slug',slug).maybeSingle();
     if(r.error)return unavailable();if(!r.data)return missing();
     const {owner_id,...profile}=r.data;
     const count=await table().select('id',{count:'exact',head:true}).eq('owner_id',owner_id).is('hidden_at',null);
@@ -52,11 +58,10 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
       const {data,error}=await table().select(detail+',owner_id').eq('id',id).is('hidden_at',null).maybeSingle();
       if(error)return unavailable();if(!data)return missing();
       const {owner_id,contact:_contact,whatsapp:_whatsapp,telegram:_telegram,...safe}=data;
-      const shop=await db.from('pakat_shops').select(shopFields).eq('owner_id',owner_id).is('hidden_at',null).maybeSingle();
+      const shop=await db.from('pakat_visible_shops').select(shopFields).eq('owner_id',owner_id).maybeSingle();
       if(shop.error)return unavailable();
       if(shop.data)return reply({...safe,shop:shop.data});
-      const seller=await db.from('pakat_seller_pages').select('public_id').eq('owner_id',owner_id).maybeSingle();
-      return seller.error?unavailable():reply({...safe,shop:null,seller_page:seller.data?.public_id??null});
+      return reply({...safe,shop:null,seller_page:null});
     }
     let bytes:string|null=null;
     if(view==='thumbnail'){
@@ -154,7 +159,7 @@ export async function handleListings(request:Request, db:SupabaseClient, headers
   let query=table().select(summary).limit(pageSize+1);
   if(body?.action!=='mine')query=query.is('hidden_at',null);
   const shop=params.get('shop');
-  if(shop){if(!shopSlug.test(shop))return invalid();const r=await db.from('pakat_shops').select('owner_id').eq('slug',shop).is('hidden_at',null).maybeSingle();if(r.error)return unavailable();if(!r.data)return missing();query=query.eq('owner_id',r.data.owner_id)}
+  if(shop){if(!shopSlug.test(shop))return invalid();const r=await db.from('pakat_visible_shops').select('owner_id').eq('slug',shop).maybeSingle();if(r.error)return unavailable();if(!r.data)return missing();query=query.eq('owner_id',r.data.owner_id)}
   const seller=params.get('seller');
   if(seller){
     if(body||shop||!uuid.test(seller))return invalid();

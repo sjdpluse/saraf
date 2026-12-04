@@ -1,6 +1,7 @@
 import {roots} from '../../supabase/functions/saraf-website/categoryRoots.mjs';
 // Public website only. Telegram Mini App keeps its independent router.
 export const publicTitles=Object.freeze({
+  plans:'پلن فروشنده و تعرفه‌های پاکت',
   ads:'بازار اعلانات افغانستان',help:'راهنمای پاکت',market:'بازار ارز',metals:'طلا و نقره',convert:'مبدل ارز',directory:'فهرست خدمات',about:'دربارهٔ پاکت',terms:'شرایط استفاده',
   ...Object.fromEntries(Object.entries(roots).map(([id,label])=>['category/'+id,label]))
 });
