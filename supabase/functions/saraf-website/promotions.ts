@@ -2,15 +2,15 @@ import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.57.0';
 import {sha256Hex} from './session.mjs';
 
 const idPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const fields='id,listing_id,listing_snapshot,title_snapshot,kind,status,amount_afn,duration_days,recipient,transfer_ref,created_at,submitted_at,reviewed_at,review_note,active_until,listing:karaex_listings(hidden_at)';
-const plans='kind,amount_afn,days,enabled';
+const fields='id,listing_id,listing_snapshot,title_snapshot,kind,status,amount_afn,discount_afn,duration_days,recipient,transfer_ref,created_at,submitted_at,reviewed_at,review_note,active_until,listing:karaex_listings(hidden_at)';
+const plans='kind,amount_afn,days,enabled,member_discount_afn';
 const statuses=['awaiting_payment','pending','approved','rejected','cancelled'];
 const staffActions=new Set(['promo-admin','promo-review','promo-plan','admin-shop','admin-overview','admin-items']);
 const bridgeActions=new Set(['promo-reserve','promo-submit','promo-read']);
-const actions=new Set([...staffActions,...bridgeActions,'promo-detail','promo-plans','promo-open','promo-own','promo-cancel']);
+const actions=new Set([...staffActions,...bridgeActions,'promo-detail','promo-plans','promo-quotes','membership-status','membership-open','promo-open','promo-own','promo-cancel']);
 export async function promotionAction(db:SupabaseClient,actor:number,b:any,headers:Record<string,string>,gate:string){
   if(!actions.has(b.action))return null;
-  const reply=(data:unknown,status=200)=>Response.json(data,{status,headers});
+  const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{...headers,'Cache-Control':'private, no-store'}});
   const fail=(code:string,status:number)=>reply({error:code},status);
   const unavailable=()=>fail('MARKET_UNAVAILABLE',503);
   const invalid=()=>fail('INVALID',400);
@@ -27,6 +27,10 @@ export async function promotionAction(db:SupabaseClient,actor:number,b:any,heade
   }
   if(b.action==='promo-plans'){
     const r=await db.from('pakat_promotion_plans').select(plans).order('kind');
+    return r.error?unavailable():reply(r.data);
+  }
+  if(b.action==='membership-status'||b.action==='promo-quotes'){
+    const r=await db.rpc(b.action==='membership-status'?'pakat_membership':'pakat_promotion_quotes',{actor});
     return r.error?unavailable():reply(r.data);
   }
   if(b.action==='admin-shop'){
@@ -49,7 +53,7 @@ export async function promotionAction(db:SupabaseClient,actor:number,b:any,heade
       }else if(b.group==='reports'){
         q=db.from('pakat_listing_reports').select('id,listing_id,reason,note,status,created_at,reviewed_at,listing:karaex_listings(title)').order('created_at',{ascending:false}).order('id');
         if(b.status==='pending')q=q.eq('status','pending');
-      }else if(b.group==='shops')q=db.from('pakat_shops').select('slug,name,city,updated_at,hidden_at').order('updated_at',{ascending:false}).order('slug');
+      }else if(b.group==='shops')q=db.from('pakat_shop_status').select('slug,name,city,updated_at,hidden_at,membership_active').order('updated_at',{ascending:false}).order('slug');
       else if(b.group==='audit')q=db.from('pakat_market_audit').select('id,actor,event,item,detail,created_at').order('id',{ascending:false});
       else return invalid();
     }else{
@@ -68,7 +72,12 @@ export async function promotionAction(db:SupabaseClient,actor:number,b:any,heade
   };
   const validQuote=kind&&Number.isSafeInteger(b.amount)&&b.amount>=1&&b.amount<=1000000&&Number.isInteger(b.days)&&
     (b.kind==='boost'?b.days===0:b.days>=1&&b.days<=90);
-  if(b.action==='promo-plan')return validQuote&&typeof b.enabled==='boolean'?sql('plan',{kind:b.kind,amount:b.amount,days:b.days,enabled:b.enabled}):invalid();
+  if(b.action==='membership-open')return b.amount===250?sql('membership-open',{amount:b.amount}):invalid();
+  if(b.action==='promo-plan'){
+    const discount=b.member_discount;
+    if(!validQuote||typeof b.enabled!=='boolean'||(discount!==undefined&&(!Number.isSafeInteger(discount)||discount<0||discount>=b.amount||(b.kind!=='boost'&&discount!==0))))return invalid();
+    return sql('plan',{kind:b.kind,amount:b.amount,days:b.days,enabled:b.enabled,member_discount:discount});
+  }
   if(typeof b.id!=='string'||!idPattern.test(b.id))return invalid();
   if(b.action==='promo-detail'){
     const r=await db.from('pakat_promotion_requests').select(fields).eq('owner_id',actor).eq('id',b.id).maybeSingle();

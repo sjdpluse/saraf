@@ -11,7 +11,7 @@ export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:
  const missing=()=>reply({error:'NOT_FOUND'},404);
  const shops=()=>db.from('pakat_shops'), ads=()=>db.from('karaex_listings');
  if(b.action==='shop-own'){
-   const r=await shops().select(shopFields+',hidden_at').eq('owner_id',owner).maybeSingle();
+   const r=await db.from('pakat_shop_status').select(shopFields+',hidden_at').eq('owner_id',owner).eq('membership_active',true).maybeSingle();
    return r.error?unavailable():reply(r.data);
  }
  if(b.action==='shop-save'){
@@ -19,6 +19,7 @@ export async function marketAction(db:SupabaseClient,owner:number,b:any,headers:
    const slug=clean(b.slug).toLowerCase(),name=clean(b.name),description=clean(b.description),city=clean(b.city);
    if(!shopSlug.test(slug)||name.length<2||name.length>80||description.length>1000||city.length<2||city.length>60)return invalid();
    const r=await shops().upsert({owner_id:owner,slug,name,description,city,updated_at:new Date().toISOString()},{onConflict:'owner_id'}).select(shopFields+',hidden_at').single();
+   if(r.error?.message==='MEMBERSHIP_REQUIRED')return reply({error:'MEMBERSHIP_REQUIRED'},403);
    return r.error?r.error.code==='23505'?reply({error:'SHOP_SLUG_TAKEN'},409):r.error.code==='23514'?reply({error:'STORE_ADDRESS_FIXED'},409):unavailable():reply(r.data);
  }
  if(b.action==='promotions-own'){

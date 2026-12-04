@@ -16,6 +16,7 @@ export async function storeAction(db:SupabaseClient, actor:number, b:any, header
     let update=db.from('pakat_shops').update({[column]:b.next,updated_at:new Date().toISOString()}).eq('owner_id',actor).is('hidden_at',null);
     update=b.previous===null?update.is(column,null):update.eq(column,b.previous);
     const result=await update.select('slug').maybeSingle();
+    if(result.error?.message==='MEMBERSHIP_REQUIRED')return fail('MEMBERSHIP_REQUIRED',403);
     return result.error?down():result.data?reply({ok:true}):fail('STALE',409);
   }
   if(b.action==='store-requests'){

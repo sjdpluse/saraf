@@ -16,7 +16,7 @@ export async function onRequestGet({request,env,params}){
   const canonical=url.origin+'/store/'+slug, image=data?.cover_id?url.origin+'/store-media/'+slug+'/cover/'+data.cover_id+'.webp':url.origin+'/pakat/social.jpg?v=2';
   const headers=new Headers(shell.headers);
   for(const key of ['Content-Length','Content-Encoding','ETag'])headers.delete(key);
-  headers.set('Cache-Control',status===200?'public, max-age=30, s-maxage=60':'no-store');
+  headers.set('Cache-Control','no-store');
   if(status!==200)headers.set('X-Robots-Tag','noindex');
   const rewrite=new HTMLRewriter().on('title',{element:e=>e.setInnerContent(title)});
   for(const [selector,attr,value] of [['link[rel=canonical]','href',canonical],['meta[name=description]','content',description],['meta[property="og:title"]','content',title],['meta[property="og:url"]','content',canonical],['meta[property="og:image"]','content',image],['meta[property="og:image:alt"]','content',data?.name||'پاکت'],['meta[property="og:description"]','content',description]]){
