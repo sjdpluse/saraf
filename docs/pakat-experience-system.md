@@ -93,6 +93,15 @@ Canonical tokens and typography: `webapp/site/pakat-tokens.css`, `webapp/site/ty
 
 ## 5. Journey requirements
 
+### Seller membership and storefronts
+
+- Public listings remain free. A branded seller storefront is available only while the seller has an active paid membership.
+- The seller membership is **250 AFN per month** and includes storefront setup, hosting and its dedicated link. Explain this price and what it covers before the seller submits payment.
+- Membership activation and monthly extension require confirmed payment. Never imply automatic renewal.
+- The Boost member discount is controlled by Pakat management. Show the current discount and final payable amount before the payment action.
+- When membership expires, explain that the storefront and purchase-request eligibility pause; existing public listings remain available.
+
+
 | Surface | Primary outcome and guardrails |
 | --- | --- |
 | Home / discovery | Relevant listings quickly. Keep inventory prominent; preserve the approved banner, existing workspace rail/drawer and category affordances unless specifically tasked to change them. Search in header, expands on desktop hover/focus/click; touch has direct tap alternative. No large permanent search/filter card. Contextual filters anchored on desktop, mobile sheet; retained search, category and applied filters in URL; back navigation works. |
