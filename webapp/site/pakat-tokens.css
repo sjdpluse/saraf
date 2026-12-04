@@ -1,0 +1,43 @@
+:root{
+  --pk-navy:#153B80;
+  --pk-primary:#EA3815;
+  --pk-on-primary:#160C08;
+  --pk-red:var(--pk-primary);
+  --pk-primary-wash:color-mix(in srgb,var(--pk-primary) 9%,var(--pk-surface));
+  --pk-blue:#0898F8;
+  --pk-green:#58B808;
+  --pk-turquoise:#088898;
+  --pk-bg:#F7F9FC;
+  --pk-surface:#FFFFFF;
+  --pk-text:#102A43;
+  --pk-muted:#64748B;
+
+  --pk-line:#e2e5e9;
+  --pk-line-strong:#a6acb4;
+  --pk-soft:#f5f6f7;
+  --pk-action:#b92e14;
+  --pk-focus:var(--pk-navy);
+  --pk-navy-wash:#EDF3FC;
+  --pk-teal-wash:#E8F5F5;
+  --pk-gold-wash:#FFF5D9;
+  --pk-silver-wash:#EFF3F8;
+  --pk-elevation:0 2px 12px rgba(16,42,67,.055);
+  --pk-elevation-hover:0 6px 22px rgba(16,42,67,.09);
+  --pk-success:#14613E; --pk-success-bg:#E8F6EE;
+  --pk-error:#A12B32; --pk-error-bg:#FFF1F1;
+  --pk-warning:#75500A; --pk-warning-bg:#FFF5D9;
+  --pk-info:#155489; --pk-info-bg:#EBF5FF;
+}
+.sw{
+  --ink:var(--pk-text);--muted:var(--pk-muted);--line:var(--pk-line);--teal:var(--pk-navy);
+  --color-bg:var(--pk-bg);--color-bg-elevated:var(--pk-soft);
+  --color-card:var(--pk-surface);--color-card-hover:var(--pk-soft);
+  --color-border:var(--pk-line);--color-border-strong:var(--pk-line-strong);
+  --color-text:var(--pk-text);--color-text-muted:var(--pk-muted);--color-text-faint:var(--pk-muted);
+  --color-primary:var(--pk-action);--color-primary-light:var(--pk-primary);--color-primary-dark:var(--pk-action);
+  --color-on-primary:var(--pk-surface);--gradient-primary:var(--pk-action);
+  --color-buy:var(--pk-success);--color-buy-bg:var(--pk-success-bg);--color-buy-border:var(--pk-success);
+  --color-sell:var(--pk-error);--color-sell-bg:var(--pk-error-bg);--color-sell-border:var(--pk-error);
+  --color-warn:var(--pk-warning);--color-warn-bg:var(--pk-warning-bg);
+  --color-info:var(--pk-info);--color-info-bg:var(--pk-info-bg);
+}

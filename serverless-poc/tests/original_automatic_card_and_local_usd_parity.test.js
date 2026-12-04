@@ -84,7 +84,7 @@ test('auto dispatch is immediately awaited after original submit in both origina
 });
 test('original Python and port use the same BUY local sell and SELL local-spread buy; no global mid-market repricing',()=>{
  const python=readFileSync(new URL('../../services/usdt_service.py',import.meta.url),'utf8');
- const edge=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/index.ts',import.meta.url),'utf8');
+ const edge=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/handler.ts',import.meta.url),'utf8');
  assert.match(python,/local_sell\s*=\s*\(quote\.get\("local"\)/);
  assert.match(python,/usd_buy_rate:\s*Decimal\s*=\s*D\(quote\["saraf_quote"\]\["buy"\]\)/);
  assert.match(edge,/const localSell=rate\.local\?\.sell/);

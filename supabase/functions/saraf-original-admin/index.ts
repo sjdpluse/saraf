@@ -46,7 +46,7 @@ function isWrite(action:string){
    action==='remittances.transition'||action==='social.post.create';
 }
 async function notifyOriginalCustomer(orderId:number,chatId:number,asset:string){
- if(!BOT||!Number.isSafeInteger(chatId)||chatId<=0)return false;
+ if(!BOT||!Number.isSafeInteger(chatId)||chatId<=0||chatId>=2**52)return false;
  try{
   const r=await fetch('https://api.telegram.org/bot'+BOT+'/sendMessage',{
    method:'POST',headers:{'Content-Type':'application/json'},
@@ -61,7 +61,7 @@ async function notifyOriginalCustomer(orderId:number,chatId:number,asset:string)
  }catch{return false;}
 }
 async function notifyOriginalKycCustomer(chatId:number,status:string){
- if(!BOT||!Number.isSafeInteger(chatId)||chatId<=0)return false;
+ if(!BOT||!Number.isSafeInteger(chatId)||chatId<=0||chatId>=2**52)return false;
  const message=status==='verified'
   ?'✅ هویت شما تایید شد. از این پس سفارش‌های شما سریع‌تر پردازش می‌شوند.'
   :'⚠️ متاسفانه مدارک ارسالی شما تایید نشد.\n'+
@@ -79,7 +79,7 @@ async function notifyOriginalKycCustomer(chatId:number,status:string){
 async function notifyOriginalFinalized(chatId:number,orderId:number,
  asset:string,status:string,details:string,
  media:null|{file_id:string;file_type:string;file_name:string}=null){
- if(!BOT||!Number.isSafeInteger(chatId)||chatId<=0)return false;
+ if(!BOT||!Number.isSafeInteger(chatId)||chatId<=0||chatId>=2**52)return false;
  const code=(asset==='USDC'?'USDC':'USDT')+'-'+String(orderId).padStart(5,'0');
  const text=status==='completed'
   ?'📦 سفارش '+code+' با موفقیت تکمیل شد.\n'+

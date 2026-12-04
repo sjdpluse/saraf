@@ -5,3 +5,5 @@ export const IS_TELEGRAM_NATIVE =
 
 export const NATIVE_UNAVAILABLE_MESSAGE =
   'ثبت معامله یا حوالهٔ جدید تا تأیید نهایی سیستم مالی غیرفعال است؛ سوابق قبلی پس از اتصال امن Supabase نمایش داده می‌شوند.';
+
+export const IS_WEBSITE = typeof __SARAF_WEBSITE__ !== 'undefined' && __SARAF_WEBSITE__ === true;

@@ -28,16 +28,16 @@ export default function JustMarketsDeposit({ navigate, startTransaction }) {
       <section className="jm-section">
         <JMSectionTitle eyebrow="چهار مرحله" title="مسیر درست انتقال" />
         <div className="jm-steps">
-          <JMStep number="۱" icon={<Copy size={22} />} title="روش و آدرس را داخل حساب خود ببینید">
+          <JMStep number="1" icon={<Copy size={22} />} title="روش و آدرس را داخل حساب خود ببینید">
             از Personal Area خود JustMarkets دارایی، شبکه و در صورت وجود Address/Memo/Tag را دریافت کنید.
           </JMStep>
-          <JMStep number="۲" icon={<Network size={22} />} title="دارایی و شبکه را دقیق تطبیق دهید">
+          <JMStep number="2" icon={<Network size={22} />} title="دارایی و شبکه را دقیق تطبیق دهید">
             شبکه مبدأ و مقصد باید یکسان باشد. یک حرف اشتباه در آدرس یا شبکه می‌تواند باعث از دست‌رفتن دارایی شود.
           </JMStep>
-          <JMStep number="۳" icon={<ShoppingCart size={22} />} title="رمز ارز را از Saraf بخرید">
+          <JMStep number="3" icon={<ShoppingCart size={22} />} title="رمز ارز را از Saraf بخرید">
             خرید را در جریان فعلی Saraf انجام دهید و دارایی را به کیف پول/حساب متعلق به خودتان دریافت کنید.
           </JMStep>
-          <JMStep number="۴" icon={<CheckCircle size={22} />} title="از حساب خودتان به JustMarkets انتقال دهید">
+          <JMStep number="4" icon={<CheckCircle size={22} />} title="از حساب خودتان به JustMarkets انتقال دهید">
             انتقال نهایی را مطابق روش‌های مجاز همان حساب انجام دهید و وضعیت ثبت موجودی را بررسی کنید.
           </JMStep>
         </div>

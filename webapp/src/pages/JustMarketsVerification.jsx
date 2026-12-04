@@ -26,13 +26,13 @@ export default function JustMarketsVerification({ navigate }) {
       </section>
 
       <div className="jm-steps jm-section">
-        <JMStep number="۱" icon={<IdentificationCard size={22} />} title="نوع سند درخواستی را ببینید">
+        <JMStep number="1" icon={<IdentificationCard size={22} />} title="نوع سند درخواستی را ببینید">
           اگر پاسپورت، National ID یا سند دیگری درخواست شده، همان گزینه نمایش‌داده‌شده در حساب را آماده کنید.
         </JMStep>
-        <JMStep number="۲" icon={<Camera size={22} />} title="عکس باکیفیت بگیرید">
+        <JMStep number="2" icon={<Camera size={22} />} title="عکس باکیفیت بگیرید">
           سند را روی سطح صاف، در نور یکنواخت و بدون لرزش کمره عکس بگیرید.
         </JMStep>
-        <JMStep number="۳" icon={<Scan size={22} />} title="قبل از Upload دوباره بررسی کنید">
+        <JMStep number="3" icon={<Scan size={22} />} title="قبل از Upload دوباره بررسی کنید">
           خوانایی متن، چهار گوشه سند، مطابقت معلومات و فایل درست را چک کنید.
         </JMStep>
       </div>

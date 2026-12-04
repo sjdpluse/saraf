@@ -227,7 +227,7 @@ export const api = {
   },
   // This delivery is visual/reporting only; it never creates, approves or
   // alters an order amount. The separate Edge checks the persisted row again.
-  deliverOriginalOrderCard: async ({order_id,order_code,action,asset,amount}) => {
+  issuedOrderCard: async ({order_id,order_code,action,asset,amount}) => {
     if(!IS_TELEGRAM_NATIVE)return null;
     // Only signed server-provided committed order data may be placed on a
     // delivered card. Unlike a transient preview, this survives app reload.
@@ -239,10 +239,14 @@ export const api = {
        issued.order_preview?.asset!==assetCode||
        Number(issued.order_preview?.usdt_amount)!==Number(amount))
       throw new ApiError('کارت ثبت‌شده با سفارش اصلی مطابقت ندارد.',409,'ISSUED_CARD_MISMATCH');
-    const png=await renderOriginalOrderCardPreview(issued);
-    return await sendOriginalOrderCard(order_id,png);
+    return renderOriginalOrderCardPreview(issued);
+  },
+  deliverOriginalOrderCard: async (order) => {
+    if(!IS_TELEGRAM_NATIVE)return null;
+    return sendOriginalOrderCard(order.order_id,await api.issuedOrderCard(order));
   },
   getMyOrders: () => request("/usdt/orders/me"),
+  getWebsiteOrderPage: before => canonicalCall('orders.me',before?{before}:{}),
   getStats: () => request("/usdt/stats"),
   getReviews: (limit = 20, offset = 0) => request(`/reviews?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`),
   createReview: (body) => request("/reviews", { method: "POST", body: { body } }),

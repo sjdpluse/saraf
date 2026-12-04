@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildOriginalOrderReports} from '../../supabase/functions/saraf-original-transactions/original-order-reports.mjs';
-const source=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/index.ts',import.meta.url),'utf8');
+const source=readFileSync(new URL('../../supabase/functions/saraf-original-transactions/handler.ts',import.meta.url),'utf8');
 const order={
  id:79,chat_id:123456789,username:'test',full_name:'مشتری آزمون',
  asset:'USDT',order_type:'buy',usdt_amount:100,usd_rate:70.2,

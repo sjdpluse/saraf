@@ -1,0 +1,42 @@
+begin;
+set local role service_role;
+do $$
+declare owner_id_fixture bigint:=8899001000000001; buyer bigint:=8899001000000002; stranger bigint:=8899001000000003;
+ ad uuid:=gen_random_uuid(); nonce uuid:=gen_random_uuid(); tid uuid; first_id bigint; r jsonb;
+begin
+ assert not has_table_privilege('authenticated','public.pakat_chat_messages','SELECT');
+ assert not has_table_privilege('anon','public.pakat_ad_notes','SELECT');
+ assert not has_function_privilege('anon','public.pakat_chat_window(bigint,uuid,bigint,bigint)','execute');
+ insert into public.karaex_listings(id,owner_id,title,category,subcategory,district,item_condition,city,description,contact,price)
+ values(ad,owner_id_fixture,'QA chat listing','electronics','mobile-phones','برچی','used','کابل','test chat discovery flow',null,100);
+ assert exists(select 1 from public.pakat_seller_pages where owner_id=owner_id_fixture);
+ assert public.pakat_chat_send(owner_id_fixture,ad,null,nonce,'hello')='"CHAT_SELF"';
+ r:=public.pakat_chat_send(buyer,ad,null,nonce,'hello');tid:=(r->>'id')::uuid;first_id:=(r->>'message_id')::bigint;
+ assert tid is not null;
+ assert public.pakat_chat_send(buyer,ad,null,nonce,'hello')=r;
+ assert public.pakat_chat_send(buyer,ad,null,nonce,'another')='"CHAT_CONFLICT"';
+ assert public.pakat_chat_window(stranger,tid,null,null)='"MISSING"';
+ assert public.pakat_chat_send(stranger,null,tid,gen_random_uuid(),'hello')='"MISSING"';
+ assert public.pakat_chat_inbox(stranger,null)='[]';
+ assert (public.pakat_chat_inbox(owner_id_fixture,null)->0->>'unread')::boolean;
+ assert public.pakat_chat_unread(owner_id_fixture)=1;
+ r:=public.pakat_chat_window(owner_id_fixture,tid,null,null);
+ assert r->'items'->0->>'body'='hello' and not (r->'items'->0->>'mine')::boolean;
+ assert not (public.pakat_chat_inbox(owner_id_fixture,null)->0->>'unread')::boolean;
+ assert public.pakat_chat_unread(owner_id_fixture)=0;
+ r:=public.pakat_chat_send(owner_id_fixture,null,tid,gen_random_uuid(),'reply');assert (r->>'id')::uuid=tid;
+ r:=public.pakat_chat_window(buyer,tid,first_id,null);assert jsonb_array_length(r->'items')=1 and r->'items'->0->>'body'='reply';
+ assert not public.pakat_chat_block(stranger,tid,true);
+ assert public.pakat_chat_block(owner_id_fixture,tid,true);
+ assert public.pakat_chat_send(buyer,ad,null,gen_random_uuid(),'again')='"CHAT_BLOCKED"';
+ assert public.pakat_chat_block(owner_id_fixture,tid,false);
+ update public.karaex_listings set hidden_at=now() where id=ad;
+ assert public.pakat_chat_send(buyer,null,tid,gen_random_uuid(),'again')='"CHAT_CLOSED"';
+ delete from public.karaex_listings where id=ad;
+ r:=public.pakat_chat_window(buyer,tid,null,null);
+ assert not (r->>'available')::boolean and r->'listing_id'='null' and jsonb_array_length(r->'items')=2;
+ assert public.pakat_save_search(buyer,'/electronics?photos=1','موبایل');
+ assert public.pakat_save_search(buyer,'/electronics?photos=1','موبایل');
+ assert (select count(*) from public.pakat_saved_searches where owner_id=buyer)=1;
+end $$;
+rollback;

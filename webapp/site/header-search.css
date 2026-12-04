@@ -1,0 +1,24 @@
+.pk-head-icon{width:42px;height:44px;min-width:42px;display:inline-grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--pk-text);padding:0;position:relative}
+.pk-head-icon:hover{background:var(--pk-soft)}
+.pk-filter-count{position:absolute;top:2px;inset-inline-end:0;min-width:17px;height:17px;padding:0 3px;background:var(--pk-action);color:white;border-radius:10px;display:grid;place-items:center;font-size:.66rem;font-weight:700;line-height:1}
+.pk-filter-dialog{position:fixed;inset:var(--pk-filter-top,70px) auto auto var(--pk-filter-left,12px);margin:0;width:min(380px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - var(--pk-filter-top,70px) - 12px);overflow:auto;overscroll-behavior:contain;padding:0;border:1px solid var(--pk-line);border-radius:12px;background:var(--pk-surface);color:var(--pk-text);box-shadow:0 12px 42px #102a4324}
+.pk-filter-dialog::backdrop{background:transparent}
+.pk-filter-form{display:grid;gap:12px;padding:16px}
+.pk-filter-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pk-filter-head h2{margin:0;font-size:1rem}
+.pk-filter-form .sw-field :is(input,select){font-size:.9rem;min-height:44px;border-color:var(--pk-line-strong)}
+.pk-filter-price{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pk-filter-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--pk-line);padding-top:12px}
+.pk-filter-footer .sw-text-button{font-size:.82rem;color:var(--pk-muted);min-height:44px}
+.pk-filter-footer .sw-primary{background:var(--pk-action);font-size:.875rem}
+.pk-filter-error{margin:0;font-size:.83rem}
+.pk-applied-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 12px;font-size:.78rem}
+.pk-applied-filters button{display:inline-flex;align-items:center;gap:6px;min-height:34px;border:1px solid var(--pk-line);background:var(--pk-surface);border-radius:6px;padding:4px 9px;max-width:100%;overflow-wrap:anywhere}
+.pk-applied-filters button span{min-width:0}
+.pk-applied-filters button svg{color:var(--pk-muted)}
+.ad-market .ad-layout{margin-top:20px}
+@media(max-width:740px){
+ .pk-filter-dialog{inset:auto 0 0;width:100%;max-height:85dvh;border-radius:18px 18px 0 0;border:0}
+ .pk-filter-dialog::backdrop{background:color-mix(in srgb,var(--pk-text) 35%,transparent)}
+ .pk-filter-form{padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+}

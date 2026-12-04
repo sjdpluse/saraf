@@ -43,7 +43,7 @@ function TrackingActions({ order, stopPropagation = false }) {
   );
 }
 
-function OrderDetail({ order, onBack, onRated, showError }) {
+function OrderDetail({ website, order, onBack, onRated, showError }) {
   const [rating, setRating] = useState(order.rating || 0);
   const [submittingRate, setSubmittingRate] = useState(false);
   const [rated, setRated] = useState(Boolean(order.rating));
@@ -52,21 +52,31 @@ function OrderDetail({ order, onBack, onRated, showError }) {
   const code = orderCode(order);
   const [cardBusy,setCardBusy]=useState(false);
   const [cardStatus,setCardStatus]=useState('');
-  const canRecoverCard=['pending','confirmed','completed'].includes(order.status)&&
+  const canRecoverCard=!order.from_telegram&&['pending','confirmed','completed'].includes(order.status)&&
    Date.now()-new Date(order.created_at).getTime()<7*86400000;
   async function recoverCard(){
-   setCardBusy(true);setCardStatus('در حال تهیه کارت اصلی سفارش و ارسال به تلگرام…');
+   setCardBusy(true);setCardStatus('در حال تهیهٔ کارت سفارش…');
    try{
-    const response=await api.deliverOriginalOrderCard({
+    const request={
      order_id:order.id,order_code:code,action:order.order_type,
      asset,amount:Number(order.usdt_amount),
-    });
+    };
+    if(website){
+      const url=URL.createObjectURL(await api.issuedOrderCard(request));
+      const link=document.createElement('a');
+      link.href=url;link.download=code+'.png';
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      setCardStatus('کارت سفارش برای دانلود آماده شد.');
+      return;
+    }
+    const response=await api.deliverOriginalOrderCard(request);
     setCardStatus(response?.customer==='sent'&&
       response?.admins?.every(x=>x.state==='sent')
        ?'✅ کارت دیجیتال سفارش به مشتری و مدیر ارسال شده است.'
        :'⚠️ وضعیت ارسال کامل نیست. در بخش مدیریت وضعیت هر گیرنده را بررسی کنید.');
    }catch(err){
-    setCardStatus('❌ ارسال کارت انجام نشد: '+(err?.code||err?.message||'خطای ارتباطی'));
+    setCardStatus('دریافت کارت انجام نشد. '+(err?.code||err?.message||'خطای ارتباطی'));
    }finally{setCardBusy(false);}
   }
 
@@ -99,23 +109,23 @@ function OrderDetail({ order, onBack, onRated, showError }) {
         </div>
         <div className="info-box">
           <div className="row"><span className="label">نوع</span><span className="value">{order.order_type === "buy" ? "خرید" : "فروش"} {ASSET_NAMES_FA[asset]} ({asset})</span></div>
-          <div className="row"><span className="label">مقدار</span><span className="value num" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><img src={logo} alt={asset} className="asset-inline-logo" />{Number(order.usdt_amount).toLocaleString()} {asset}</span></div>
-          <div className="row"><span className="label">مبلغ</span><span className="value num">{Number(order.total_afn).toLocaleString()} افغانی</span></div>
+          <div className="row"><span className="label">مقدار</span><span className="value num" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><img src={logo} alt={asset} className="asset-inline-logo" />{Number(order.usdt_amount).toLocaleString('en-US')} {asset}</span></div>
+          <div className="row"><span className="label">مبلغ</span><span className="value num">{Number(order.total_afn).toLocaleString('en-US')} افغانی</span></div>
           {order.network && <div className="row"><span className="label">شبکه</span><span className="value">{order.network}</span></div>}
         </div>
       </div>
 
       {canRecoverCard&&<div className="card animate-in" style={{marginTop:12}}>
         <div className="section-title">🪪 کارت دیجیتال سفارش</div>
-        <p>کارت معتبر همان سفارش ثبت‌شده را بدون ثبت سفارش یا پرداخت دوباره به تلگرام ارسال کنید.</p>
+        <p>{website?'کارت همین سفارش را به‌صورت تصویر ذخیره کنید.':'کارت معتبر همان سفارش ثبت‌شده را بدون ثبت سفارش یا پرداخت دوباره به تلگرام ارسال کنید.'}</p>
         <button type="button" className="btn btn-secondary"
           disabled={cardBusy} onClick={recoverCard}>
-          {cardBusy?'در حال بررسی…':'📨 دریافت / ارسال دوباره کارت سفارش'}
+          {cardBusy?'در حال بررسی…':website?'دانلود کارت سفارش':'📨 دریافت / ارسال دوباره کارت سفارش'}
         </button>
         {cardStatus&&<p className="notice" role="status" style={{marginTop:10}}>{cardStatus}</p>}
       </div>}
 
-      {canTrackOrder(order) && (
+      {!website && canTrackOrder(order) && (
         <div className="card animate-in order-tracking-card" style={{ animationDelay: "0.03s" }}>
           <div className="section-title">رهگیری سفارش {code}</div>
           <TrackingActions order={order} />
@@ -124,7 +134,7 @@ function OrderDetail({ order, onBack, onRated, showError }) {
 
       <div className="card animate-in" style={{ animationDelay: "0.06s" }}><div className="section-title">وضعیت سفارش</div><OrderTimeline order={order} /></div>
 
-      {order.status === "completed" && (
+      {order.status === "completed" && (!order.from_telegram || rated) && (
         <div className="card animate-in" style={{ animationDelay: "0.09s", textAlign: "center" }}>
           <div className="section-title" style={{ justifyContent: "center" }}>{rated ? "امتیاز شما" : "تجربهٔ شما چگونه بود؟"}</div>
           <RatingStars value={rating} onChange={submitRating} readOnly={rated || submittingRate} size={30} />
@@ -135,26 +145,42 @@ function OrderDetail({ order, onBack, onRated, showError }) {
   );
 }
 
-export default function Orders({ navigate, showError }) {
+export default function Orders({website=false, navigate, showError }) {
   const [orders, setOrders] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [moreBefore,setMoreBefore]=useState(null),[loadingMore,setLoadingMore]=useState(false);
+  const [failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
     let mounted = true;
-    api.getMyOrders().then((data) => { if (mounted) setOrders(data); }).catch((e) => {
+    setLoading(true);setFailed(false);
+    const firstPage=website?api.getWebsiteOrderPage():api.getMyOrders();
+    firstPage.then(data=>{
+      if(!mounted)return;
+      setOrders(data);setMoreBefore(website&&data.length===50?data.at(-1).id:null);
+    }).catch((e) => {
       showError(e instanceof ApiError ? e.message : "دریافت سفارش‌ها موفق نشد.");
-      if (mounted) setOrders([]);
+      if (mounted) setFailed(true);
     }).finally(() => mounted && setLoading(false));
     return () => { mounted = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [website,retry]);
 
+  async function loadMore(){
+    if(!moreBefore||loadingMore)return;
+    setLoadingMore(true);
+    try{
+      const rows=await api.getWebsiteOrderPage(moreBefore);
+      setOrders(previous=>[...previous,...rows]);setMoreBefore(rows.length===50?rows.at(-1).id:null);
+    }catch{showError('دریافت سفارش‌های پیشین ممکن نشد. دوباره تلاش کنید.')}
+    finally{setLoadingMore(false)}
+  }
   function handleRated(orderId, stars) {
     setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, rating: stars } : o)));
   }
 
-  if (selected) return <OrderDetail order={selected} onBack={() => setSelected(null)} onRated={handleRated} showError={showError} />;
+  if (selected) return <OrderDetail website={website} order={selected} onBack={() => setSelected(null)} onRated={handleRated} showError={showError} />;
 
   return (
     <div className="app-shell">
@@ -165,7 +191,8 @@ export default function Orders({ navigate, showError }) {
       </div>
 
       {loading && <Skeleton count={4} />}
-      {!loading && orders && orders.length === 0 && <div className="empty-state animate-in"><Archive size={44} className="empty-icon" /><div>هنوز سفارشی ثبت نکرده‌اید.</div></div>}
+      {failed&&<button className="btn btn-secondary" onClick={()=>setRetry(n=>n+1)}>دریافت دوبارهٔ سفارش‌ها</button>}
+      {!loading && !failed && orders && orders.length === 0 && <div className="empty-state animate-in"><Archive size={44} className="empty-icon" /><div>هنوز سفارشی ثبت نکرده‌اید.</div></div>}
 
       {!loading && orders && orders.map((o, i) => {
         const asset = orderAsset(o);
@@ -177,17 +204,19 @@ export default function Orders({ navigate, showError }) {
                 {o.order_type === "buy" ? <TrendUp size={15} weight="bold" /> : <TrendDown size={15} weight="bold" />}
                 <span>{o.order_type === "buy" ? "خرید" : "فروش"} {asset}</span>
                 <span className="order-list-code num">{code}</span>
+                {o.from_telegram&&<small>ربات تلگرام</small>}
               </span>
               <StatusBadge status={o.status} />
             </div>
             <div className="amount-row">
-              <span className="usdt-amount num"><img src={assetLogo(asset)} alt={asset} className="asset-inline-logo" />{Number(o.usdt_amount).toLocaleString()} {asset}</span>
-              <span className="afn-amount num">{Number(o.total_afn).toLocaleString()} افغانی</span>
+              <span className="usdt-amount num"><img src={assetLogo(asset)} alt={asset} className="asset-inline-logo" />{Number(o.usdt_amount).toLocaleString('en-US')} {asset}</span>
+              <span className="afn-amount num">{Number(o.total_afn).toLocaleString('en-US')} افغانی</span>
             </div>
-            {canTrackOrder(o) && <TrackingActions order={o} stopPropagation />}
+            {!website && canTrackOrder(o) && <TrackingActions order={o} stopPropagation />}
           </div>
         );
       })}
+      {moreBefore&&<button className="btn btn-secondary" disabled={loadingMore} onClick={loadMore}>{loadingMore?'در حال دریافت…':'سفارش‌های پیشین'}</button>}
     </div>
   );
 }

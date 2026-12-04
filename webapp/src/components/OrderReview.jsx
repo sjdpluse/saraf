@@ -37,12 +37,12 @@ export default function OrderReview({ action, asset, amount, quote, exchange, ne
 
         <div className="review-amount-block">
           <span className="review-amount-label">مقدار معامله</span>
-          <div className="review-amount-value"><img src={assetLogo(selectedAsset)} alt="" /><strong className="num">{Number(amount).toLocaleString()} {selectedAsset}</strong></div>
+          <div className="review-amount-value"><img src={assetLogo(selectedAsset)} alt="" /><strong className="num">{Number(amount).toLocaleString('en-US')} {selectedAsset}</strong></div>
         </div>
 
         <div className="review-money-grid">
-          <div className="review-money-card"><CurrencyDollar size={20} weight="bold" /><span>{isBuy ? "قابل پرداخت به دالر" : "قابل دریافت به دالر"}</span><strong className="num">${dollarAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></div>
-          <div className="review-money-card"><Wallet size={20} weight="bold" /><span>{isBuy ? "قابل پرداخت به افغانی" : "قابل دریافت به افغانی"}</span><strong className="num">{afn.toLocaleString()} ؋</strong></div>
+          <div className="review-money-card"><CurrencyDollar size={20} weight="bold" /><span>{isBuy ? "قابل پرداخت به دالر" : "قابل دریافت به دالر"}</span><strong className="num">${dollarAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })}</strong></div>
+          <div className="review-money-card"><Wallet size={20} weight="bold" /><span>{isBuy ? "قابل پرداخت به افغانی" : "قابل دریافت به افغانی"}</span><strong className="num">{afn.toLocaleString('en-US')} ؋</strong></div>
         </div>
       </div>
 
@@ -58,12 +58,12 @@ export default function OrderReview({ action, asset, amount, quote, exchange, ne
         {!isBuy && payoutInfo && <DetailRow label="معلومات حساب دریافت" value={payoutInfo} mono />}
         {!isBuy && proofLabel && <DetailRow label="اثبات تراکنش" value={proofLabel} mono />}
         {inPersonCode && <DetailRow label="کد مراجعهٔ حضوری" value={inPersonCode} mono />}
-        <DetailRow label="نرخ دالر" value={`${Number(quote?.usd_rate || 0).toLocaleString()} افغانی`} mono />
-        {isBuy && <DetailRow label="کارمزد صراف" value={`${fullFeeUsd.toLocaleString(undefined, { maximumFractionDigits: 2 })}  •  ${fullFeeAfn.toLocaleString()} افغانی`} mono />}
+        <DetailRow label="نرخ دالر" value={`${Number(quote?.usd_rate || 0).toLocaleString('en-US')} افغانی`} mono />
+        {isBuy && <DetailRow label="کارمزد صراف" value={`${fullFeeUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })}  •  ${fullFeeAfn.toLocaleString('en-US')} افغانی`} mono />}
         {!isBuy && sellFeeUsd > 0 && <>
-          <DetailRow label="اصل مبلغ فروش" value={`${baseAfn.toLocaleString()} افغانی`} mono />
+          <DetailRow label="اصل مبلغ فروش" value={`${baseAfn.toLocaleString('en-US')} افغانی`} mono />
           <DetailRow label="کارمزد صراف"
-            value={`−${sellFeeUsd.toLocaleString(undefined, { maximumFractionDigits: 2 })}  •  −${sellFeeAfn.toLocaleString()} افغانی`} mono />
+            value={`−${sellFeeUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })}  •  −${sellFeeAfn.toLocaleString('en-US')} افغانی`} mono />
         </>}
       </div>
 

@@ -1,0 +1,33 @@
+name: Pakat website routing checks
+on:
+  pull_request:
+    branches: [feat/public-saraf-website]
+    paths:
+      - 'webapp/**'
+      - 'functions/**'
+      - 'assets/pakat/**'
+      - '.github/workflows/pakat-path-routing-ci.yml'
+  push:
+    branches: [feat/pakat-path-routing]
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix webapp
+      - run: node --test webapp/tests/pakatRoutes.test.mjs webapp/tests/website.test.mjs webapp/tests/pakatGallery.test.mjs webapp/tests/pakatListingDetails.test.mjs webapp/tests/websiteSession.test.mjs
+      - run: npm --prefix webapp run build:website
+      - run: |
+          test -f website-dist/ads.html
+          test -f website-dist/vehicles.html
+          test -f website-dist/sitemap.xml
+          grep -q 'noindex,follow' website-dist/my-ads.html
+          for page in history crypto buy sell orders kyc justmarkets justmarkets-guide justmarkets-verification justmarkets-deposit; do
+            test ! -f "website-dist/$page.html"
+            grep -q "^/$page " website-dist/_redirects
+            ! grep -q "/$page</loc>" website-dist/sitemap.xml
+          done
+          grep -q 'https://pakataf.pages.dev/vehicles' website-dist/vehicles.html

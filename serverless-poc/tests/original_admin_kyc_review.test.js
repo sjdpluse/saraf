@@ -6,8 +6,8 @@ const admin=read('supabase/functions/saraf-original-admin/index.ts');
 const sql=read('supabase/sql/saraf_original_admin_commands_STAGED.sql');
 const ui=read('webapp/src/pages/OriginalAdmin.jsx');
 const bridge=read('webapp/src/lib/originalAdminBridge.js');
-const kyc=read('supabase/functions/saraf-legacy-kyc/index.ts');
-const canonical=read('supabase/functions/saraf-telegram-bridge/index.ts');
+const kyc=read('supabase/functions/saraf-legacy-kyc/handler.ts');
+const canonical=read('supabase/functions/saraf-telegram-bridge/handler.ts');
 test('original KYC approval is HMAC+private admin allowlist+write switch, never public',()=>{
  assert.match(admin,/verifyTelegramInitData/);
  assert.match(admin,/if\(!isOwner\(actor\.id\)\)/);

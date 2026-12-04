@@ -7,3 +7,5 @@ serverless-poc/react-dist/
 serverless-poc/dist/
 
 serverless-poc/.release-original/
+
+/website-dist/

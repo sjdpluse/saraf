@@ -1,7 +1,7 @@
 // Saraf legacy Supabase is the source of truth for customers, orders and reviews.
 // This adapter NEVER ships a Supabase secret/anon key and never falls back to
 // the independent Telegram-native SQLite tables for existing financial records.
-import { getInitData } from './telegram';
+import {customerCredential,customerFetch} from './customerTransport';
 
 const CANONICAL_REF='cvernmhpnsgdtegvblyc';
 const EDGE_URL='https://'+CANONICAL_REF+'.supabase.co/functions/v1/saraf-telegram-bridge';
@@ -38,14 +38,14 @@ export async function canonicalCall(action,input={}) {
     throw new CanonicalBridgeError(
       'اتصال سوابق واقعی صراف به Supabase هنوز فعال نشده است؛ هیچ معلومات آزمایشی نمایش داده نمی‌شود.',
       'BRIDGE_DISABLED',503);
-  const initData=getInitData();
+  const initData=customerCredential();
   if(!initData)throw new CanonicalBridgeError('برنامه را از ربات اصلی تلگرام باز کنید.','INVALID_TELEGRAM_AUTH',401);
   if(typeof window==='undefined'||typeof window.fetch!=='function')
     throw new CanonicalBridgeError('محیط برنامه معتبر نیست.');
   const ctrl=new AbortController();
   const timer=window.setTimeout(()=>ctrl.abort(),18000);
   try{
-    const response=await window.fetch(EDGE_URL,{
+    const response=await customerFetch('account',EDGE_URL,{
       method:'POST',
       headers:{'Content-Type':'application/json','X-Telegram-Init-Data':initData},
       body:JSON.stringify({action,input}),

@@ -1,3 +1,4 @@
+import {IS_WEBSITE} from './runtime';
 // Original Saraf Apple Wallet / bento customer-card preview in browser PNG.
 // Port of main:services/card_service.py + stablecoin_card_service.py.
 // All amounts, networks, deposit address and profile are VERIFIED by
@@ -43,7 +44,7 @@ function rect(ctx,x,y,w,h,r,fill,border=''){
  if(border){ctx.lineWidth=2;ctx.strokeStyle=border;ctx.stroke();}
 }
 function text(ctx,value,x,y,size=20,opt={}){
- ctx.font=`${opt.bold?'700':'500'} ${size}px Vazirmatn, Tahoma, Arial, sans-serif`;
+ ctx.font=`${opt.bold?'700':'500'} ${size}px ${IS_WEBSITE?"'Google Sans', Peyda":"Vazirmatn"}, Tahoma, Arial, sans-serif`;
  ctx.fillStyle=opt.color||PAL.ink;
  ctx.direction=opt.ltr?'ltr':'rtl';
  ctx.textAlign=opt.align||'right';

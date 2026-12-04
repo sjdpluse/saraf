@@ -1,13 +1,13 @@
 // Migrates the TWO existing Python upload endpoints; preserves FormData
 // and original return shapes. No Railway fallback, no public storage bucket.
-import { getInitData } from './telegram';
+import {customerCredential,customerFetch} from './customerTransport';
 const URL='https://cvernmhpnsgdtegvblyc.supabase.co/functions/v1/saraf-legacy-uploads';
 export async function uploadOriginalImage(kind,form){
  if(!['receipt','beneficiary'].includes(kind))
   throw Object.assign(new Error('نوع آپلود نامعتبر است.'),{code:'INVALID_UPLOAD_KIND',status:400});
  if(import.meta.env.VITE_SARAF_ORIGINAL_UPLOADS_ENABLED!=='true')
   throw Object.assign(new Error('آپلود اسناد هنوز کامل منتقل نشده است.'),{code:'NOT_MIGRATED',status:503});
- const initData=getInitData();
+ const initData=customerCredential();
  if(!initData)
   throw Object.assign(new Error('لطفاً Mini App را از ربات اصلی باز کنید.'),{code:'INVALID_TELEGRAM_AUTH',status:401});
  if(!(form instanceof FormData))
@@ -18,7 +18,7 @@ export async function uploadOriginalImage(kind,form){
  form.set('kind',kind);
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
  try{
-  const r=await fetch(URL,{method:'POST',body:form,
+  const r=await customerFetch('receipt',URL,{method:'POST',body:form,
    headers:{'X-Telegram-Init-Data':initData},credentials:'omit',
    cache:'no-store',mode:'cors',signal:ctrl.signal});
   const data=await r.json();
