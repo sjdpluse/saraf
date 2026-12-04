@@ -1,0 +1,6 @@
+---
+description: Mandatory Pakat product, UX, brand and engineering standard
+alwaysApply: true
+---
+
+For any Pakat-related task, read and follow @AGENTS.md and @docs/pakat-experience-system.md before making changes. The canonical guide governs product decisions, copy, layout, interaction, accessibility, security, performance and verification. Do not apply Pakat styling to unrelated Saraf/Telegram code. Do not expand task scope.
